@@ -1,0 +1,38 @@
+[
+  {
+    "id": "vn-hcm-ql1-urban-01",
+    "type": "urban_start",
+    "label": "Urban Zone 60",
+    "labelVi": "Khu đông dân cư 60",
+    "limitKmh": 60,
+    "lat": 10.8700,
+    "lon": 106.8030,
+    "heading": 90,
+    "toleranceDeg": 35,
+    "alertRadiusM": 450
+  },
+  {
+    "id": "vn-hcm-hld-cam-01",
+    "type": "camera",
+    "label": "Speed Camera 60",
+    "labelVi": "Camera tốc độ 60",
+    "limitKmh": 60,
+    "lat": 10.8415,
+    "lon": 106.7510,
+    "heading": 260,
+    "toleranceDeg": 35,
+    "alertRadiusM": 400
+  },
+  {
+    "id": "vn-hcm-ltd-exp-01",
+    "type": "expressway",
+    "label": "Expressway 120",
+    "labelVi": "Cao tốc tối đa 120",
+    "limitKmh": 120,
+    "lat": 10.8020,
+    "lon": 106.7850,
+    "heading": 75,
+    "toleranceDeg": 35,
+    "alertRadiusM": 500
+  }
+]
