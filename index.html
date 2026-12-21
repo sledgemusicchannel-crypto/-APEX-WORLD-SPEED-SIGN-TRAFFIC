@@ -112,6 +112,9 @@
       z-index: 10;
       background: #041028;
     }
+    #liveMap .leaflet-tile-pane {
+      filter: invert(92%) hue-rotate(180deg) brightness(92%) contrast(105%);
+    }
     .leaflet-control-attribution { font-size: 9px !important; opacity: 0.65; }
   </style>
 </head>
@@ -190,7 +193,6 @@
           <!-- Live Interactive Navigation Map (Vietmap / Navitel Style) -->
           <div class="hud-card rounded-3xl p-2.5 relative">
             <div id="liveMap"></div>
-            <!-- Floating Map Overlay: Current Speed + Active Limit Sign -->
             <div class="mt-2.5 flex items-center justify-between gap-2 px-1">
               <div class="min-w-0 flex-1">
                 <p id="roadNameLabel" class="text-xs font-black text-white truncate">Road: Tap "Start Live GPS" to lock road</p>
@@ -233,7 +235,6 @@
                 <text id="speedUnitText" x="130" y="155" text-anchor="middle" font-size="15" font-weight="700" fill="#7dd3fc" letter-spacing="1.5">km/h</text>
               </svg>
 
-              <!-- Active Speed Sign -->
               <button id="speedSignBtn" type="button"
                 class="speed-sign w-20 h-20 text-3xl absolute -bottom-1 right-2 cursor-pointer"
                 title="Tap to cycle speed limit">
@@ -303,7 +304,6 @@
             </div>
           </div>
 
-          <!-- Live Pulled Cameras & Signs List -->
           <div class="hud-card rounded-3xl p-4 space-y-2.5">
             <div class="flex items-center justify-between">
               <h3 class="text-sm font-black text-white">Active Radar / Sign Database</h3>
@@ -320,14 +320,13 @@
         <section id="tab-settings" class="tab-panel hidden space-y-4">
           <h2 class="text-lg font-black text-white">Settings, Live Traffic &amp; Legal</h2>
 
-          <!-- TomTom Live Traffic & Speed API Key Config -->
           <div class="hud-card rounded-3xl p-4 space-y-3">
             <div class="flex items-center justify-between">
               <h3 class="text-sm font-black text-apex-gold">Real-Time Traffic &amp; Road Speed API</h3>
               <span id="tomtomStatusPill" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/20 text-sky-300">OSM Free Mode</span>
             </div>
             <p class="text-[11px] text-sky-200/80 leading-relaxed">
-              Works free worldwide out of the box via OpenStreetMap Overpass + Circular 38/2024 rules. Optional: paste a free <strong>TomTom API Key</strong> below to enable live colored traffic tiles &amp; real-time road flow speed.
+              Works free worldwide out of the box via OpenStreetMap tiles + Overpass + Circular 38/2024 rules. Optional: paste a <strong>TomTom API Key</strong> below to enable live colored traffic tiles &amp; real-time road flow speed.
             </p>
             <div class="flex gap-2">
               <input id="tomtomKeyInput" type="password" placeholder="Optional TomTom API Key..."
@@ -338,7 +337,6 @@
             </div>
           </div>
 
-          <!-- Voice, Language & Unit Settings -->
           <div class="hud-card rounded-3xl p-4 space-y-4">
             <div class="flex items-center justify-between">
               <div>
@@ -475,7 +473,6 @@
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
       }
 
-      // Default center (Dong Nai / HCMC corridor) until GPS locks
       let currentLat = 10.9035;
       let currentLon = 106.8950;
       let currentHeading = 0;
@@ -578,9 +575,9 @@
 
       // ==================== LEAFLET LIVE MAP SETUP ====================
       const map = L.map('liveMap', { zoomControl: false }).setView([currentLat, currentLon], 15);
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
-        attribution: '&copy; OpenStreetMap &copy; CARTO'
+        attribution: '&copy; OpenStreetMap contributors'
       }).addTo(map);
 
       let tomtomTrafficLayer = null;
@@ -644,7 +641,6 @@
         }).join('') || '<p class="text-xs text-sky-300/70">Start Live GPS to pull cameras &amp; signs around your location.</p>';
       }
 
-      // Load bundled signs JSON
       fetch('./data/vn-signs.json')
         .then(r => r.ok ? r.json() : [])
         .then(list => {
@@ -724,7 +720,6 @@
         return 50;
       }
 
-      // Real-time Overpass API puller: Road speed limits + Nearby Speed Cameras & Traffic Signs
       async function pullRealtimeOverpassData(lat, lon) {
         const now = Date.now();
         if (now - lastOverpassFetch < 12000) return;
@@ -747,7 +742,6 @@
           const data = await res.json();
           const elements = data.elements || [];
 
-          // 1. Update current road & speed limit
           const ways = elements.filter(e => e.type === 'way' && e.tags && e.tags.highway);
           if (ways.length > 0) {
             const withSpeed = ways.find(w => w.tags.maxspeed);
@@ -772,7 +766,6 @@
             renderSpeedHUD();
           }
 
-          // 2. Pull live speed cameras & traffic signs within 1.5 km
           const nodes = elements.filter(e => e.type === 'node' && e.tags);
           liveOsmSigns = nodes.map(n => {
             const isCam = n.tags.highway === 'speed_camera';
@@ -795,7 +788,6 @@
         }
       }
 
-      // Optional TomTom Real-Time Traffic Flow Speed Lookup
       async function pullTomtomFlowData(lat, lon) {
         if (!state.tomtomKey || !state.tomtomKey.trim()) return;
         const now = Date.now();
@@ -971,7 +963,6 @@
         }
       }, 1000);
 
-      // Pin Custom Sign / Camera Modal
       el.quickReportBtn.addEventListener('click', () => el.pinModal.classList.remove('hidden'));
       el.closePinModalBtn.addEventListener('click', () => el.pinModal.classList.add('hidden'));
       el.confirmPinBtn.addEventListener('click', () => {
@@ -1008,7 +999,6 @@
         a.click();
       });
 
-      // TomTom Key Save
       el.tomtomKeyInput.value = state.tomtomKey || '';
       el.saveTomtomKeyBtn.addEventListener('click', () => {
         state.tomtomKey = el.tomtomKeyInput.value.trim();
@@ -1017,7 +1007,6 @@
         showToast(state.tomtomKey ? 'TomTom Live Traffic enabled!' : 'Switched to OSM Free Mode.');
       });
 
-      // Sound, Language, Unit Toggles
       el.soundToggleBtn.addEventListener('click', () => {
         state.soundAlerts = !state.soundAlerts;
         saveState();
@@ -1038,7 +1027,6 @@
       el.unitKmhBtn.addEventListener('click', () => { state.unit = 'km/h'; saveState(); renderUnitButtons(); renderPresetButtons(); renderSpeedHUD(); });
       el.unitMphBtn.addEventListener('click', () => { state.unit = 'mph'; saveState(); renderUnitButtons(); renderPresetButtons(); renderSpeedHUD(); });
 
-      // Bottom Tabs
       document.querySelectorAll('.nav-tab-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           const t = btn.getAttribute('data-tab');
@@ -1052,14 +1040,12 @@
         });
       });
 
-      // Licence Modal
       el.licenceBadgeBtn.addEventListener('click', () => el.licenceModal.classList.remove('hidden'));
       el.closeLicenceModalBtn.addEventListener('click', () => el.licenceModal.classList.add('hidden'));
       el.buyProLifetimeBtn.addEventListener('click', () => { state.licenceMode = 'pro'; saveState(); renderLicenceUI(); el.licenceModal.classList.add('hidden'); showToast('Pro Lifetime activated!'); });
       el.simulateExpiredBtn.addEventListener('click', () => { state.licenceMode = 'basic'; state.trialDaysLeft = 0; saveState(); renderLicenceUI(); });
       el.resetTrialBtn.addEventListener('click', () => { state.licenceMode = 'trial'; state.trialDaysLeft = 30; saveState(); renderLicenceUI(); });
 
-      // Install Prompt
       let deferredInstallPrompt = null;
       window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstallPrompt = e; });
       el.installPwaBtn.addEventListener('click', async () => {
@@ -1069,7 +1055,6 @@
         deferredInstallPrompt = null;
       });
 
-      // Boot
       applyTomtomTileLayer();
       renderLicenceUI();
       renderLangButtons();
