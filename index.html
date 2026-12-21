@@ -162,7 +162,7 @@
           </div>
         </div>
         <div class="mt-1.5 flex items-center justify-between text-[10px] text-sky-200/75 gap-2">
-          <span id="engineStatusBar" class="truncate">Engine: OSM Radar (3.5km) + TT 38/2024</span>
+          <span id="engineStatusBar" class="truncate">Engine: OSM Deep Radar + TT 38/2024</span>
           <span id="cameraCountBadge" class="shrink-0 px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-amber-300 font-bold">0 Cams • 0 Signs</span>
         </div>
       </header>
@@ -173,9 +173,7 @@
           <button type="button" id="toastCloseBtn" class="text-sky-300 font-bold px-1">✕</button>
         </div>
 
-        <!-- TAB 1: LIVE MAP & HUD -->
         <section id="tab-drive" class="tab-panel space-y-3.5">
-          <!-- Active Turn-by-Turn Navigation Banner -->
           <div id="navGuidanceBanner" class="hidden rounded-2xl px-3.5 py-3 bg-sky-600/25 border-2 border-sky-400 text-white shadow-lg space-y-1.5">
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-2.5 min-w-0">
@@ -191,7 +189,6 @@
             </div>
           </div>
 
-          <!-- Upcoming Speed Camera / Next Speed Sign Advance Alert -->
           <div id="proximityBanner" class="hidden rounded-2xl px-3.5 py-2.5 bg-amber-500/20 border-2 border-amber-400 text-amber-100 flex items-center justify-between gap-3 shadow-lg cam-radar-pulse">
             <div class="flex items-center gap-2.5 min-w-0">
               <span id="proximityIcon" class="text-2xl shrink-0">📷</span>
@@ -235,7 +232,6 @@
             </div>
           </div>
 
-          <!-- Speedometer Card -->
           <div class="hud-card rounded-3xl p-4 pb-8 relative overflow-visible">
             <div class="flex items-center justify-between mb-1">
               <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/30 border border-white/10">
@@ -322,7 +318,6 @@
           </div>
         </section>
 
-        <!-- TAB 2: ADDRESS SEARCH, ROUTE & NAVIGATION -->
         <section id="tab-search" class="tab-panel hidden space-y-3.5">
           <div class="hud-card rounded-3xl p-4 space-y-3">
             <div class="flex items-center justify-between">
@@ -340,7 +335,7 @@
             </div>
 
             <div id="searchResultsList" class="space-y-2 max-h-52 overflow-y-auto">
-              <p class="text-xs text-sky-300/70">Search any real address (e.g. "Bien Hoa", "District 1", "Long Binh") to preview the route and tap Start.</p>
+              <p class="text-xs text-sky-300/70">Search any real address to preview the route, scan cameras along the corridor, and tap Start.</p>
             </div>
           </div>
 
@@ -371,7 +366,6 @@
           </div>
         </section>
 
-        <!-- TAB 3: CAMERAS, SIGNS & STATS -->
         <section id="tab-stats" class="tab-panel hidden space-y-4">
           <div class="flex items-center justify-between gap-2">
             <h2 class="text-lg font-black text-white">Cameras, Signs &amp; Stats</h2>
@@ -406,7 +400,6 @@
           </div>
         </section>
 
-        <!-- TAB 4: SETTINGS, BLUETOOTH & API -->
         <section id="tab-settings" class="tab-panel hidden space-y-4">
           <h2 class="text-lg font-black text-white">Settings, Bluetooth &amp; API</h2>
 
@@ -499,7 +492,8 @@
       <div class="space-y-2.5">
         <select id="pinTypeSelect" class="w-full px-3 py-2.5 rounded-xl bg-black/40 border border-white/15 text-xs text-white">
           <option value="camera">📷 Speed Camera (Camera phạt nguội)</option>
-          <option value="urban_start">🏙️ Urban Area Sign (Khu đông dân cư)</option>
+          <option value="urban_start">🏙️ Urban Area Start (Khu đông dân cư)</option>
+          <option value="urban_end">🛣️ Urban Area End (Hết khu đông dân cư)</option>
           <option value="speed_sign">🛑 Posted Speed Limit Sign</option>
         </select>
         <select id="pinLimitSelect" class="w-full px-3 py-2.5 rounded-xl bg-black/40 border border-white/15 text-xs text-white">
@@ -511,6 +505,10 @@
           <option value="90">90 km/h</option>
           <option value="100">100 km/h</option>
           <option value="120">120 km/h</option>
+        </select>
+        <select id="pinAnchorSelect" class="w-full px-3 py-2.5 rounded-xl bg-black/40 border border-white/15 text-xs text-white">
+          <option value="gps">Anchor: Current GPS Position</option>
+          <option value="center">Anchor: Map Center</option>
         </select>
         <input id="pinNoteInput" type="text" placeholder="Optional road/location note..."
           class="w-full px-3 py-2.5 rounded-xl bg-black/40 border border-white/15 text-xs text-white" />
@@ -548,7 +546,7 @@
 
       const SPEED_PRESETS = [40, 50, 60, 80, 100, 120];
       const GAUGE_ARC_LENGTH = 435;
-      const STORAGE_KEY = 'apex_world_nav_v5';
+      const STORAGE_KEY = 'apex_world_nav_v6';
       const CUSTOM_SIGNS_KEY = 'apex_world_custom_signs_v1';
       const OVERPASS_MIRRORS = [
         'https://overpass-api.de/api/interpreter',
@@ -600,14 +598,12 @@
         { label: 'Heavy', color: 'text-red-400' }
       ];
 
-      // Routing & Navigation state
-      let activeRoute = null; // { name, lat, lon, coords, distanceM, durationS, steps }
+      let activeRoute = null;
       let navigating = false;
       let simRouteTimer = null;
       let simRouteIdx = 0;
       let lastNavStepSpoken = -1;
 
-      // Bluetooth LE state
       let btDevice = null;
       let btTxCharacteristic = null;
       let lastBtSend = 0;
@@ -700,6 +696,7 @@
         closePinModalBtn: document.getElementById('closePinModalBtn'),
         pinTypeSelect: document.getElementById('pinTypeSelect'),
         pinLimitSelect: document.getElementById('pinLimitSelect'),
+        pinAnchorSelect: document.getElementById('pinAnchorSelect'),
         pinNoteInput: document.getElementById('pinNoteInput'),
         confirmPinBtn: document.getElementById('confirmPinBtn'),
         licenceModal: document.getElementById('licenceModal'),
@@ -751,9 +748,7 @@
             optionalServices: ['0000ffe0-0000-1000-8000-00805f9b34fb', 'battery_service']
           });
           btDevice = device;
-          device.addEventListener('gattserverdisconnected', () => {
-            btTxCharacteristic = null; updateBtUi(false); showToast('Car Bluetooth disconnected.');
-          });
+          device.addEventListener('gattserverdisconnected', () => { btTxCharacteristic = null; updateBtUi(false); showToast('Car Bluetooth disconnected.'); });
           const server = await device.gatt.connect();
           try {
             const svc = await server.getPrimaryService('0000ffe0-0000-1000-8000-00805f9b34fb');
@@ -770,16 +765,12 @@
         if (now - lastBtSend < 1500) return;
         lastBtSend = now;
         const nextDist = upcomingSign ? Math.round(upcomingSign.dist) : -1;
-        const payload = `SPD:${Math.round(currentSpeedKmh)},LIM:${activeLimitKmh},NEXT:${nextDist}\n`;
-        btTxCharacteristic.writeValue(new TextEncoder().encode(payload)).catch(() => {});
+        btTxCharacteristic.writeValue(new TextEncoder().encode(`SPD:${Math.round(currentSpeedKmh)},LIM:${activeLimitKmh},NEXT:${nextDist}\n`)).catch(() => {});
       }
 
       el.connectBtBtn.addEventListener('click', connectCarBluetooth);
       el.headerBtBtn.addEventListener('click', () => (btDevice && btDevice.gatt && btDevice.gatt.connected) ? showToast(`Connected: ${btDevice.name || 'Car BT'}`) : connectCarBluetooth());
-      el.disconnectBtBtn.addEventListener('click', () => {
-        if (btDevice && btDevice.gatt && btDevice.gatt.connected) btDevice.gatt.disconnect();
-        btTxCharacteristic = null; updateBtUi(false);
-      });
+      el.disconnectBtBtn.addEventListener('click', () => { if (btDevice && btDevice.gatt && btDevice.gatt.connected) btDevice.gatt.disconnect(); btTxCharacteristic = null; updateBtUi(false); });
 
       // ==================== VOICE GUIDANCE ====================
       let cachedVoices = [];
@@ -845,10 +836,7 @@
       function drawOfflineRadarFallback() {
         radarRingsLayer.clearLayers();
         [300, 600, 1500, 3500].forEach(r => {
-          L.circle([currentLat, currentLon], {
-            radius: r, color: r === 600 ? '#f59e0b' : '#00b4ff',
-            weight: r === 600 ? 1.5 : 1, opacity: r === 600 ? 0.55 : 0.3, fill: false, dashArray: '4 6'
-          }).addTo(radarRingsLayer);
+          L.circle([currentLat, currentLon], { radius: r, color: r === 600 ? '#f59e0b' : '#00b4ff', weight: r === 600 ? 1.5 : 1, opacity: r === 600 ? 0.55 : 0.3, fill: false, dashArray: '4 6' }).addTo(radarRingsLayer);
         });
       }
 
@@ -863,22 +851,16 @@
         clearTimeout(autoSwitchTimer);
         if (baseTileLayer) { map.removeLayer(baseTileLayer); baseTileLayer = null; }
         const src = TILE_SOURCES[tileSourceIdx % TILE_SOURCES.length];
-        tileOkCount = 0; tileErrCount = 0;
-        drawOfflineRadarFallback();
+        tileOkCount = 0; tileErrCount = 0; drawOfflineRadarFallback();
         const pane = map.getPane('tilePane');
         if (pane) pane.style.filter = src.darkFilter ? 'invert(92%) hue-rotate(180deg) brightness(92%) contrast(105%)' : 'none';
         if (!src.url) { updateMapStatusSubline(); return; }
         baseTileLayer = L.tileLayer(src.url, src.opts);
         baseTileLayer.on('tileload', () => { tileOkCount += 1; clearTimeout(autoSwitchTimer); updateMapStatusSubline(); });
-        baseTileLayer.on('tileerror', () => {
-          tileErrCount += 1; updateMapStatusSubline();
-          if (tileOkCount === 0 && tileErrCount >= 2 && tileSourceIdx < TILE_SOURCES.length - 1) { tileSourceIdx += 1; mountBaseTileLayer(); }
-        });
-        baseTileLayer.addTo(map);
-        updateMapStatusSubline();
+        baseTileLayer.on('tileerror', () => { tileErrCount += 1; updateMapStatusSubline(); if (tileOkCount === 0 && tileErrCount >= 2 && tileSourceIdx < TILE_SOURCES.length - 1) { tileSourceIdx += 1; mountBaseTileLayer(); } });
+        baseTileLayer.addTo(map); updateMapStatusSubline();
         autoSwitchTimer = setTimeout(() => { if (tileOkCount === 0 && tileSourceIdx < TILE_SOURCES.length - 1) { tileSourceIdx += 1; mountBaseTileLayer(); } }, 4500);
       }
-
       el.switchMapBtn.addEventListener('click', () => { tileSourceIdx = (tileSourceIdx + 1) % TILE_SOURCES.length; mountBaseTileLayer(); showToast(`Map: ${TILE_SOURCES[tileSourceIdx].name}`); });
 
       let tomtomTrafficLayer = null;
@@ -886,32 +868,23 @@
         if (tomtomTrafficLayer) { map.removeLayer(tomtomTrafficLayer); tomtomTrafficLayer = null; }
         if (state.tomtomKey && state.tomtomKey.trim()) {
           tomtomTrafficLayer = L.tileLayer(`https://{s}.api.tomtom.com/traffic/map/4/tile/flow/relative0/{z}/{x}/{y}.png?key=${encodeURIComponent(state.tomtomKey.trim())}`, { subdomains: ['a', 'b', 'c', 'd'], maxZoom: 19, opacity: 0.85 }).addTo(map);
-          el.tomtomStatusPill.textContent = 'TomTom Live Active';
-          el.engineStatusBar.textContent = 'Engine: TomTom Live + OSM Radar';
-        } else {
-          el.tomtomStatusPill.textContent = 'OSM Free Mode';
-          el.engineStatusBar.textContent = 'Engine: OSM Radar (3.5km) + TT 38/2024';
-        }
+          el.tomtomStatusPill.textContent = 'TomTom Live Active'; el.engineStatusBar.textContent = 'Engine: TomTom Live + OSM Radar';
+        } else { el.tomtomStatusPill.textContent = 'OSM Free Mode'; el.engineStatusBar.textContent = 'Engine: OSM Deep Radar + TT 38/2024'; }
       }
 
       function makeCarIcon(headingDeg) {
-        return L.divIcon({
-          className: '',
-          html: `<div style="width:30px;height:30px;display:flex;align-items:center;justify-content:center;transform:rotate(${Math.round(headingDeg)}deg);transition:transform 0.25s ease;"><svg viewBox="0 0 32 32" width="30" height="30"><polygon points="16,2 28,26 16,20 4,26" fill="#00b4ff" stroke="#ffffff" stroke-width="2.5" stroke-linejoin="round"/></svg></div>`,
-          iconSize: [30, 30], iconAnchor: [15, 15]
-        });
+        return L.divIcon({ className: '', html: `<div style="width:30px;height:30px;display:flex;align-items:center;justify-content:center;transform:rotate(${Math.round(headingDeg)}deg);transition:transform 0.25s ease;"><svg viewBox="0 0 32 32" width="30" height="30"><polygon points="16,2 28,26 16,20 4,26" fill="#00b4ff" stroke="#ffffff" stroke-width="2.5" stroke-linejoin="round"/></svg></div>`, iconSize: [30, 30], iconAnchor: [15, 15] });
       }
       const carMarker = L.marker([currentLat, currentLon], { icon: makeCarIcon(0) }).addTo(map);
       const signMarkersLayer = L.layerGroup().addTo(map);
 
-      // ==================== ADDRESS SEARCH & OSRM ROUTING ====================
+      // ==================== ADDRESS SEARCH & ROUTING ====================
       function maneuverIcon(type, modifier) {
         if (type === 'arrive') return '🏁';
         if (modifier && /left/i.test(modifier)) return '↰';
         if (modifier && /right/i.test(modifier)) return '↱';
         return '⬆';
       }
-
       function formatManeuverText(step) {
         const road = step.name ? ` onto ${step.name}` : '';
         if (step.maneuver && step.maneuver.type === 'arrive') return 'Arrive at destination';
@@ -927,85 +900,46 @@
         el.routeStatusBadge.textContent = 'Searching...';
         el.searchResultsList.innerHTML = '<p class="text-xs text-sky-300">Searching real addresses...</p>';
         const viewbox = `${currentLon - 0.6},${currentLat - 0.6},${currentLon + 0.6},${currentLat + 0.6}`;
-        const url = `https://nominatim.openstreetmap.org/search?format=json&limit=6&addressdetails=1&viewbox=${encodeURIComponent(viewbox)}&q=${encodeURIComponent(q)}`;
         try {
-          const res = await fetch(url, { headers: { Accept: 'application/json' } });
+          const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=6&addressdetails=1&viewbox=${encodeURIComponent(viewbox)}&q=${encodeURIComponent(q)}`, { headers: { Accept: 'application/json' } });
           const items = res.ok ? await res.json() : [];
           el.routeStatusBadge.textContent = `${items.length} found`;
-          if (!items.length) {
-            el.searchResultsList.innerHTML = '<p class="text-xs text-amber-300">No matching addresses found. Try a street or city name.</p>';
-            return;
-          }
+          if (!items.length) return (el.searchResultsList.innerHTML = '<p class="text-xs text-amber-300">No matching addresses found.</p>');
           el.searchResultsList.innerHTML = items.map((it, idx) => {
             const distKm = (distanceMeters(currentLat, currentLon, Number(it.lat), Number(it.lon)) / 1000).toFixed(1);
-            return `
-              <button type="button" data-idx="${idx}" class="addr-result-btn w-full text-left p-2.5 rounded-xl bg-black/35 border border-white/10 hover:border-sky-400/50 cursor-pointer">
-                <p class="text-xs font-extrabold text-white line-clamp-2">${it.display_name}</p>
-                <p class="text-[10px] text-sky-300 mt-0.5">${distKm} km from current position</p>
-              </button>`;
+            return `<button type="button" data-idx="${idx}" class="addr-result-btn w-full text-left p-2.5 rounded-xl bg-black/35 border border-white/10 hover:border-sky-400/50 cursor-pointer"><p class="text-xs font-extrabold text-white line-clamp-2">${it.display_name}</p><p class="text-[10px] text-sky-300 mt-0.5">${distKm} km from current position</p></button>`;
           }).join('');
-          el.searchResultsList.querySelectorAll('.addr-result-btn').forEach(btn => {
-            btn.addEventListener('click', () => buildRouteTo(items[Number(btn.getAttribute('data-idx'))]));
-          });
-        } catch (e) {
-          el.routeStatusBadge.textContent = 'Error';
-          el.searchResultsList.innerHTML = '<p class="text-xs text-red-300">Address search failed. Check network connection.</p>';
-        }
+          el.searchResultsList.querySelectorAll('.addr-result-btn').forEach(btn => btn.addEventListener('click', () => buildRouteTo(items[Number(btn.getAttribute('data-idx'))])));
+        } catch (e) { el.routeStatusBadge.textContent = 'Error'; el.searchResultsList.innerHTML = '<p class="text-xs text-red-300">Address search failed.</p>'; }
       }
 
       async function buildRouteTo(destItem) {
-        const destLat = Number(destItem.lat);
-        const destLon = Number(destItem.lon);
+        const destLat = Number(destItem.lat), destLon = Number(destItem.lon);
         const destName = destItem.display_name.split(',').slice(0, 3).join(', ');
         el.routeStatusBadge.textContent = 'Routing...';
-        const url = `https://router.project-osrm.org/route/v1/driving/${currentLon},${currentLat};${destLon},${destLat}?overview=full&geometries=geojson&steps=true`;
         try {
-          const res = await fetch(url);
-          const data = res.ok ? await res.json() : null;
-          const route = data && data.routes && data.routes[0];
+          const res = await fetch(`https://router.project-osrm.org/route/v1/driving/${currentLon},${currentLat};${destLon},${destLat}?overview=full&geometries=geojson&steps=true`);
+          const route = res.ok ? ((await res.json()).routes || [])[0] : null;
           if (!route) return showToast('Could not calculate driving route.');
-
           const coords = route.geometry.coordinates.map(([lon, lat]) => [lat, lon]);
           const steps = (route.legs[0] && route.legs[0].steps) || [];
-          activeRoute = {
-            name: destName,
-            lat: destLat,
-            lon: destLon,
-            coords,
-            distanceM: route.distance,
-            durationS: route.duration,
-            steps
-          };
-
+          activeRoute = { name: destName, lat: destLat, lon: destLon, coords, distanceM: route.distance, durationS: route.duration, steps };
           routeLayer.clearLayers();
           L.polyline(coords, { color: '#00b4ff', weight: 6, opacity: 0.9 }).addTo(routeLayer);
-          const destIcon = L.divIcon({
-            className: '',
-            html: `<div style="background:#ffd700;color:#030f26;font-weight:900;font-size:11px;padding:3px 7px;border-radius:999px;border:2px solid #fff;">🏁</div>`,
-            iconSize: [28, 28], iconAnchor: [14, 14]
-          });
-          L.marker([destLat, destLon], { icon: destIcon }).bindPopup(destName).addTo(routeLayer);
+          L.marker([destLat, destLon], { icon: L.divIcon({ className: '', html: `<div style="background:#ffd700;color:#030f26;font-weight:900;font-size:11px;padding:3px 7px;border-radius:999px;border:2px solid #fff;">🏁</div>`, iconSize: [28, 28], iconAnchor: [14, 14] }) }).bindPopup(destName).addTo(routeLayer);
           map.fitBounds(L.latLngBounds(coords), { padding: [24, 24] });
-
           el.selectedDestName.textContent = destName;
           el.selectedRouteSummary.textContent = `Distance: ${(route.distance / 1000).toFixed(1)} km • ETA: ${Math.max(1, Math.round(route.duration / 60))} min`;
-          el.routeStepsList.innerHTML = steps.slice(0, 12).map(s => `
-            <div class="p-2 rounded-xl bg-black/30 border border-white/10 flex items-center justify-between gap-2 text-[11px]">
-              <span class="text-white font-semibold truncate">${maneuverIcon(s.maneuver && s.maneuver.type, s.maneuver && s.maneuver.modifier)} ${formatManeuverText(s)}</span>
-              <span class="text-sky-300 font-bold shrink-0">${Math.round(s.distance)} m</span>
-            </div>`).join('');
+          el.routeStepsList.innerHTML = steps.slice(0, 12).map(s => `<div class="p-2 rounded-xl bg-black/30 border border-white/10 flex items-center justify-between gap-2 text-[11px]"><span class="text-white font-semibold truncate">${maneuverIcon(s.maneuver && s.maneuver.type, s.maneuver && s.maneuver.modifier)} ${formatManeuverText(s)}</span><span class="text-sky-300 font-bold shrink-0">${Math.round(s.distance)} m</span></div>`).join('');
           el.selectedRouteCard.classList.remove('hidden');
           el.routeStatusBadge.textContent = 'Route Ready';
-          showToast('Route ready! Tap Start Navigation.');
-        } catch (e) {
-          el.routeStatusBadge.textContent = 'Route Error';
-          showToast('Routing service unavailable.');
-        }
+          pullRealtimeOverpassData(currentLat, currentLon, true);
+          showToast('Route ready! Scanning corridor cameras...');
+        } catch (e) { el.routeStatusBadge.textContent = 'Route Error'; showToast('Routing service unavailable.'); }
       }
 
       function stopNavigation() {
-        navigating = false;
-        lastNavStepSpoken = -1;
+        navigating = false; lastNavStepSpoken = -1;
         if (simRouteTimer) { clearInterval(simRouteTimer); simRouteTimer = null; }
         el.navGuidanceBanner.classList.add('hidden');
         el.startNavBtn.textContent = 'Start Navigation';
@@ -1015,57 +949,32 @@
       function updateNavigationGuidance(lat, lon) {
         if (!navigating || !activeRoute) return;
         const remM = distanceMeters(lat, lon, activeRoute.lat, activeRoute.lon);
-        if (remM < 45) {
-          speakAlert('You have arrived at your destination.', 'Bạn đã đến đích.', 0, true);
-          showToast('Arrived at destination!');
-          stopNavigation();
-          return;
-        }
+        if (remM < 45) { speakAlert('You have arrived at your destination.', 'Bạn đã đến đích.', 0, true); showToast('Arrived at destination!'); stopNavigation(); return; }
         const steps = activeRoute.steps || [];
-        let activeStep = steps[0] || null;
-        let stepIdx = 0;
+        let activeStep = steps[0] || null, stepIdx = 0;
         for (let i = 0; i < steps.length; i += 1) {
           const loc = steps[i].maneuver && steps[i].maneuver.location;
-          if (!loc) continue;
-          const d = distanceMeters(lat, lon, loc[1], loc[0]);
-          if (d < 180 && i + 1 < steps.length) { stepIdx = i + 1; activeStep = steps[i + 1]; }
+          if (loc && distanceMeters(lat, lon, loc[1], loc[0]) < 180 && i + 1 < steps.length) { stepIdx = i + 1; activeStep = steps[i + 1]; }
         }
-        const stepDist = activeStep && activeStep.maneuver && activeStep.maneuver.location
-          ? Math.round(distanceMeters(lat, lon, activeStep.maneuver.location[1], activeStep.maneuver.location[0]))
-          : Math.round(remM);
+        const stepDist = activeStep && activeStep.maneuver && activeStep.maneuver.location ? Math.round(distanceMeters(lat, lon, activeStep.maneuver.location[1], activeStep.maneuver.location[0])) : Math.round(remM);
         const text = activeStep ? formatManeuverText(activeStep) : `Head to ${activeRoute.name}`;
         const etaMin = Math.max(1, Math.round((remM / 1000) / Math.max(25, currentSpeedKmh || 50) * 60));
-
         el.navManeuverIcon.textContent = maneuverIcon(activeStep && activeStep.maneuver && activeStep.maneuver.type, activeStep && activeStep.maneuver && activeStep.maneuver.modifier);
         el.navInstructionText.textContent = `${text} (${stepDist} m)`;
         el.navMetaText.textContent = `${(remM / 1000).toFixed(1)} km left • ETA ~${etaMin} min`;
         el.navGuidanceBanner.classList.remove('hidden');
-
-        if (stepIdx !== lastNavStepSpoken && stepDist < 220) {
-          lastNavStepSpoken = stepIdx;
-          speakAlert(`In ${stepDist} meters, ${text}`, `Còn ${stepDist} mét, ${text}`, 4500);
-        }
+        if (stepIdx !== lastNavStepSpoken && stepDist < 220) { lastNavStepSpoken = stepIdx; speakAlert(`In ${stepDist} meters, ${text}`, `Còn ${stepDist} mét, ${text}`, 4500); }
       }
 
       el.searchAddressBtn.addEventListener('click', () => searchAddresses(el.addressSearchInput.value));
       el.addressSearchInput.addEventListener('keydown', e => { if (e.key === 'Enter') searchAddresses(el.addressSearchInput.value); });
-      el.clearRouteBtn.addEventListener('click', () => {
-        stopNavigation();
-        activeRoute = null;
-        routeLayer.clearLayers();
-        el.selectedRouteCard.classList.add('hidden');
-        el.routeStatusBadge.textContent = 'Ready';
-      });
+      el.clearRouteBtn.addEventListener('click', () => { stopNavigation(); activeRoute = null; routeLayer.clearLayers(); el.selectedRouteCard.classList.add('hidden'); el.routeStatusBadge.textContent = 'Ready'; });
       el.startNavBtn.addEventListener('click', () => {
         if (!activeRoute) return;
         if (navigating) { stopNavigation(); return showToast('Navigation stopped.'); }
-        refreshVoices();
-        navigating = true;
-        followGps = true;
-        el.startNavBtn.textContent = 'Stop Navigation';
-        el.startNavBtn.className = 'py-3 rounded-2xl bg-red-500 text-white text-xs font-black uppercase tracking-wide cursor-pointer';
-        switchTab('drive');
-        updateNavigationGuidance(currentLat, currentLon);
+        refreshVoices(); navigating = true; followGps = true;
+        el.startNavBtn.textContent = 'Stop Navigation'; el.startNavBtn.className = 'py-3 rounded-2xl bg-red-500 text-white text-xs font-black uppercase tracking-wide cursor-pointer';
+        switchTab('drive'); updateNavigationGuidance(currentLat, currentLon);
         speakAlert(`Navigation started to ${activeRoute.name}`, `Bắt đầu dẫn đường đến ${activeRoute.name}`, 0, true);
       });
       el.stopNavBannerBtn.addEventListener('click', () => { stopNavigation(); showToast('Navigation stopped.'); });
@@ -1073,36 +982,31 @@
       el.simRouteBtn.addEventListener('click', () => {
         if (!activeRoute || !activeRoute.coords.length) return;
         if (simRouteTimer) { clearInterval(simRouteTimer); simRouteTimer = null; return showToast('Sim route paused.'); }
-        navigating = true;
-        followGps = true;
-        simRouteIdx = 0;
-        switchTab('drive');
-        showToast('Simulating drive along route...');
+        navigating = true; followGps = true; simRouteIdx = 0; switchTab('drive'); showToast('Simulating drive along route...');
         simRouteTimer = setInterval(() => {
-          if (simRouteIdx >= activeRoute.coords.length) {
-            clearInterval(simRouteTimer); simRouteTimer = null;
-            updateNavigationGuidance(activeRoute.lat, activeRoute.lon);
-            return;
-          }
+          if (simRouteIdx >= activeRoute.coords.length) { clearInterval(simRouteTimer); simRouteTimer = null; updateNavigationGuidance(activeRoute.lat, activeRoute.lon); return; }
           const [lat, lon] = activeRoute.coords[simRouteIdx];
           simRouteIdx += Math.max(1, Math.floor(activeRoute.coords.length / 80));
-          const heading = bearingDeg(currentLat, currentLon, lat, lon);
-          prevLat = currentLat; prevLon = currentLon;
-          currentLat = lat; currentLon = lon; currentHeading = heading;
-          currentSpeedKmh = 55;
-          el.simSpeedSlider.value = 55;
-          carMarker.setLatLng([currentLat, currentLon]);
-          carMarker.setIcon(makeCarIcon(currentHeading));
-          drawOfflineRadarFallback();
-          map.panTo([currentLat, currentLon], { animate: true });
-          renderSpeedHUD();
-          updateNavigationGuidance(currentLat, currentLon);
-          checkProximitySigns(currentLat, currentLon, currentHeading, true);
+          currentHeading = bearingDeg(currentLat, currentLon, lat, lon);
+          prevLat = currentLat; prevLon = currentLon; currentLat = lat; currentLon = lon;
+          currentSpeedKmh = 55; el.simSpeedSlider.value = 55;
+          carMarker.setLatLng([currentLat, currentLon]); carMarker.setIcon(makeCarIcon(currentHeading));
+          drawOfflineRadarFallback(); map.panTo([currentLat, currentLon], { animate: true });
+          renderSpeedHUD(); updateNavigationGuidance(currentLat, currentLon); checkProximitySigns(currentLat, currentLon, currentHeading, true);
         }, 700);
       });
 
-      // ==================== RADAR, SIGNS & SPEED LIMIT ====================
-      function getAllSigns() { return [...staticSigns, ...customSigns, ...liveOsmSigns]; }
+      // ==================== DEEP RADAR, DEDUPLICATION & CORRIDOR SCAN ====================
+      function getAllSigns() {
+        const merged = [...staticSigns, ...customSigns, ...liveOsmSigns];
+        const deduped = [];
+        for (const s of merged) {
+          const dup = deduped.some(x => x.type === s.type && distanceMeters(x.lat, x.lon, s.lat, s.lon) < 35);
+          if (!dup) deduped.push(s);
+        }
+        return deduped;
+      }
+
       function distanceMeters(lat1, lon1, lat2, lon2) {
         const R = 6371000, toRad = d => d * Math.PI / 180;
         const a = Math.sin(toRad(lat2 - lat1) / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(toRad(lon2 - lon1) / 2) ** 2;
@@ -1145,7 +1049,7 @@
         });
         const filtered = all.map(s => Object.assign({}, s, { dist: Math.round(distanceMeters(currentLat, currentLon, s.lat, s.lon)) }))
           .filter(s => listFilter === 'all' || s.type === 'camera').sort((a, b) => a.dist - b.dist);
-        el.nearbySignsList.innerHTML = filtered.slice(0, 40).map(s => {
+        el.nearbySignsList.innerHTML = filtered.slice(0, 50).map(s => {
           const isCustom = String(s.id || '').startsWith('pin-');
           return `<div class="p-2.5 rounded-xl bg-black/30 border border-white/10 flex items-center justify-between gap-2 text-xs"><div class="min-w-0"><p class="font-bold text-white truncate">${s.type === 'camera' ? '📷' : '🛑'} ${s.label}</p><p class="text-[10px] text-sky-300">In ${s.dist} m • ${s.source || 'Database'}</p></div><div class="flex items-center gap-1.5 shrink-0">${isCustom ? `<button type="button" data-del="${s.id}" class="del-pin-btn px-2 py-1 rounded bg-red-500/20 text-red-200 text-[10px] font-bold cursor-pointer">Del</button>` : ''}<span class="w-8 h-8 rounded-full bg-white text-black font-black text-xs border-3 border-red-600 flex items-center justify-center">${s.limitKmh || 60}</span></div></div>`;
         }).join('') || '<p class="text-xs text-sky-300/70">No cameras/signs in this filter yet.</p>';
@@ -1164,21 +1068,18 @@
       function renderProximityBanner(closest) {
         upcomingSign = closest || null;
         if (!closest) {
-          el.proximityBanner.classList.add('hidden');
-          el.nextSignCountdownLabel.textContent = 'Next: -- m';
-          lastAnnouncedSignId = '';
-          activeLimitKmh = state.roadSpeedLimitKmh || 60;
-          updateMapStatusSubline(); return;
+          el.proximityBanner.classList.add('hidden'); el.nextSignCountdownLabel.textContent = 'Next: -- m';
+          lastAnnouncedSignId = ''; activeLimitKmh = state.roadSpeedLimitKmh || 60; updateMapStatusSubline(); return;
         }
-        const meters = Math.round(closest.dist);
-        const signLimit = Number(closest.limitKmh) || state.roadSpeedLimitKmh || 60;
+        const meters = Math.round(closest.dist), signLimit = Number(closest.limitKmh) || state.roadSpeedLimitKmh || 60;
         el.nextSignCountdownLabel.textContent = `Next: ${meters} m → ${convertSpeed(signLimit)}`;
         el.proximityIcon.textContent = closest.type === 'camera' ? '📷' : '🛑';
         el.proximityTitle.textContent = state.lang === 'vi' ? (closest.labelVi || closest.label) : closest.label;
         el.proximityDist.textContent = state.lang === 'vi' ? `Còn ${meters} m • Giới hạn ${convertSpeed(signLimit)} ${state.unit}` : `In ${meters} m • Limit ${convertSpeed(signLimit)} ${state.unit}`;
         el.proximityLimitPill.textContent = convertSpeed(signLimit);
         el.proximityBanner.classList.remove('hidden');
-        if ((closest.type === 'speed_sign' || closest.type === 'urban_start') && meters <= 150) activeLimitKmh = signLimit;
+        if (closest.type === 'urban_end') activeLimitKmh = Math.max(state.roadSpeedLimitKmh || 60, 80);
+        else if ((closest.type === 'speed_sign' || closest.type === 'urban_start') && meters <= 150) activeLimitKmh = signLimit;
         else if (closest.type === 'camera') playRadarBeep();
         if (lastAnnouncedSignId !== closest.id) {
           lastAnnouncedSignId = closest.id;
@@ -1220,19 +1121,29 @@
         return 50;
       }
 
+      function buildOverpassQuery(lat, lon) {
+        let routeClauses = '';
+        if (activeRoute && Array.isArray(activeRoute.coords) && activeRoute.coords.length > 4) {
+          const samplePts = [0.25, 0.5, 0.8].map(p => activeRoute.coords[Math.min(activeRoute.coords.length - 1, Math.floor(activeRoute.coords.length * p))]);
+          routeClauses = samplePts.map(([rLat, rLon]) =>
+            `node(around:2000,${rLat.toFixed(5)},${rLon.toFixed(5)})["highway"="speed_camera"];node(around:2000,${rLat.toFixed(5)},${rLon.toFixed(5)})["enforcement"="maxspeed"];`
+          ).join('');
+        }
+        return `[out:json][timeout:16];(way(around:45,${lat},${lon})["highway"];node(around:4000,${lat},${lon})["highway"="speed_camera"];node(around:4000,${lat},${lon})["enforcement"="maxspeed"];node(around:4000,${lat},${lon})["traffic_sign"~"maxspeed|speed|city_limit",i];node(around:3000,${lat},${lon})["man_made"="surveillance"]["surveillance:type"="traffic"];${routeClauses});out body 120;`;
+      }
+
       async function pullRealtimeOverpassData(lat, lon, force = false) {
         const now = Date.now();
         if (!force && now - lastOverpassFetch < 15000) return;
         lastOverpassFetch = now;
-        const query = `[out:json][timeout:14];(way(around:45,${lat},${lon})["highway"];node(around:3500,${lat},${lon})["highway"="speed_camera"];node(around:3500,${lat},${lon})["enforcement"="maxspeed"];node(around:3500,${lat},${lon})["traffic_sign"~"maxspeed|speed",i];);out body 80;`;
+        const query = buildOverpassQuery(lat, lon);
         for (let attempt = 0; attempt < OVERPASS_MIRRORS.length; attempt += 1) {
           const mirror = OVERPASS_MIRRORS[(overpassMirrorIdx + attempt) % OVERPASS_MIRRORS.length];
           try {
             const res = await fetch(`${mirror}?data=${encodeURIComponent(query)}`);
             if (!res.ok) continue;
             overpassMirrorIdx = (overpassMirrorIdx + attempt) % OVERPASS_MIRRORS.length;
-            const data = await res.json();
-            const elements = data.elements || [];
+            const elements = (await res.json()).elements || [];
             const ways = elements.filter(e => e.type === 'way' && e.tags && e.tags.highway);
             if (ways.length > 0) {
               const road = ways.find(w => w.tags.maxspeed || w.tags['maxspeed:forward']) || ways[0];
@@ -1242,9 +1153,16 @@
               saveState(); renderPresetButtons(); renderSpeedHUD();
             }
             liveOsmSigns = elements.filter(e => e.type === 'node' && e.tags).map(n => {
-              const isCam = n.tags.highway === 'speed_camera' || n.tags.enforcement === 'maxspeed';
+              const isCam = n.tags.highway === 'speed_camera' || n.tags.enforcement === 'maxspeed' || n.tags.man_made === 'surveillance';
+              const isZone = /city_limit/i.test(n.tags.traffic_sign || '');
               const limit = parseMaxspeedTag(n.tags.maxspeed) || state.roadSpeedLimitKmh;
-              return { id: `osm-${n.id}`, type: isCam ? 'camera' : 'speed_sign', label: isCam ? `Speed Camera (${limit})` : `Speed Sign (${limit})`, labelVi: isCam ? `Camera phạt nguội ${limit}` : `Biển tốc độ ${limit}`, limitKmh: limit, lat: n.lat, lon: n.lon, alertRadiusM: isCam ? 750 : 500, source: 'OSM Live Radar' };
+              return {
+                id: `osm-${n.id}`,
+                type: isCam ? 'camera' : (isZone ? 'urban_start' : 'speed_sign'),
+                label: isCam ? `Speed Camera (${limit})` : (isZone ? `Urban Zone (${limit})` : `Speed Sign (${limit})`),
+                labelVi: isCam ? `Camera phạt nguội ${limit}` : (isZone ? `Khu đông dân cư ${limit}` : `Biển tốc độ ${limit}`),
+                limitKmh: limit, lat: n.lat, lon: n.lon, alertRadiusM: isCam ? 800 : 500, source: 'OSM Live Radar'
+              };
             });
             refreshMapAndSignList();
             checkProximitySigns(currentLat, currentLon, currentHeading, prevLat !== null);
@@ -1253,7 +1171,7 @@
         }
       }
 
-      el.scanRadarNowBtn.addEventListener('click', () => { showToast('Scanning 3.5 km radar...'); pullRealtimeOverpassData(currentLat, currentLon, true); });
+      el.scanRadarNowBtn.addEventListener('click', () => { showToast('Scanning 4 km + route radar...'); pullRealtimeOverpassData(currentLat, currentLon, true); });
 
       async function pullTomtomFlowData(lat, lon) {
         if (!state.tomtomKey || !state.tomtomKey.trim()) return;
@@ -1352,10 +1270,17 @@
       el.quickReportBtn.addEventListener('click', () => el.pinModal.classList.remove('hidden'));
       el.closePinModalBtn.addEventListener('click', () => el.pinModal.classList.add('hidden'));
       el.confirmPinBtn.addEventListener('click', () => {
-        const type = el.pinTypeSelect.value, limitKmh = Number(el.pinLimitSelect.value), note = el.pinNoteInput.value.trim(), center = map.getCenter();
-        customSigns.push({ id: `pin-${Date.now()}`, type, label: note || (type === 'camera' ? `Speed Camera ${limitKmh}` : `Speed Sign ${limitKmh}`), labelVi: note || (type === 'camera' ? `Camera tốc độ ${limitKmh}` : `Biển báo ${limitKmh}`), limitKmh, lat: center.lat, lon: center.lng, heading: currentHeading, toleranceDeg: 60, alertRadiusM: type === 'camera' ? 750 : 500, source: 'User Pinned' });
+        const type = el.pinTypeSelect.value, limitKmh = Number(el.pinLimitSelect.value), note = el.pinNoteInput.value.trim();
+        const anchor = el.pinAnchorSelect.value === 'gps' ? { lat: currentLat, lng: currentLon } : map.getCenter();
+        const labels = {
+          camera: [`Speed Camera ${limitKmh}`, `Camera phạt nguội ${limitKmh}`],
+          urban_start: [`Urban Zone Start ${limitKmh}`, `Bắt đầu khu đông dân cư ${limitKmh}`],
+          urban_end: [`Urban Zone End`, `Hết khu đông dân cư`],
+          speed_sign: [`Speed Sign ${limitKmh}`, `Biển tốc độ ${limitKmh}`]
+        };
+        customSigns.push({ id: `pin-${Date.now()}`, type, label: note || labels[type][0], labelVi: note || labels[type][1], limitKmh, lat: anchor.lat, lon: anchor.lng, heading: currentHeading, toleranceDeg: 60, alertRadiusM: type === 'camera' ? 800 : 500, source: 'User Pinned' });
         localStorage.setItem(CUSTOM_SIGNS_KEY, JSON.stringify(customSigns));
-        el.pinNoteInput.value = ''; el.pinModal.classList.add('hidden'); refreshMapAndSignList(); showToast('Pinned! Advance countdown active.');
+        el.pinNoteInput.value = ''; el.pinModal.classList.add('hidden'); refreshMapAndSignList(); showToast('Pinned! Deduplicated radar alert active.');
       });
       el.exportSignsBtn.addEventListener('click', () => { const blob = new Blob([JSON.stringify(getAllSigns(), null, 2)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'vn-signs.json'; a.click(); });
       el.tomtomKeyInput.value = state.tomtomKey || '';
