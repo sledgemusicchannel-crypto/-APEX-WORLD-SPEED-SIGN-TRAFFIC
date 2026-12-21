@@ -112,9 +112,6 @@
       z-index: 10;
       background: #041028;
     }
-    #liveMap .leaflet-tile-pane {
-      filter: invert(92%) hue-rotate(180deg) brightness(92%) contrast(105%);
-    }
     .leaflet-control-attribution { font-size: 9px !important; opacity: 0.65; }
   </style>
 </head>
@@ -326,7 +323,7 @@
               <span id="tomtomStatusPill" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/20 text-sky-300">OSM Free Mode</span>
             </div>
             <p class="text-[11px] text-sky-200/80 leading-relaxed">
-              Works free worldwide out of the box via OpenStreetMap tiles + Overpass + Circular 38/2024 rules. Optional: paste a <strong>TomTom API Key</strong> below to enable live colored traffic tiles &amp; real-time road flow speed.
+              Works free worldwide out of the box via OpenStreetMap tiles (with Esri &amp; OSM Hot auto-fallback) + Overpass + Circular 38/2024 rules. Optional: paste a <strong>TomTom API Key</strong> below to enable live colored traffic tiles &amp; real-time road flow speed.
             </p>
             <div class="flex gap-2">
               <input id="tomtomKeyInput" type="password" placeholder="Optional TomTom API Key..."
@@ -573,12 +570,61 @@
       }
       el.toastCloseBtn.addEventListener('click', () => el.toastBox.classList.add('hidden'));
 
-      // ==================== LEAFLET LIVE MAP SETUP ====================
+      // ==================== LEAFLET LIVE MAP + MULTI-PROVIDER FALLBACK ====================
       const map = L.map('liveMap', { zoomControl: false }).setView([currentLat, currentLon], 15);
-      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 19,
-        attribution: '&copy; OpenStreetMap contributors'
-      }).addTo(map);
+
+      const TILE_SOURCES = [
+        {
+          name: 'OSM Standard',
+          url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+          opts: { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' },
+          darkFilter: true
+        },
+        {
+          name: 'Esri Street',
+          url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+          opts: { maxZoom: 19, attribution: '&copy; Esri' },
+          darkFilter: true
+        },
+        {
+          name: 'OSM Hot',
+          url: 'https://a.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png',
+          opts: { maxZoom: 19, attribution: '&copy; OpenStreetMap HOT' },
+          darkFilter: true
+        }
+      ];
+
+      let tileSourceIdx = 0;
+      let baseTileLayer = null;
+      let tileErrorCount = 0;
+
+      function mountBaseTileLayer() {
+        if (baseTileLayer) {
+          map.removeLayer(baseTileLayer);
+        }
+        const src = TILE_SOURCES[tileSourceIdx % TILE_SOURCES.length];
+        tileErrorCount = 0;
+
+        const pane = map.getPane('tilePane');
+        if (pane) {
+          pane.style.filter = src.darkFilter
+            ? 'invert(92%) hue-rotate(180deg) brightness(92%) contrast(105%)'
+            : 'none';
+        }
+
+        baseTileLayer = L.tileLayer(src.url, src.opts);
+        baseTileLayer.on('tileerror', () => {
+          tileErrorCount += 1;
+          if (tileErrorCount >= 4 && tileSourceIdx < TILE_SOURCES.length - 1) {
+            tileSourceIdx += 1;
+            mountBaseTileLayer();
+            showToast(`Map mirror switched to ${TILE_SOURCES[tileSourceIdx].name}`);
+          }
+        });
+        baseTileLayer.addTo(map);
+      }
+
+      mountBaseTileLayer();
 
       let tomtomTrafficLayer = null;
       function applyTomtomTileLayer() {
