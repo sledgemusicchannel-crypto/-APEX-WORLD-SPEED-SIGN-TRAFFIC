@@ -1,31 +1,1192 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#071a3c"><meta name="description" content="GPS speed awareness, driving dashboard and speed-limit tools from APEX Mobility System.">
-<link rel="manifest" href="./manifest.json"><link rel="icon" href="./assets/icon-192.png">
-<link rel="apple-touch-icon" href="./assets/icon-192.png"><link rel="stylesheet" href="./styles.css">
-<title>APEX WORLD SPEED SIGN &amp; TRAFFIC</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>APEX WORLD SPEED SIGN &amp; TRAFFIC</title>
+  <meta name="description" content="GPS speedometer and driving-awareness dashboard by APEX Mobility System. Smarter Speed Awareness. Safer Journeys." />
+  <meta name="theme-color" content="#030f26" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            apex: {
+              deep: '#030f26',
+              navy: '#0a2558',
+              panel: '#081b3e',
+              electric: '#00b4ff',
+              gold: '#ffd700',
+              goldDark: '#d4af00',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Base Automotive HUD Styling */
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: linear-gradient(180deg, #030f26 0%, #071c44 50%, #0a2558 100%);
+      color: #f8fafc;
+      font-family: 'Inter', system-ui, sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Glassmorphism HUD Card */
+    .hud-card {
+      background: rgba(8, 27, 62, 0.78);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(0, 180, 255, 0.22);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    /* Red-Bordered Circular Speed Limit Sign (Vietnam / International Style) */
+    .speed-sign {
+      background: #ffffff;
+      border: 7px solid #dc2626;
+      border-radius: 9999px;
+      color: #09090b;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      box-shadow: 0 0 0 2px #ffffff, 0 6px 20px rgba(0, 0, 0, 0.5);
+      transition: transform 0.15s ease, box-shadow 0.2s ease;
+    }
+    .speed-sign:active {
+      transform: scale(0.94);
+    }
+
+    /* Gold Metallic Badge */
+    .gold-badge {
+      background: linear-gradient(135deg, #ffe45e 0%, #ffd700 45%, #c99a00 100%);
+      color: #030f26;
+      box-shadow: 0 4px 14px rgba(255, 215, 0, 0.3);
+    }
+
+    /* Electric Blue Glow Button */
+    .btn-electric {
+      background: linear-gradient(135deg, #00b4ff 0%, #0077cc 100%);
+      box-shadow: 0 4px 16px rgba(0, 180, 255, 0.35);
+    }
+
+    /* Overspeed Warning Flash Animation */
+    @keyframes flashWarning {
+      0%, 100% {
+        background: rgba(220, 38, 38, 0.92);
+        box-shadow: 0 0 28px rgba(239, 68, 68, 0.85);
+        transform: scale(1);
+      }
+      50% {
+        background: rgba(153, 27, 27, 0.96);
+        box-shadow: 0 0 12px rgba(239, 68, 68, 0.4);
+        transform: scale(1.015);
+      }
+    }
+    .overspeed-flash {
+      animation: flashWarning 0.9s infinite ease-in-out;
+    }
+
+    /* SVG Gauge Progress Transition */
+    .gauge-arc {
+      transition: stroke-dashoffset 0.25s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.25s ease;
+    }
+
+    /* Custom Range Slider */
+    input[type="range"].hud-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 8px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.14);
+      outline: none;
+    }
+    input[type="range"].hud-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #00b4ff;
+      border: 3px solid #ffffff;
+      box-shadow: 0 0 12px rgba(0, 180, 255, 0.7);
+      cursor: pointer;
+    }
+    input[type="range"].hud-slider::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #00b4ff;
+      border: 3px solid #ffffff;
+      box-shadow: 0 0 12px rgba(0, 180, 255, 0.7);
+      cursor: pointer;
+    }
+
+    /* Modal Backdrop */
+    .modal-backdrop {
+      background: rgba(2, 8, 23, 0.82);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    /* Hide scrollbar cleanly */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
 </head>
-<body>
-<header><img src="./assets/icon-192.png" alt="" class="brand"><div><b>APEX WORLD</b><small>SPEED SIGN &amp; TRAFFIC</small></div><button id="installBtn" hidden>Install</button></header>
-<main>
-<section class="hero"><p class="eyebrow">APEX MOBILITY SYSTEM</p><h1>Smarter Speed Awareness.<br>Safer Journeys.</h1><p>GPS speed dashboard and driving-awareness tools. Always obey posted road signs and local traffic laws.</p></section>
-<section class="speed-card">
-<div class="speed-top"><span>LIVE GPS SPEED</span><span id="gpsState" class="status">GPS not started</span></div>
-<div class="speed"><span id="speed">--</span><small id="unit">km/h</small></div>
-<div class="limit-row"><span>Speed limit</span><strong id="limit">Not available</strong></div>
-<div class="controls"><button id="startGps">Start GPS</button><button id="stopGps" class="secondary" disabled>Stop</button></div>
-<p class="hint" id="gpsHint">Allow location access to display your GPS speed. HTTPS is required.</p>
-</section>
-<section class="grid">
-<article><span class="symbol">◉</span><h3>Speed awareness</h3><p>View GPS-derived speed and configure a manual reference limit.</p><label>Reference limit (km/h)<input id="manualLimit" type="number" min="1" max="250" placeholder="Set manually"></label><button id="saveLimit" class="secondary">Save limit</button></article>
-<article><span class="symbol">⚙</span><h3>Driving dashboard</h3><p>Basic live speed display. Trip history and advanced analytics are planned Pro features.</p><div class="stat"><span>Trip distance</span><b id="distance">0.00 km</b></div></article>
-<article><span class="symbol">◷</span><h3>APEX Pro trial</h3><p id="trialText">Checking trial status…</p><p class="hint">30-day full-featured trial, then Basic remains free. Pro requires a one-time lifetime purchase.</p><button id="proInfo" class="secondary">Pro licence information</button></article>
-</section>
-<section class="notice"><b>Important safety notice</b><p>This PWA does not currently provide verified road-speed-limit coverage, automatic camera sign recognition, live traffic feeds, or voice warnings. GPS speed may be inaccurate or unavailable. Do not interact with the app while driving. The driver is responsible for following actual posted signs.</p></section>
-<section class="install-help"><h2>Install on your phone</h2><p>Use your browser menu and choose <b>Install app</b> or <b>Add to Home screen</b>. Keep location permission enabled while using the speed display.</p></section>
-</main>
-<footer>© <span id="year"></span> APEX MOBILITY SYSTEM · <a href="./contact.html">Contact</a> · <a href="./privacy.html">Privacy</a> · <a href="./terms.html">Terms</a></footer>
-<script src="./app.js"></script>
-</body></html>
+<body class="antialiased selection:bg-sky-500/30 selection:text-white">
+  <!-- App Shell Container: Mobile-first, centered card frame on desktop -->
+  <div class="min-h-screen w-full flex flex-col items-center">
+    <div class="w-full max-w-md md:max-w-lg min-h-screen flex flex-col relative pb-24">
+
+      <!-- ==================== 1. HEADER & STATUS BAR ==================== -->
+      <header class="sticky top-0 z-30 px-4 pt-3 pb-2.5 bg-[#030f26]/85 backdrop-blur-md border-b border-sky-400/15">
+        <div class="flex items-center justify-between gap-2">
+          <!-- Brand Logo & Title -->
+          <div class="flex items-center gap-2.5 min-w-0">
+            <!-- Inline SVG Brand Emblem matching the promo graphic -->
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#0d3b8c] to-[#041430] border border-sky-400/40 flex items-center justify-center shrink-0 shadow-lg relative overflow-hidden">
+              <svg viewBox="0 0 40 40" class="w-8 h-8">
+                <path d="M20 5 L34 32 L26 32 L20 18 L14 32 L6 32 Z" fill="#ffffff" />
+                <path d="M4 28 Q18 16 36 14" stroke="#ffd700" stroke-width="3.2" fill="none" stroke-linecap="round" />
+                <circle cx="30" cy="24" r="6" fill="#ffffff" stroke="#dc2626" stroke-width="2" />
+                <text x="30" y="26.5" text-anchor="middle" font-size="6.5" font-weight="900" fill="#000">60</text>
+              </svg>
+            </div>
+            <div class="min-w-0">
+              <h1 class="text-base font-black tracking-wide leading-tight text-white truncate">APEX WORLD</h1>
+              <p class="text-[10px] font-bold tracking-[0.14em] text-apex-gold uppercase truncate">SPEED SIGN &amp; TRAFFIC</p>
+            </div>
+          </div>
+
+          <!-- Right Actions: Licence Badge & Install PWA -->
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button id="licenceBadgeBtn" type="button"
+              class="px-2.5 py-1.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1 transition active:scale-95 gold-badge cursor-pointer"
+              title="Manage Licence & Trial">
+              <span id="licenceBadgeIcon">👑</span>
+              <span id="licenceBadgeText">TRIAL: 30d</span>
+            </button>
+            <button id="installPwaBtn" type="button"
+              class="px-2.5 py-1.5 rounded-full text-[10px] font-bold bg-sky-500/20 border border-sky-400/40 text-sky-200 hover:bg-sky-500/30 transition active:scale-95 flex items-center gap-1 cursor-pointer"
+              title="Install App to Home Screen">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v12m0 0l-4-4m4 4l4-4M4 18h16" />
+              </svg>
+              <span class="hidden sm:inline">Install</span>
+            </button>
+          </div>
+        </div>
+        <!-- Tagline Sub-strip -->
+        <div class="mt-1.5 flex items-center justify-between text-[10px] text-sky-200/75">
+          <span>Smarter Speed Awareness. Safer Journeys.</span>
+          <span id="headerRegionBadge" class="px-1.5 py-0.5 rounded bg-white/5 border border-white/10 text-sky-300 font-semibold">VN</span>
+        </div>
+      </header>
+
+      <!-- ==================== MAIN CONTENT AREA ==================== -->
+      <main class="flex-1 px-4 pt-3 space-y-4">
+
+        <!-- Dynamic Toast Message Box (Replaces alert/confirm) -->
+        <div id="toastBox" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-sm px-4 py-3 rounded-2xl bg-slate-900/95 border border-sky-400/50 text-white text-xs font-semibold shadow-2xl flex items-center justify-between gap-2">
+          <span id="toastMessage">Message</span>
+          <button type="button" id="toastCloseBtn" class="text-sky-300 font-bold px-1">✕</button>
+        </div>
+
+        <!-- ==================== TAB 1: DRIVE DASHBOARD ==================== -->
+        <section id="tab-drive" class="tab-panel space-y-3.5">
+
+          <!-- Dynamic Overspeed Warning Banner -->
+          <div id="overspeedBanner" class="hidden rounded-2xl px-4 py-3 border-2 border-red-300 text-white flex items-center gap-3 overspeed-flash">
+            <div class="shrink-0 w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center">
+              <svg class="w-7 h-7 text-white" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 2L1 21h22L12 2zm0 4.5L19.53 19H4.47L12 6.5zM11 10v4h2v-4h-2zm0 6v2h2v-2h-2z" />
+              </svg>
+            </div>
+            <div class="min-w-0 flex-1">
+              <p class="text-[11px] font-bold uppercase tracking-wider text-red-100">Overspeed Alert</p>
+              <p id="overspeedText" class="text-sm font-black leading-tight">Speed Limit 60 km/h — Please Slow Down</p>
+            </div>
+          </div>
+
+          <!-- Primary HUD: Speedometer + Speed Limit Sign -->
+          <div class="hud-card rounded-3xl p-4 relative overflow-hidden">
+            <!-- Decorative ambient glow -->
+            <div class="pointer-events-none absolute -top-16 left-1/2 -translate-x-1/2 w-56 h-56 rounded-full bg-sky-500/15 blur-3xl"></div>
+
+            <!-- GPS Status Pill -->
+            <div class="flex items-center justify-between mb-1 relative z-10">
+              <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/30 border border-white/10">
+                <span id="gpsStatusDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+                <span id="gpsStatusLabel" class="text-[10px] font-bold uppercase tracking-wider text-sky-100">Simulation Ready</span>
+              </div>
+              <div class="text-[10px] font-semibold text-sky-300/80" id="accuracyLabel">Accuracy: --</div>
+            </div>
+
+            <!-- Animated Circular SVG Speedometer Gauge -->
+            <div class="relative flex items-center justify-center my-1">
+              <svg viewBox="0 0 260 220" class="w-full max-w-[270px] h-auto drop-shadow-[0_0_20px_rgba(0,180,255,0.25)]">
+                <defs>
+                  <linearGradient id="speedGradient" x1="0%" y1="100%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#0077cc" />
+                    <stop offset="55%" stop-color="#00b4ff" />
+                    <stop offset="100%" stop-color="#5eead4" />
+                  </linearGradient>
+                  <linearGradient id="dangerGradient" x1="0%" y1="100%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#f59e0b" />
+                    <stop offset="100%" stop-color="#ef4444" />
+                  </linearGradient>
+                </defs>
+
+                <!-- Background Track Arc -->
+                <path d="M 38 182 A 104 104 0 1 1 222 182" fill="none" stroke="rgba(255,255,255,0.10)" stroke-width="18" stroke-linecap="round" />
+
+                <!-- Subtle Inner Ring -->
+                <path d="M 52 174 A 88 88 0 1 1 208 174" fill="none" stroke="rgba(0,180,255,0.18)" stroke-width="2" stroke-dasharray="4 6" stroke-linecap="round" />
+
+                <!-- Active Progress Arc -->
+                <path id="gaugeProgressArc" class="gauge-arc" d="M 38 182 A 104 104 0 1 1 222 182" fill="none" stroke="url(#speedGradient)" stroke-width="18" stroke-linecap="round" stroke-dasharray="435" stroke-dashoffset="435" />
+
+                <!-- Digital Speed Readout -->
+                <text id="speedValueText" x="130" y="132" text-anchor="middle" font-size="72" font-weight="900" fill="#ffffff" letter-spacing="-2">0</text>
+                <text id="speedUnitText" x="130" y="160" text-anchor="middle" font-size="16" font-weight="700" fill="#7dd3fc" letter-spacing="1.5">km/h</text>
+              </svg>
+
+              <!-- Floating Red-Bordered Circular Speed Limit Sign (Clickable) -->
+              <button id="speedSignBtn" type="button"
+                class="speed-sign w-20 h-20 text-3xl absolute -bottom-2 right-2 cursor-pointer"
+                title="Tap to change speed limit">
+                <span id="speedLimitNumber">60</span>
+              </button>
+              <span class="text-[9px] font-bold uppercase tracking-wider text-sky-200/75 absolute -bottom-6 right-2">Tap Sign</span>
+            </div>
+
+            <!-- Controls Row: Real GPS & Simulation Toggle -->
+            <div class="mt-8 grid grid-cols-2 gap-2.5">
+              <button id="toggleGpsBtn" type="button"
+                class="py-3 px-3 rounded-2xl btn-electric text-white text-xs font-extrabold tracking-wide flex items-center justify-center gap-1.5 active:scale-95 transition cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 2v3m0 14v3m10-10h-3M5 12H2m14.95-4.95l-2.12 2.12M9.17 14.83l-2.12 2.12m9.9 0l-2.12-2.12M9.17 9.17L7.05 7.05" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+                <span id="gpsBtnLabel">Start Real GPS</span>
+              </button>
+
+              <button id="toggleSimBtn" type="button"
+                class="py-3 px-3 rounded-2xl bg-sky-500/20 border border-sky-400/50 text-sky-100 text-xs font-extrabold tracking-wide flex items-center justify-center gap-1.5 active:scale-95 transition cursor-pointer">
+                <svg class="w-4 h-4 text-apex-gold" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                </svg>
+                <span id="simBtnLabel">Sim Mode: ON</span>
+              </button>
+            </div>
+
+            <!-- Simulation Mode Slider -->
+            <div id="simSliderContainer" class="mt-3 p-3 rounded-2xl bg-black/25 border border-white/10">
+              <div class="flex items-center justify-between text-[11px] font-bold mb-2">
+                <span class="text-sky-200">Test Speed Slider</span>
+                <span id="simSliderReadout" class="text-apex-gold font-extrabold">0 km/h</span>
+              </div>
+              <input id="simSpeedSlider" type="range" min="0" max="150" value="0" class="w-full hud-slider" />
+              <div class="flex justify-between text-[10px] text-sky-300/60 mt-1 font-semibold">
+                <span>0</span>
+                <span>40</span>
+                <span>60</span>
+                <span>80</span>
+                <span>100</span>
+                <span>150</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom Trip & Traffic Info Bar with Mini Bar Chart -->
+          <div class="hud-card rounded-3xl p-4 space-y-3">
+            <div class="grid grid-cols-2 gap-3">
+              <!-- Trip Distance -->
+              <div class="rounded-2xl bg-black/25 border border-white/10 p-3">
+                <p class="text-[10px] font-bold uppercase tracking-wider text-sky-300/80">Trip Distance</p>
+                <p class="text-xl font-black text-white mt-0.5"><span id="tripDistanceVal">0.0</span> <span class="text-xs font-semibold text-sky-300" id="tripDistUnit">km</span></p>
+              </div>
+              <!-- Elapsed Time -->
+              <div class="rounded-2xl bg-black/25 border border-white/10 p-3">
+                <p class="text-[10px] font-bold uppercase tracking-wider text-sky-300/80">Elapsed Time</p>
+                <p class="text-xl font-black text-white mt-0.5 font-mono" id="tripTimeVal">00:00</p>
+              </div>
+            </div>
+
+            <!-- Traffic Status & Mini Bar Chart (matching promo graphic) -->
+            <div class="rounded-2xl bg-black/25 border border-white/10 p-3 flex items-center justify-between gap-3">
+              <div class="flex items-center gap-2.5">
+                <div class="w-10 h-10 rounded-xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center text-lg">
+                  🚗
+                </div>
+                <div>
+                  <p class="text-[10px] font-bold uppercase tracking-wider text-sky-300/80">Traffic Status</p>
+                  <button id="cycleTrafficBtn" type="button" class="text-left cursor-pointer group">
+                    <span id="trafficStatusText" class="text-base font-black text-amber-400 group-hover:underline">Moderate</span>
+                  </button>
+                </div>
+              </div>
+              <!-- Mini Bar Chart -->
+              <div id="miniTrafficBars" class="flex items-end gap-1 h-9" aria-label="Traffic Density Chart">
+                <span class="w-1.5 h-3 rounded-t bg-amber-400"></span>
+                <span class="w-1.5 h-4 rounded-t bg-amber-400"></span>
+                <span class="w-1.5 h-6 rounded-t bg-amber-400"></span>
+                <span class="w-1.5 h-7 rounded-t bg-orange-400"></span>
+                <span class="w-1.5 h-5 rounded-t bg-sky-400/80"></span>
+                <span class="w-1.5 h-4 rounded-t bg-sky-400/60"></span>
+                <span class="w-1.5 h-6 rounded-t bg-sky-400/80"></span>
+                <span class="w-1.5 h-3 rounded-t bg-sky-400/50"></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Safety Reminder Strip -->
+          <p class="text-center text-[10px] text-sky-200/60 px-2">
+            Drive Smart. Live Safer. Always obey posted speed signs and never operate your phone while driving.
+          </p>
+        </section>
+
+        <!-- ==================== TAB 2: TRAFFIC & STATS ==================== -->
+        <section id="tab-stats" class="tab-panel hidden space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-lg font-black text-white">Driving Statistics</h2>
+            <span id="statsProTag" class="px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase gold-badge">PRO FEATURE</span>
+          </div>
+
+          <!-- Summary Cards Grid -->
+          <div class="grid grid-cols-2 gap-3">
+            <div class="hud-card rounded-2xl p-3.5">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-sky-300/80">Max Speed</p>
+              <p class="text-2xl font-black text-white mt-1"><span id="statMaxSpeed">0</span> <span class="text-xs font-semibold text-sky-300 stat-unit">km/h</span></p>
+            </div>
+            <div class="hud-card rounded-2xl p-3.5">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-sky-300/80">Avg Speed</p>
+              <p class="text-2xl font-black text-white mt-1"><span id="statAvgSpeed">0</span> <span class="text-xs font-semibold text-sky-300 stat-unit">km/h</span></p>
+            </div>
+            <div class="hud-card rounded-2xl p-3.5">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-sky-300/80">Total Distance</p>
+              <p class="text-2xl font-black text-white mt-1"><span id="statTotalDist">14.2</span> <span class="text-xs font-semibold text-sky-300 stat-dist-unit">km</span></p>
+            </div>
+            <div class="hud-card rounded-2xl p-3.5">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-sky-300/80">Safe Score</p>
+              <p class="text-2xl font-black text-emerald-400 mt-1"><span id="statSafeScore">98</span><span class="text-sm font-bold text-emerald-300">%</span></p>
+            </div>
+          </div>
+
+          <!-- Recent Traffic / Speed Trends Bar Chart -->
+          <div class="hud-card rounded-3xl p-4">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h3 class="text-sm font-bold text-white">Recent Speed &amp; Traffic Trends</h3>
+                <p class="text-[10px] text-sky-300/75">Ho Chi Minh City • Reference corridor</p>
+              </div>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-sky-500/20 text-sky-300">Last 7 Trips</span>
+            </div>
+            <div class="flex items-end justify-between gap-2 h-32 pt-4 px-1 border-b border-white/10">
+              <div class="flex-1 flex flex-col items-center gap-1">
+                <div class="w-full rounded-t-lg bg-gradient-to-t from-sky-600 to-sky-400 h-14"></div>
+                <span class="text-[9px] text-sky-200/70">Mon</span>
+              </div>
+              <div class="flex-1 flex flex-col items-center gap-1">
+                <div class="w-full rounded-t-lg bg-gradient-to-t from-sky-600 to-sky-400 h-20"></div>
+                <span class="text-[9px] text-sky-200/70">Tue</span>
+              </div>
+              <div class="flex-1 flex flex-col items-center gap-1">
+                <div class="w-full rounded-t-lg bg-gradient-to-t from-amber-500 to-amber-300 h-24"></div>
+                <span class="text-[9px] text-sky-200/70">Wed</span>
+              </div>
+              <div class="flex-1 flex flex-col items-center gap-1">
+                <div class="w-full rounded-t-lg bg-gradient-to-t from-sky-600 to-sky-400 h-16"></div>
+                <span class="text-[9px] text-sky-200/70">Thu</span>
+              </div>
+              <div class="flex-1 flex flex-col items-center gap-1">
+                <div class="w-full rounded-t-lg bg-gradient-to-t from-red-500 to-amber-400 h-28"></div>
+                <span class="text-[9px] text-sky-200/70">Fri</span>
+              </div>
+              <div class="flex-1 flex flex-col items-center gap-1">
+                <div class="w-full rounded-t-lg bg-gradient-to-t from-emerald-500 to-teal-300 h-12"></div>
+                <span class="text-[9px] text-sky-200/70">Sat</span>
+              </div>
+              <div class="flex-1 flex flex-col items-center gap-1">
+                <div class="w-full rounded-t-lg bg-gradient-to-t from-sky-600 to-sky-300 h-18" style="height: 4.5rem;"></div>
+                <span class="text-[9px] text-sky-200/70">Sun</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Platform Roadmap: PWA-Ready vs Native Android/iOS -->
+          <div class="space-y-2.5">
+            <h3 class="text-sm font-black text-white">Platform Feature Roadmap</h3>
+
+            <div class="hud-card rounded-2xl p-3.5 flex items-center justify-between gap-3">
+              <div>
+                <p class="text-xs font-bold text-white">Live GPS Speedometer &amp; HUD</p>
+                <p class="text-[10px] text-sky-200/75">Installable home-screen dashboard</p>
+              </div>
+              <span class="shrink-0 px-2 py-1 rounded-full text-[9px] font-extrabold uppercase bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">PWA Ready</span>
+            </div>
+
+            <div class="hud-card rounded-2xl p-3.5 flex items-center justify-between gap-3">
+              <div>
+                <p class="text-xs font-bold text-white">Voice/Sound Overspeed Alerts</p>
+                <p class="text-[10px] text-sky-200/75">Configurable speed sign reference &amp; chime</p>
+              </div>
+              <span class="shrink-0 px-2 py-1 rounded-full text-[9px] font-extrabold uppercase bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">PWA Ready</span>
+            </div>
+
+            <div class="hud-card rounded-2xl p-3.5 flex items-center justify-between gap-3 border-amber-400/25">
+              <div>
+                <p class="text-xs font-bold text-white">Floating Overlay (over Google Maps)</p>
+                <p class="text-[10px] text-sky-200/75">Requires native Android system overlay permission</p>
+              </div>
+              <span class="shrink-0 px-2 py-1 rounded-full text-[9px] font-extrabold uppercase bg-amber-500/20 text-amber-300 border border-amber-400/30">Native App Roadmap</span>
+            </div>
+
+            <div class="hud-card rounded-2xl p-3.5 flex items-center justify-between gap-3 border-amber-400/25">
+              <div>
+                <p class="text-xs font-bold text-white">Android Auto &amp; Apple CarPlay</p>
+                <p class="text-[10px] text-sky-200/75">Uses approved native platform car interfaces</p>
+              </div>
+              <span class="shrink-0 px-2 py-1 rounded-full text-[9px] font-extrabold uppercase bg-amber-500/20 text-amber-300 border border-amber-400/30">Native App Roadmap</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 3: SETTINGS & LEGAL ==================== -->
+        <section id="tab-settings" class="tab-panel hidden space-y-4">
+          <h2 class="text-lg font-black text-white">Settings &amp; Legal</h2>
+
+          <!-- App Preferences -->
+          <div class="hud-card rounded-3xl p-4 space-y-4">
+            <!-- Voice / Sound Alerts Toggle -->
+            <div class="flex items-center justify-between gap-3">
+              <div>
+                <p class="text-sm font-bold text-white">Voice / Sound Alerts</p>
+                <p class="text-[11px] text-sky-200/75">Play warning beep when exceeding limit</p>
+              </div>
+              <button id="soundToggleBtn" type="button" role="switch" aria-checked="true"
+                class="w-14 h-8 rounded-full bg-sky-500 p-1 transition relative cursor-pointer">
+                <span id="soundToggleKnob" class="block w-6 h-6 rounded-full bg-white shadow transform translate-x-6 transition"></span>
+              </button>
+            </div>
+
+            <hr class="border-white/10" />
+
+            <!-- Unit Toggle (km/h / mph) -->
+            <div class="flex items-center justify-between gap-3">
+              <div>
+                <p class="text-sm font-bold text-white">Speed Unit</p>
+                <p class="text-[11px] text-sky-200/75">Switch between metric and imperial</p>
+              </div>
+              <div class="flex rounded-xl bg-black/30 p-1 border border-white/10">
+                <button id="unitKmhBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-sky-500 text-white cursor-pointer">km/h</button>
+                <button id="unitMphBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-extrabold text-sky-200/75 cursor-pointer">mph</button>
+              </div>
+            </div>
+
+            <hr class="border-white/10" />
+
+            <!-- Default Speed Limit Selector (Vietnam Presets) -->
+            <div>
+              <p class="text-sm font-bold text-white mb-1">Default Speed Limit (Vietnam Presets)</p>
+              <p class="text-[11px] text-sky-200/75 mb-2.5">Tap to set your active reference speed sign</p>
+              <div id="presetLimitGrid" class="grid grid-cols-3 gap-2">
+                <!-- Buttons generated by JS for clean active state -->
+              </div>
+            </div>
+          </div>
+
+          <!-- Licence Card Shortcut -->
+          <div class="hud-card rounded-3xl p-4 flex items-center justify-between gap-3">
+            <div>
+              <p class="text-[10px] font-bold uppercase tracking-wider text-apex-gold">Licence &amp; Plan</p>
+              <p id="settingsLicenceText" class="text-sm font-black text-white">PRO TRIAL: 30 Days Left</p>
+            </div>
+            <button id="openLicenceFromSettingsBtn" type="button" class="px-3.5 py-2 rounded-xl gold-badge text-xs font-extrabold cursor-pointer active:scale-95">
+              Manage
+            </button>
+          </div>
+
+          <!-- Legal & Support Links -->
+          <div class="hud-card rounded-3xl p-2 divide-y divide-white/10">
+            <button type="button" data-legal="privacy" class="legal-link-btn w-full p-3.5 flex items-center justify-between text-left hover:bg-white/5 rounded-t-2xl cursor-pointer">
+              <span class="text-sm font-bold text-white">Privacy Policy</span>
+              <span class="text-sky-300 text-sm">›</span>
+            </button>
+            <button type="button" data-legal="terms" class="legal-link-btn w-full p-3.5 flex items-center justify-between text-left hover:bg-white/5 cursor-pointer">
+              <span class="text-sm font-bold text-white">Terms of Service</span>
+              <span class="text-sky-300 text-sm">›</span>
+            </button>
+            <button type="button" data-legal="contact" class="legal-link-btn w-full p-3.5 flex items-center justify-between text-left hover:bg-white/5 rounded-b-2xl cursor-pointer">
+              <span class="text-sm font-bold text-white">Contact Support</span>
+              <span class="text-sky-300 text-sm">›</span>
+            </button>
+          </div>
+
+          <!-- Safety & Developer Footer -->
+          <div class="text-center space-y-1 pt-1 pb-2 text-[10px] text-sky-200/65">
+            <p class="font-bold text-sky-200">POWERED BY APEX MOBILITY SYSTEM</p>
+            <p>Package ID: <span class="font-mono">com.apexmobility.worldspeedtraffic</span></p>
+            <p class="px-3 pt-1">Always obey actual posted speed signs and local traffic laws. Do not operate your phone while driving.</p>
+          </div>
+        </section>
+
+      </main>
+
+      <!-- ==================== BOTTOM NAVIGATION BAR ==================== -->
+      <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md md:max-w-lg z-30 px-4 pb-3 pt-2 bg-[#030f26]/92 backdrop-blur-lg border-t border-sky-400/20">
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" data-tab="drive" class="nav-tab-btn py-2 rounded-2xl flex flex-col items-center gap-0.5 text-sky-400 bg-sky-500/15 border border-sky-400/30 cursor-pointer">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3a9 9 0 100 18 9 9 0 000-18zm0 4v5l3 3" />
+            </svg>
+            <span class="text-[10px] font-extrabold tracking-wide">Drive</span>
+          </button>
+
+          <button type="button" data-tab="stats" class="nav-tab-btn py-2 rounded-2xl flex flex-col items-center gap-0.5 text-sky-200/65 hover:text-white cursor-pointer">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 19h16M7 15v-4m5 4V7m5 8v-6" />
+            </svg>
+            <span class="text-[10px] font-extrabold tracking-wide">Stats</span>
+          </button>
+
+          <button type="button" data-tab="settings" class="nav-tab-btn py-2 rounded-2xl flex flex-col items-center gap-0.5 text-sky-200/65 hover:text-white cursor-pointer">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+            <span class="text-[10px] font-extrabold tracking-wide">Settings</span>
+          </button>
+        </div>
+      </nav>
+    </div>
+  </div>
+
+  <!-- ==================== LICENCE MODAL (30-Day Trial Business Model) ==================== -->
+  <div id="licenceModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="hud-card rounded-3xl w-full max-w-md max-h-[90vh] overflow-y-auto no-scrollbar p-5 border border-apex-gold/40 space-y-4">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <span class="inline-block px-2.5 py-0.5 rounded-full text-[9px] font-extrabold uppercase gold-badge mb-1">APEX One-App Model</span>
+          <h2 class="text-xl font-black text-white">Licence &amp; Trial Status</h2>
+          <p class="text-[11px] text-sky-200/80">No subscription. No automatic charge when trial expires.</p>
+        </div>
+        <button id="closeLicenceModalBtn" type="button" class="w-8 h-8 rounded-full bg-white/10 text-white font-bold flex items-center justify-center cursor-pointer">✕</button>
+      </div>
+
+      <!-- Current Status Box -->
+      <div id="modalCurrentPlanBox" class="p-3.5 rounded-2xl bg-sky-500/15 border border-sky-400/40">
+        <p class="text-[10px] font-bold uppercase tracking-wider text-sky-300">Active Licence</p>
+        <p id="modalActivePlanTitle" class="text-base font-black text-white">PRO TRIAL: 30 Days Left</p>
+      </div>
+
+      <!-- 3 Business Model States -->
+      <div class="space-y-2.5">
+        <div class="p-3.5 rounded-2xl bg-black/30 border border-white/10">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-extrabold text-white">1. 30-Day Free Trial</h3>
+            <span class="text-[10px] font-bold text-emerald-300">Day 1–30</span>
+          </div>
+          <p class="text-[11px] text-sky-200/80 mt-1">Every premium feature unlocked free. Zero auto-renewal or hidden billing.</p>
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-black/30 border border-white/10">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-extrabold text-white">2. Free Basic Forever</h3>
+            <span class="text-[10px] font-bold text-sky-300">After Day 30</span>
+          </div>
+          <p class="text-[11px] text-sky-200/80 mt-1">Continue using the live GPS speedometer and basic speed sign reference free forever.</p>
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-gradient-to-br from-amber-500/15 to-yellow-500/5 border border-apex-gold/50">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-extrabold text-apex-gold">3. Pro Lifetime Licence</h3>
+            <span class="text-[10px] font-bold text-amber-200">One-Time Purchase</span>
+          </div>
+          <p class="text-[11px] text-sky-100/85 mt-1">Unlock full driving statistics, custom sound alerts, and future Pro updates with one payment.</p>
+          <button id="buyProLifetimeBtn" type="button" class="mt-3 w-full py-2.5 rounded-xl gold-badge text-xs font-black uppercase tracking-wide active:scale-95 transition cursor-pointer">
+            Activate Pro Lifetime (Demo)
+          </button>
+        </div>
+      </div>
+
+      <!-- Developer Testing Controls -->
+      <div class="pt-2 border-t border-white/10 flex flex-col sm:flex-row gap-2">
+        <button id="simulateExpiredBtn" type="button" class="flex-1 py-2.5 px-3 rounded-xl bg-red-500/20 border border-red-400/40 text-red-200 text-xs font-bold hover:bg-red-500/30 cursor-pointer">
+          Simulate Trial Expired
+        </button>
+        <button id="resetTrialBtn" type="button" class="flex-1 py-2.5 px-3 rounded-xl bg-sky-500/20 border border-sky-400/40 text-sky-200 text-xs font-bold hover:bg-sky-500/30 cursor-pointer">
+          Reset 30-Day Trial
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== LEGAL / INFO MODAL ==================== -->
+  <div id="legalModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="hud-card rounded-3xl w-full max-w-md max-h-[85vh] overflow-y-auto no-scrollbar p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 id="legalModalTitle" class="text-lg font-black text-white">Legal Information</h2>
+        <button id="closeLegalModalBtn" type="button" class="w-8 h-8 rounded-full bg-white/10 text-white font-bold flex items-center justify-center cursor-pointer">✕</button>
+      </div>
+      <div id="legalModalBody" class="text-xs leading-relaxed text-sky-100/85 space-y-2.5"></div>
+      <button id="legalModalDoneBtn" type="button" class="w-full py-2.5 rounded-xl btn-electric text-xs font-extrabold text-white cursor-pointer">Close</button>
+    </div>
+  </div>
+
+  <!-- ==================== APPLICATION LOGIC ==================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      // Vietnam Speed Limit Presets (km/h)
+      const SPEED_PRESETS = [40, 50, 60, 80, 100, 120];
+      const GAUGE_ARC_LENGTH = 435;
+      const STORAGE_KEY = 'apex_world_pwa_state_v1';
+
+      // Default Persisted State
+      const defaultState = {
+        licenceMode: 'trial', // 'trial' | 'basic' | 'pro'
+        trialDaysLeft: 30,
+        speedLimitKmh: 60,
+        unit: 'km/h', // 'km/h' | 'mph'
+        soundAlerts: true,
+        simMode: true,
+      };
+
+      // Load state from localStorage safely
+      function loadState() {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          if (!saved) return { ...defaultState };
+          return { ...defaultState, ...JSON.parse(saved) };
+        } catch (err) {
+          return { ...defaultState };
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          // Ignore storage quota errors
+        }
+      }
+
+      let state = loadState();
+
+      // Runtime Telemetry
+      let currentSpeedKmh = 0;
+      let maxSpeedKmh = 0;
+      let speedSamples = [];
+      let tripDistanceKm = 0;
+      let tripSeconds = 0;
+      let gpsWatchId = null;
+      let lastAlertTime = 0;
+      let audioCtx = null;
+      let trafficIndex = 1; // 0: Clear, 1: Moderate, 2: Heavy
+      const trafficStates = [
+        { label: 'Clear', color: 'text-emerald-400', bars: [2, 3, 2, 3, 2, 2, 3, 2], barColor: 'bg-emerald-400' },
+        { label: 'Moderate', color: 'text-amber-400', bars: [3, 4, 6, 7, 5, 4, 6, 3], barColor: 'bg-amber-400' },
+        { label: 'Heavy', color: 'text-red-400', bars: [6, 8, 9, 8, 9, 7, 8, 9], barColor: 'bg-red-400' }
+      ];
+
+      // DOM Elements Cache
+      const el = {
+        licenceBadgeBtn: document.getElementById('licenceBadgeBtn'),
+        licenceBadgeIcon: document.getElementById('licenceBadgeIcon'),
+        licenceBadgeText: document.getElementById('licenceBadgeText'),
+        settingsLicenceText: document.getElementById('settingsLicenceText'),
+        modalActivePlanTitle: document.getElementById('modalActivePlanTitle'),
+        installPwaBtn: document.getElementById('installPwaBtn'),
+        toastBox: document.getElementById('toastBox'),
+        toastMessage: document.getElementById('toastMessage'),
+        toastCloseBtn: document.getElementById('toastCloseBtn'),
+        overspeedBanner: document.getElementById('overspeedBanner'),
+        overspeedText: document.getElementById('overspeedText'),
+        gpsStatusDot: document.getElementById('gpsStatusDot'),
+        gpsStatusLabel: document.getElementById('gpsStatusLabel'),
+        accuracyLabel: document.getElementById('accuracyLabel'),
+        gaugeProgressArc: document.getElementById('gaugeProgressArc'),
+        speedValueText: document.getElementById('speedValueText'),
+        speedUnitText: document.getElementById('speedUnitText'),
+        speedSignBtn: document.getElementById('speedSignBtn'),
+        speedLimitNumber: document.getElementById('speedLimitNumber'),
+        toggleGpsBtn: document.getElementById('toggleGpsBtn'),
+        gpsBtnLabel: document.getElementById('gpsBtnLabel'),
+        toggleSimBtn: document.getElementById('toggleSimBtn'),
+        simBtnLabel: document.getElementById('simBtnLabel'),
+        simSliderContainer: document.getElementById('simSliderContainer'),
+        simSpeedSlider: document.getElementById('simSpeedSlider'),
+        simSliderReadout: document.getElementById('simSliderReadout'),
+        tripDistanceVal: document.getElementById('tripDistanceVal'),
+        tripDistUnit: document.getElementById('tripDistUnit'),
+        tripTimeVal: document.getElementById('tripTimeVal'),
+        cycleTrafficBtn: document.getElementById('cycleTrafficBtn'),
+        trafficStatusText: document.getElementById('trafficStatusText'),
+        miniTrafficBars: document.getElementById('miniTrafficBars'),
+        statMaxSpeed: document.getElementById('statMaxSpeed'),
+        statAvgSpeed: document.getElementById('statAvgSpeed'),
+        statTotalDist: document.getElementById('statTotalDist'),
+        statSafeScore: document.getElementById('statSafeScore'),
+        soundToggleBtn: document.getElementById('soundToggleBtn'),
+        soundToggleKnob: document.getElementById('soundToggleKnob'),
+        unitKmhBtn: document.getElementById('unitKmhBtn'),
+        unitMphBtn: document.getElementById('unitMphBtn'),
+        presetLimitGrid: document.getElementById('presetLimitGrid'),
+        licenceModal: document.getElementById('licenceModal'),
+        closeLicenceModalBtn: document.getElementById('closeLicenceModalBtn'),
+        openLicenceFromSettingsBtn: document.getElementById('openLicenceFromSettingsBtn'),
+        buyProLifetimeBtn: document.getElementById('buyProLifetimeBtn'),
+        simulateExpiredBtn: document.getElementById('simulateExpiredBtn'),
+        resetTrialBtn: document.getElementById('resetTrialBtn'),
+        legalModal: document.getElementById('legalModal'),
+        legalModalTitle: document.getElementById('legalModalTitle'),
+        legalModalBody: document.getElementById('legalModalBody'),
+        closeLegalModalBtn: document.getElementById('closeLegalModalBtn'),
+        legalModalDoneBtn: document.getElementById('legalModalDoneBtn'),
+      };
+
+      // Non-blocking Toast Message
+      let toastTimer = null;
+      function showToast(msg) {
+        el.toastMessage.textContent = msg;
+        el.toastBox.classList.remove('hidden');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.toastBox.classList.add('hidden');
+        }, 3200);
+      }
+      el.toastCloseBtn.addEventListener('click', () => el.toastBox.classList.add('hidden'));
+
+      // Unit Conversion Helper
+      function convertSpeed(kmh) {
+        return state.unit === 'mph' ? Math.round(kmh * 0.621371) : Math.round(kmh);
+      }
+      function convertDist(km) {
+        return state.unit === 'mph' ? (km * 0.621371).toFixed(1) : km.toFixed(1);
+      }
+
+      // Web Audio Subtle Warning Beep (No external URLs needed)
+      function playWarningBeep() {
+        if (!state.soundAlerts) return;
+        const now = Date.now();
+        if (now - lastAlertTime < 2200) return; // Rate limit beep
+        lastAlertTime = now;
+        try {
+          if (!audioCtx) {
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            if (!AudioContextClass) return;
+            audioCtx = new AudioContextClass();
+          }
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+          gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.22);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.22);
+        } catch (err) {
+          // Ignore audio errors when autoplay is blocked
+        }
+      }
+
+      // Update Speedometer & Overspeed UI
+      function renderSpeedHUD() {
+        const displaySpeed = convertSpeed(currentSpeedKmh);
+        const displayLimit = convertSpeed(state.speedLimitKmh);
+        const isOverspeed = currentSpeedKmh > state.speedLimitKmh;
+
+        el.speedValueText.textContent = displaySpeed;
+        el.speedUnitText.textContent = state.unit;
+        el.speedLimitNumber.textContent = displayLimit;
+        el.simSliderReadout.textContent = `${displaySpeed} ${state.unit}`;
+
+        // Update SVG Gauge Arc (Max scale 160 km/h)
+        const maxScale = 160;
+        const ratio = Math.min(Math.max(currentSpeedKmh / maxScale, 0), 1);
+        const offset = GAUGE_ARC_LENGTH - (ratio * GAUGE_ARC_LENGTH);
+        el.gaugeProgressArc.style.strokeDashoffset = offset;
+        el.gaugeProgressArc.setAttribute('stroke', isOverspeed ? 'url(#dangerGradient)' : 'url(#speedGradient)');
+
+        // Overspeed Warning Banner
+        if (isOverspeed) {
+          el.overspeedText.textContent = `Speed Limit ${displayLimit} ${state.unit} — Please Slow Down`;
+          el.overspeedBanner.classList.remove('hidden');
+          el.speedValueText.setAttribute('fill', '#fca5a5');
+          playWarningBeep();
+        } else {
+          el.overspeedBanner.classList.add('hidden');
+          el.speedValueText.setAttribute('fill', '#ffffff');
+        }
+
+        // Update Driving Stats
+        if (currentSpeedKmh > maxSpeedKmh) maxSpeedKmh = currentSpeedKmh;
+        if (currentSpeedKmh > 0) {
+          speedSamples.push(currentSpeedKmh);
+          if (speedSamples.length > 200) speedSamples.shift();
+        }
+        const avgKmh = speedSamples.length
+          ? speedSamples.reduce((a, b) => a + b, 0) / speedSamples.length
+          : 0;
+
+        el.statMaxSpeed.textContent = convertSpeed(maxSpeedKmh);
+        el.statAvgSpeed.textContent = convertSpeed(avgKmh);
+        el.tripDistanceVal.textContent = convertDist(tripDistanceKm);
+        el.tripDistUnit.textContent = state.unit === 'mph' ? 'mi' : 'km';
+        el.statTotalDist.textContent = convertDist(14.2 + tripDistanceKm);
+
+        document.querySelectorAll('.stat-unit').forEach(node => {
+          node.textContent = state.unit;
+        });
+        document.querySelectorAll('.stat-dist-unit').forEach(node => {
+          node.textContent = state.unit === 'mph' ? 'mi' : 'km';
+        });
+      }
+
+      // Render Licence UI across Header, Settings, and Modal
+      function renderLicenceUI() {
+        let label = '';
+        let icon = '👑';
+        let modalText = '';
+        if (state.licenceMode === 'trial') {
+          label = `TRIAL: ${state.trialDaysLeft}d`;
+          modalText = `PRO TRIAL: ${state.trialDaysLeft} Days Left`;
+          icon = '👑';
+          el.licenceBadgeBtn.className = 'px-2.5 py-1.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1 transition active:scale-95 gold-badge cursor-pointer';
+        } else if (state.licenceMode === 'pro') {
+          label = 'PRO LIFETIME';
+          modalText = 'PRO LIFETIME LICENCE (Active)';
+          icon = '⭐';
+          el.licenceBadgeBtn.className = 'px-2.5 py-1.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1 transition active:scale-95 gold-badge cursor-pointer';
+        } else {
+          label = 'BASIC FREE';
+          modalText = 'BASIC (Free Forever — Trial Expired)';
+          icon = '🛡️';
+          el.licenceBadgeBtn.className = 'px-2.5 py-1.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1 transition active:scale-95 bg-slate-700 text-sky-100 border border-sky-300/30 cursor-pointer';
+        }
+        el.licenceBadgeIcon.textContent = icon;
+        el.licenceBadgeText.textContent = label;
+        el.settingsLicenceText.textContent = modalText;
+        el.modalActivePlanTitle.textContent = modalText;
+      }
+
+      // Render Preset Speed Limit Buttons in Settings
+      function renderPresetButtons() {
+        el.presetLimitGrid.innerHTML = '';
+        SPEED_PRESETS.forEach(limit => {
+          const isActive = state.speedLimitKmh === limit;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = isActive
+            ? 'py-2.5 rounded-xl bg-red-600 text-white font-black text-sm border-2 border-white shadow-lg cursor-pointer'
+            : 'py-2.5 rounded-xl bg-black/30 text-sky-100 font-bold text-sm border border-white/15 hover:bg-white/10 cursor-pointer';
+          btn.textContent = `${convertSpeed(limit)}`;
+          btn.addEventListener('click', () => {
+            state.speedLimitKmh = limit;
+            saveState();
+            renderPresetButtons();
+            renderSpeedHUD();
+            showToast(`Speed limit set to ${convertSpeed(limit)} ${state.unit}`);
+          });
+          el.presetLimitGrid.appendChild(btn);
+        });
+      }
+
+      // Render Traffic Mini Bar Chart
+      function renderTrafficWidget() {
+        const current = trafficStates[trafficIndex];
+        el.trafficStatusText.textContent = current.label;
+        el.trafficStatusText.className = `text-base font-black ${current.color} group-hover:underline`;
+        el.miniTrafficBars.innerHTML = current.bars
+          .map((h, i) => {
+            const colorClass = i < 4 ? current.barColor : 'bg-sky-400/70';
+            return `<span class="w-1.5 rounded-t ${colorClass}" style="height: ${h * 3.5}px;"></span>`;
+          })
+          .join('');
+      }
+      el.cycleTrafficBtn.addEventListener('click', () => {
+        trafficIndex = (trafficIndex + 1) % trafficStates.length;
+        renderTrafficWidget();
+      });
+
+      // Click Speed Limit Sign to cycle Vietnam presets
+      el.speedSignBtn.addEventListener('click', () => {
+        const idx = SPEED_PRESETS.indexOf(state.speedLimitKmh);
+        const nextIdx = (idx + 1) % SPEED_PRESETS.length;
+        state.speedLimitKmh = SPEED_PRESETS[nextIdx];
+        saveState();
+        renderPresetButtons();
+        renderSpeedHUD();
+        showToast(`Limit changed to ${convertSpeed(state.speedLimitKmh)} ${state.unit}`);
+      });
+
+      // Simulation Mode Toggle & Slider
+      function updateSimModeUI() {
+        el.simBtnLabel.textContent = `Sim Mode: ${state.simMode ? 'ON' : 'OFF'}`;
+        el.simSliderContainer.style.display = state.simMode ? 'block' : 'none';
+        if (state.simMode && gpsWatchId === null) {
+          el.gpsStatusDot.className = 'w-2 h-2 rounded-full bg-amber-400';
+          el.gpsStatusLabel.textContent = 'Simulation Mode';
+        }
+      }
+      el.toggleSimBtn.addEventListener('click', () => {
+        state.simMode = !state.simMode;
+        saveState();
+        updateSimModeUI();
+      });
+      el.simSpeedSlider.addEventListener('input', (e) => {
+        currentSpeedKmh = Number(e.target.value);
+        renderSpeedHUD();
+      });
+
+      // Real GPS Tracking using navigator.geolocation.watchPosition
+      el.toggleGpsBtn.addEventListener('click', () => {
+        if (gpsWatchId !== null) {
+          navigator.geolocation.clearWatch(gpsWatchId);
+          gpsWatchId = null;
+          el.gpsBtnLabel.textContent = 'Start Real GPS';
+          el.gpsStatusDot.className = 'w-2 h-2 rounded-full bg-amber-400';
+          el.gpsStatusLabel.textContent = 'GPS Stopped';
+          el.accuracyLabel.textContent = 'Accuracy: --';
+          showToast('Real GPS stopped.');
+          return;
+        }
+
+        if (!('geolocation' in navigator)) {
+          showToast('GPS is not supported on this browser.');
+          return;
+        }
+
+        el.gpsStatusDot.className = 'w-2 h-2 rounded-full bg-sky-400 animate-pulse';
+        el.gpsStatusLabel.textContent = 'Acquiring GPS...';
+        el.gpsBtnLabel.textContent = 'Stop Real GPS';
+
+        gpsWatchId = navigator.geolocation.watchPosition(
+          (pos) => {
+            el.gpsStatusDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+            el.gpsStatusLabel.textContent = 'GPS Live';
+            const acc = pos.coords.accuracy ? Math.round(pos.coords.accuracy) : '--';
+            el.accuracyLabel.textContent = `Accuracy: ±${acc}m`;
+            if (typeof pos.coords.speed === 'number' && !Number.isNaN(pos.coords.speed)) {
+              currentSpeedKmh = Math.max(0, pos.coords.speed * 3.6);
+              el.simSpeedSlider.value = Math.min(150, Math.round(currentSpeedKmh));
+              renderSpeedHUD();
+            }
+          },
+          (err) => {
+            el.gpsStatusDot.className = 'w-2 h-2 rounded-full bg-red-400';
+            el.gpsStatusLabel.textContent = 'GPS Unavailable';
+            el.gpsBtnLabel.textContent = 'Start Real GPS';
+            gpsWatchId = null;
+            showToast('GPS permission denied or unavailable. Use Sim Mode to test.');
+          },
+          { enableHighAccuracy: true, maximumAge: 1000, timeout: 10000 }
+        );
+      });
+
+      // Trip Timer & Simulated Distance Tick (1s interval)
+      setInterval(() => {
+        if (currentSpeedKmh > 0) {
+          tripSeconds += 1;
+          tripDistanceKm += (currentSpeedKmh / 3600);
+          const mins = String(Math.floor(tripSeconds / 60)).padStart(2, '0');
+          const secs = String(tripSeconds % 60).padStart(2, '0');
+          el.tripTimeVal.textContent = `${mins}:${secs}`;
+          el.tripDistanceVal.textContent = convertDist(tripDistanceKm);
+          el.statTotalDist.textContent = convertDist(14.2 + tripDistanceKm);
+        }
+      }, 1000);
+
+      // Sound Alerts Toggle
+      function renderSoundToggle() {
+        el.soundToggleBtn.setAttribute('aria-checked', String(state.soundAlerts));
+        el.soundToggleBtn.className = state.soundAlerts
+          ? 'w-14 h-8 rounded-full bg-sky-500 p-1 transition relative cursor-pointer'
+          : 'w-14 h-8 rounded-full bg-slate-700 p-1 transition relative cursor-pointer';
+        el.soundToggleKnob.style.transform = state.soundAlerts ? 'translateX(24px)' : 'translateX(0px)';
+      }
+      el.soundToggleBtn.addEventListener('click', () => {
+        state.soundAlerts = !state.soundAlerts;
+        saveState();
+        renderSoundToggle();
+        showToast(state.soundAlerts ? 'Sound alerts enabled' : 'Sound alerts muted');
+      });
+
+      // Unit Toggle (km/h / mph)
+      function renderUnitToggle() {
+        if (state.unit === 'km/h') {
+          el.unitKmhBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-sky-500 text-white cursor-pointer';
+          el.unitMphBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold text-sky-200/75 cursor-pointer';
+        } else {
+          el.unitMphBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-sky-500 text-white cursor-pointer';
+          el.unitKmhBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold text-sky-200/75 cursor-pointer';
+        }
+      }
+      el.unitKmhBtn.addEventListener('click', () => {
+        state.unit = 'km/h';
+        saveState();
+        renderUnitToggle();
+        renderPresetButtons();
+        renderSpeedHUD();
+      });
+      el.unitMphBtn.addEventListener('click', () => {
+        state.unit = 'mph';
+        saveState();
+        renderUnitToggle();
+        renderPresetButtons();
+        renderSpeedHUD();
+      });
+
+      // Bottom Tab Navigation
+      const tabButtons = document.querySelectorAll('.nav-tab-btn');
+      const tabPanels = document.querySelectorAll('.tab-panel');
+      tabButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          const target = btn.getAttribute('data-tab');
+          tabPanels.forEach(panel => {
+            panel.classList.toggle('hidden', panel.id !== `tab-${target}`);
+          });
+          tabButtons.forEach(b => {
+            const active = b.getAttribute('data-tab') === target;
+            b.className = active
+              ? 'nav-tab-btn py-2 rounded-2xl flex flex-col items-center gap-0.5 text-sky-400 bg-sky-500/15 border border-sky-400/30 cursor-pointer'
+              : 'nav-tab-btn py-2 rounded-2xl flex flex-col items-center gap-0.5 text-sky-200/65 hover:text-white cursor-pointer';
+          });
+        });
+      });
+
+      // Licence Modal Handlers
+      function openLicenceModal() { el.licenceModal.classList.remove('hidden'); }
+      function closeLicenceModal() { el.licenceModal.classList.add('hidden'); }
+      el.licenceBadgeBtn.addEventListener('click', openLicenceModal);
+      el.openLicenceFromSettingsBtn.addEventListener('click', openLicenceModal);
+      el.closeLicenceModalBtn.addEventListener('click', closeLicenceModal);
+      el.licenceModal.addEventListener('click', (e) => {
+        if (e.target === el.licenceModal) closeLicenceModal();
+      });
+
+      el.buyProLifetimeBtn.addEventListener('click', () => {
+        state.licenceMode = 'pro';
+        saveState();
+        renderLicenceUI();
+        closeLicenceModal();
+        showToast('Pro Lifetime Licence activated!');
+      });
+      el.simulateExpiredBtn.addEventListener('click', () => {
+        state.licenceMode = 'basic';
+        state.trialDaysLeft = 0;
+        saveState();
+        renderLicenceUI();
+        showToast('Switched to Free Basic (Trial Expired).');
+      });
+      el.resetTrialBtn.addEventListener('click', () => {
+        state.licenceMode = 'trial';
+        state.trialDaysLeft = 30;
+        saveState();
+        renderLicenceUI();
+        showToast('30-Day Pro Trial reset.');
+      });
+
+      // Legal Modals Content
+      const legalDocs = {
+        privacy: {
+          title: 'Privacy Policy (Draft)',
+          body: `
+            <p><strong>APEX WORLD SPEED SIGN &amp; TRAFFIC</strong> by APEX MOBILITY SYSTEM processes GPS location data locally on your device to calculate your estimated speed and trip distance.</p>
+            <p>We do not sell your personal location history. Settings and trial licence status are stored locally in your browser via <code>localStorage</code>.</p>
+            <p><em>Note: Final legal policies will be verified prior to production Google Play / GitHub Pages release.</em></p>
+          `
+        },
+        terms: {
+          title: 'Terms of Service (Draft)',
+          body: `
+            <p><strong>Safety Disclaimer:</strong> Always obey actual posted speed signs and local traffic laws. Do not operate your phone while driving.</p>
+            <p>GPS readings may vary due to signal, weather, or device hardware. The app provides driving-awareness reference information only.</p>
+            <p><strong>Licence Model:</strong> 30-day free trial with no subscription or automatic charge. After 30 days, continue with Basic free forever or purchase an optional one-time Pro Lifetime Licence.</p>
+          `
+        },
+        contact: {
+          title: 'Contact Support',
+          body: `
+            <p><strong>Developer:</strong> APEX MOBILITY SYSTEM</p>
+            <p><strong>App Name:</strong> APEX WORLD SPEED SIGN &amp; TRAFFIC</p>
+            <p><strong>Package ID:</strong> <code>com.apexmobility.worldspeedtraffic</code></p>
+            <p><strong>Initial Region:</strong> Vietnam</p>
+            <p>For support, feature feedback, or roadmap inquiries, please reach out via your official APEX Mobility System support channel.</p>
+          `
+        }
+      };
+
+      document.querySelectorAll('.legal-link-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const doc = legalDocs[btn.getAttribute('data-legal')];
+          if (!doc) return;
+          el.legalModalTitle.textContent = doc.title;
+          el.legalModalBody.innerHTML = doc.body;
+          el.legalModal.classList.remove('hidden');
+        });
+      });
+      function closeLegalModal() { el.legalModal.classList.add('hidden'); }
+      el.closeLegalModalBtn.addEventListener('click', closeLegalModal);
+      el.legalModalDoneBtn.addEventListener('click', closeLegalModal);
+      el.legalModal.addEventListener('click', (e) => {
+        if (e.target === el.legalModal) closeLegalModal();
+      });
+
+      // Install PWA Button Prompt Handler
+      let deferredInstallPrompt = null;
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+      });
+      el.installPwaBtn.addEventListener('click', async () => {
+        if (deferredInstallPrompt) {
+          deferredInstallPrompt.prompt();
+          const { outcome } = await deferredInstallPrompt.userChoice;
+          deferredInstallPrompt = null;
+          if (outcome === 'accepted') showToast('APEX WORLD installed to home screen!');
+        } else {
+          showToast('Tap your browser menu → "Add to Home Screen" to install APEX WORLD.');
+        }
+      });
+
+      // Initial Boot
+      renderLicenceUI();
+      renderSoundToggle();
+      renderUnitToggle();
+      renderPresetButtons();
+      renderTrafficWidget();
+      updateSimModeUI();
+      renderSpeedHUD();
+    })();
+  </script>
+</body>
+</html>
