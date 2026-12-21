@@ -1,0 +1,16 @@
+const $=id=>document.getElementById(id);
+let watchId=null,last=null,total=0,installPrompt=null;
+const TRIAL_KEY='apex_world_trial_start_v1';
+function trialStatus(){let start=Number(localStorage.getItem(TRIAL_KEY));if(!start){start=Date.now();localStorage.setItem(TRIAL_KEY,String(start));}const days=Math.max(0,30-Math.floor((Date.now()-start)/86400000));$('trialText').textContent=days>0?`${days} days remaining in your full Pro trial.`:'Your 30-day trial has ended. Basic mode remains available; Pro lifetime licensing is not yet connected.';}
+function showSpeed(n){$('speed').textContent=Number.isFinite(n)?Math.round(n):'--';}
+function start(){if(!('geolocation'in navigator)){$('gpsHint').textContent='This browser does not support geolocation.';return;}if(!window.isSecureContext){$('gpsHint').textContent='Location requires HTTPS. Deploy this site on GitHub Pages.';return;}if(watchId!==null)return;$('gpsState').textContent='Requesting GPS…';watchId=navigator.geolocation.watchPosition(pos=>{const c=pos.coords;const kmh=(c.speed==null?0:c.speed*3.6);showSpeed(kmh);$('gpsState').textContent=`GPS accuracy ±${Math.round(c.accuracy)} m`;$('gpsHint').textContent='Speed is calculated from device GPS and may lag or be inaccurate.';if(last){const d=distance(last.latitude,last.longitude,c.latitude,c.longitude);if(d<0.5)total+=d;$('distance').textContent=total.toFixed(2)+' km';}last={latitude:c.latitude,longitude:c.longitude};},err=>{$('gpsState').textContent='GPS unavailable';$('gpsHint').textContent=err.message;},{enableHighAccuracy:true,maximumAge:1000,timeout:15000});$('startGps').disabled=true;$('stopGps').disabled=false;}
+function stop(){if(watchId!==null)navigator.geolocation.clearWatch(watchId);watchId=null;$('gpsState').textContent='GPS stopped';$('startGps').disabled=false;$('stopGps').disabled=true;showSpeed(NaN);}
+function distance(a,b,c,d){const r=x=>x*Math.PI/180,R=6371,dl=r(c-a),dn=r(d-b),q=Math.sin(dl/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(q));}
+$('startGps').addEventListener('click',start);$('stopGps').addEventListener('click',stop);
+$('saveLimit').addEventListener('click',()=>{const v=Number($('manualLimit').value);if(v>0&&v<=250){localStorage.setItem('apex_manual_limit',String(v));$('limit').textContent=v+' km/h (manual)';}else alert('Enter a limit from 1 to 250 km/h.');});
+const saved=localStorage.getItem('apex_manual_limit');if(saved){$('manualLimit').value=saved;$('limit').textContent=saved+' km/h (manual)';}
+$('proInfo').addEventListener('click',()=>alert('APEX Pro is planned as a one-time lifetime purchase after the 30-day full-featured trial. Google Play Billing and licence verification must be integrated before payments are offered. No payment is taken by this prototype.'));
+$('year').textContent=new Date().getFullYear();trialStatus();
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;$('installBtn').hidden=false;});
+$('installBtn').addEventListener('click',async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$('installBtn').hidden=true;});
+if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(console.error));
