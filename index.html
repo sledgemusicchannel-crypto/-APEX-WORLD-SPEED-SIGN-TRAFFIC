@@ -40,7 +40,6 @@
   </script>
 
   <style>
-    /* Base Automotive HUD Styling */
     html, body {
       margin: 0;
       padding: 0;
@@ -52,7 +51,6 @@
       -webkit-tap-highlight-color: transparent;
     }
 
-    /* Glassmorphism HUD Card */
     .hud-card {
       background: rgba(8, 27, 62, 0.78);
       backdrop-filter: blur(12px);
@@ -61,7 +59,6 @@
       box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06);
     }
 
-    /* Red-Bordered Circular Speed Limit Sign (Vietnam / International Style) */
     .speed-sign {
       background: #ffffff;
       border: 7px solid #dc2626;
@@ -78,20 +75,17 @@
       transform: scale(0.94);
     }
 
-    /* Gold Metallic Badge */
     .gold-badge {
       background: linear-gradient(135deg, #ffe45e 0%, #ffd700 45%, #c99a00 100%);
       color: #030f26;
       box-shadow: 0 4px 14px rgba(255, 215, 0, 0.3);
     }
 
-    /* Electric Blue Glow Button */
     .btn-electric {
       background: linear-gradient(135deg, #00b4ff 0%, #0077cc 100%);
       box-shadow: 0 4px 16px rgba(0, 180, 255, 0.35);
     }
 
-    /* Overspeed Warning Flash Animation */
     @keyframes flashWarning {
       0%, 100% {
         background: rgba(220, 38, 38, 0.92);
@@ -108,12 +102,10 @@
       animation: flashWarning 0.9s infinite ease-in-out;
     }
 
-    /* SVG Gauge Progress Transition */
     .gauge-arc {
       transition: stroke-dashoffset 0.25s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.25s ease;
     }
 
-    /* Custom Range Slider */
     input[type="range"].hud-slider {
       -webkit-appearance: none;
       appearance: none;
@@ -143,32 +135,23 @@
       cursor: pointer;
     }
 
-    /* Modal Backdrop */
     .modal-backdrop {
       background: rgba(2, 8, 23, 0.82);
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
     }
 
-    /* Hide scrollbar cleanly */
-    .no-scrollbar::-webkit-scrollbar {
-      display: none;
-    }
-    .no-scrollbar {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
-    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
 <body class="antialiased selection:bg-sky-500/30 selection:text-white">
-  <!-- App Shell Container: Mobile-first, centered card frame on desktop -->
   <div class="min-h-screen w-full flex flex-col items-center">
     <div class="w-full max-w-md md:max-w-lg min-h-screen flex flex-col relative pb-24">
 
       <!-- ==================== 1. HEADER & STATUS BAR ==================== -->
       <header class="sticky top-0 z-30 px-4 pt-3 pb-2.5 bg-[#030f26]/85 backdrop-blur-md border-b border-sky-400/15">
         <div class="flex items-center justify-between gap-2">
-          <!-- Brand Logo & Title -->
           <div class="flex items-center gap-2.5 min-w-0">
             <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#0d3b8c] to-[#041430] border border-sky-400/40 flex items-center justify-center shrink-0 shadow-lg relative overflow-hidden">
               <svg viewBox="0 0 40 40" class="w-8 h-8">
@@ -184,17 +167,14 @@
             </div>
           </div>
 
-          <!-- Right Actions: Licence Badge & Install PWA -->
           <div class="flex items-center gap-1.5 shrink-0">
             <button id="licenceBadgeBtn" type="button"
-              class="px-2.5 py-1.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1 transition active:scale-95 gold-badge cursor-pointer"
-              title="Manage Licence & Trial">
+              class="px-2.5 py-1.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1 transition active:scale-95 gold-badge cursor-pointer">
               <span id="licenceBadgeIcon">👑</span>
               <span id="licenceBadgeText">TRIAL: 30d</span>
             </button>
             <button id="installPwaBtn" type="button"
-              class="px-2.5 py-1.5 rounded-full text-[10px] font-bold bg-sky-500/20 border border-sky-400/40 text-sky-200 hover:bg-sky-500/30 transition active:scale-95 flex items-center gap-1 cursor-pointer"
-              title="Install App to Home Screen">
+              class="px-2.5 py-1.5 rounded-full text-[10px] font-bold bg-sky-500/20 border border-sky-400/40 text-sky-200 hover:bg-sky-500/30 transition active:scale-95 flex items-center gap-1 cursor-pointer">
               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v12m0 0l-4-4m4 4l4-4M4 18h16" />
               </svg>
@@ -202,17 +182,15 @@
             </button>
           </div>
         </div>
-        <!-- Tagline Sub-strip -->
         <div class="mt-1.5 flex items-center justify-between text-[10px] text-sky-200/75">
           <span>Smarter Speed Awareness. Safer Journeys.</span>
-          <span id="headerRegionBadge" class="px-1.5 py-0.5 rounded bg-white/5 border border-white/10 text-sky-300 font-semibold">GLOBAL / VN</span>
+          <span id="headerRegionBadge" class="px-1.5 py-0.5 rounded bg-white/5 border border-white/10 text-sky-300 font-semibold">TT 38/2024 • VN</span>
         </div>
       </header>
 
       <!-- ==================== MAIN CONTENT AREA ==================== -->
       <main class="flex-1 px-4 pt-3 space-y-4">
 
-        <!-- Dynamic Toast Message Box -->
         <div id="toastBox" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-sm px-4 py-3 rounded-2xl bg-slate-900/95 border border-sky-400/50 text-white text-xs font-semibold shadow-2xl flex items-center justify-between gap-2">
           <span id="toastMessage">Message</span>
           <button type="button" id="toastCloseBtn" class="text-sky-300 font-bold px-1">✕</button>
@@ -220,6 +198,18 @@
 
         <!-- ==================== TAB 1: DRIVE DASHBOARD ==================== -->
         <section id="tab-drive" class="tab-panel space-y-3.5">
+
+          <!-- Proximity Sign / Camera Ahead Banner (Vietmap-style) -->
+          <div id="proximityBanner" class="hidden rounded-2xl px-3.5 py-2.5 bg-amber-500/20 border border-amber-400/60 text-amber-100 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span id="proximityIcon" class="text-xl shrink-0">📷</span>
+              <div class="min-w-0">
+                <p id="proximityTitle" class="text-xs font-black text-amber-300 truncate">Speed Camera 60</p>
+                <p id="proximityDist" class="text-[10px] text-amber-100/85">320 m ahead • Heading matched</p>
+              </div>
+            </div>
+            <span id="proximityLimitPill" class="shrink-0 px-2.5 py-1 rounded-full bg-white text-red-700 font-black text-xs border-2 border-red-600">60</span>
+          </div>
 
           <!-- Dynamic Overspeed Warning Banner -->
           <div id="overspeedBanner" class="hidden rounded-2xl px-4 py-3 border-2 border-red-300 text-white flex items-center gap-3 overspeed-flash">
@@ -234,11 +224,10 @@
             </div>
           </div>
 
-          <!-- Primary HUD: Speedometer + Speed Limit Sign -->
+          <!-- Primary HUD -->
           <div class="hud-card rounded-3xl p-4 relative overflow-hidden">
             <div class="pointer-events-none absolute -top-16 left-1/2 -translate-x-1/2 w-56 h-56 rounded-full bg-sky-500/15 blur-3xl"></div>
 
-            <!-- GPS Status Pill -->
             <div class="flex items-center justify-between mb-1 relative z-10">
               <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/30 border border-white/10">
                 <span id="gpsStatusDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
@@ -247,7 +236,6 @@
               <div class="text-[10px] font-semibold text-sky-300/80" id="accuracyLabel">Accuracy: --</div>
             </div>
 
-            <!-- Animated Circular SVG Speedometer Gauge -->
             <div class="relative flex items-center justify-center my-1">
               <svg viewBox="0 0 260 220" class="w-full max-w-[270px] h-auto drop-shadow-[0_0_20px_rgba(0,180,255,0.25)]">
                 <defs>
@@ -270,7 +258,6 @@
                 <text id="speedUnitText" x="130" y="160" text-anchor="middle" font-size="16" font-weight="700" fill="#7dd3fc" letter-spacing="1.5">km/h</text>
               </svg>
 
-              <!-- Floating Red-Bordered Circular Speed Limit Sign (Clickable) -->
               <button id="speedSignBtn" type="button"
                 class="speed-sign w-20 h-20 text-3xl absolute -bottom-2 right-2 cursor-pointer"
                 title="Tap to change speed limit">
@@ -282,10 +269,9 @@
             <!-- Live Road Name & OSM Source Bar -->
             <div class="mt-7 px-3 py-2 rounded-2xl bg-black/25 border border-white/10 flex items-center justify-between gap-2 text-[11px]">
               <span id="roadNameLabel" class="font-bold text-white truncate">Road: Standby (Manual / Sim)</span>
-              <span id="roadSourceLabel" class="text-[10px] font-semibold text-sky-300 shrink-0">OSM Ready</span>
+              <span id="roadSourceLabel" class="text-[10px] font-semibold text-sky-300 shrink-0">OSM + Rules</span>
             </div>
 
-            <!-- Controls Row: Real GPS & Simulation Toggle -->
             <div class="mt-3 grid grid-cols-2 gap-2.5">
               <button id="toggleGpsBtn" type="button"
                 class="py-3 px-3 rounded-2xl btn-electric text-white text-xs font-extrabold tracking-wide flex items-center justify-center gap-1.5 active:scale-95 transition cursor-pointer">
@@ -305,7 +291,6 @@
               </button>
             </div>
 
-            <!-- Simulation Mode Slider -->
             <div id="simSliderContainer" class="mt-3 p-3 rounded-2xl bg-black/25 border border-white/10">
               <div class="flex items-center justify-between text-[11px] font-bold mb-2">
                 <span class="text-sky-200">Test Speed Slider</span>
@@ -313,17 +298,12 @@
               </div>
               <input id="simSpeedSlider" type="range" min="0" max="150" value="0" class="w-full hud-slider" />
               <div class="flex justify-between text-[10px] text-sky-300/60 mt-1 font-semibold">
-                <span>0</span>
-                <span>40</span>
-                <span>60</span>
-                <span>80</span>
-                <span>100</span>
-                <span>150</span>
+                <span>0</span><span>40</span><span>60</span><span>80</span><span>100</span><span>150</span>
               </div>
             </div>
           </div>
 
-          <!-- Bottom Trip & Traffic Info Bar with Mini Bar Chart -->
+          <!-- Trip & Traffic Bar -->
           <div class="hud-card rounded-3xl p-4 space-y-3">
             <div class="grid grid-cols-2 gap-3">
               <div class="rounded-2xl bg-black/25 border border-white/10 p-3">
@@ -338,9 +318,7 @@
 
             <div class="rounded-2xl bg-black/25 border border-white/10 p-3 flex items-center justify-between gap-3">
               <div class="flex items-center gap-2.5">
-                <div class="w-10 h-10 rounded-xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center text-lg">
-                  🚗
-                </div>
+                <div class="w-10 h-10 rounded-xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center text-lg">🚗</div>
                 <div>
                   <p class="text-[10px] font-bold uppercase tracking-wider text-sky-300/80">Traffic Status</p>
                   <button id="cycleTrafficBtn" type="button" class="text-left cursor-pointer group">
@@ -348,16 +326,7 @@
                   </button>
                 </div>
               </div>
-              <div id="miniTrafficBars" class="flex items-end gap-1 h-9" aria-label="Traffic Density Chart">
-                <span class="w-1.5 h-3 rounded-t bg-amber-400"></span>
-                <span class="w-1.5 h-4 rounded-t bg-amber-400"></span>
-                <span class="w-1.5 h-6 rounded-t bg-amber-400"></span>
-                <span class="w-1.5 h-7 rounded-t bg-orange-400"></span>
-                <span class="w-1.5 h-5 rounded-t bg-sky-400/80"></span>
-                <span class="w-1.5 h-4 rounded-t bg-sky-400/60"></span>
-                <span class="w-1.5 h-6 rounded-t bg-sky-400/80"></span>
-                <span class="w-1.5 h-3 rounded-t bg-sky-400/50"></span>
-              </div>
+              <div id="miniTrafficBars" class="flex items-end gap-1 h-9"></div>
             </div>
           </div>
 
@@ -370,7 +339,7 @@
         <section id="tab-stats" class="tab-panel hidden space-y-4">
           <div class="flex items-center justify-between">
             <h2 class="text-lg font-black text-white">Driving Statistics</h2>
-            <span id="statsProTag" class="px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase gold-badge">PRO FEATURE</span>
+            <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase gold-badge">PRO FEATURE</span>
           </div>
 
           <div class="grid grid-cols-2 gap-3">
@@ -392,79 +361,21 @@
             </div>
           </div>
 
-          <div class="hud-card rounded-3xl p-4">
-            <div class="flex items-center justify-between mb-3">
-              <div>
-                <h3 class="text-sm font-bold text-white">Recent Speed &amp; Traffic Trends</h3>
-                <p class="text-[10px] text-sky-300/75">Ho Chi Minh City • Reference corridor</p>
-              </div>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-sky-500/20 text-sky-300">Last 7 Trips</span>
-            </div>
-            <div class="flex items-end justify-between gap-2 h-32 pt-4 px-1 border-b border-white/10">
-              <div class="flex-1 flex flex-col items-center gap-1">
-                <div class="w-full rounded-t-lg bg-gradient-to-t from-sky-600 to-sky-400 h-14"></div>
-                <span class="text-[9px] text-sky-200/70">Mon</span>
-              </div>
-              <div class="flex-1 flex flex-col items-center gap-1">
-                <div class="w-full rounded-t-lg bg-gradient-to-t from-sky-600 to-sky-400 h-20"></div>
-                <span class="text-[9px] text-sky-200/70">Tue</span>
-              </div>
-              <div class="flex-1 flex flex-col items-center gap-1">
-                <div class="w-full rounded-t-lg bg-gradient-to-t from-amber-500 to-amber-300 h-24"></div>
-                <span class="text-[9px] text-sky-200/70">Wed</span>
-              </div>
-              <div class="flex-1 flex flex-col items-center gap-1">
-                <div class="w-full rounded-t-lg bg-gradient-to-t from-sky-600 to-sky-400 h-16"></div>
-                <span class="text-[9px] text-sky-200/70">Thu</span>
-              </div>
-              <div class="flex-1 flex flex-col items-center gap-1">
-                <div class="w-full rounded-t-lg bg-gradient-to-t from-red-500 to-amber-400 h-28"></div>
-                <span class="text-[9px] text-sky-200/70">Fri</span>
-              </div>
-              <div class="flex-1 flex flex-col items-center gap-1">
-                <div class="w-full rounded-t-lg bg-gradient-to-t from-emerald-500 to-teal-300 h-12"></div>
-                <span class="text-[9px] text-sky-200/70">Sat</span>
-              </div>
-              <div class="flex-1 flex flex-col items-center gap-1">
-                <div class="w-full rounded-t-lg bg-gradient-to-t from-sky-600 to-sky-300" style="height: 4.5rem;"></div>
-                <span class="text-[9px] text-sky-200/70">Sun</span>
-              </div>
-            </div>
-          </div>
-
           <div class="space-y-2.5">
             <h3 class="text-sm font-black text-white">Platform Feature Roadmap</h3>
-
             <div class="hud-card rounded-2xl p-3.5 flex items-center justify-between gap-3">
               <div>
-                <p class="text-xs font-bold text-white">Live GPS Speedometer &amp; HUD</p>
-                <p class="text-[10px] text-sky-200/75">Installable home-screen dashboard</p>
+                <p class="text-xs font-bold text-white">OSM + Circular 38/2024 Fallback</p>
+                <p class="text-[10px] text-sky-200/75">Road-type speed inference + proximity signs</p>
               </div>
               <span class="shrink-0 px-2 py-1 rounded-full text-[9px] font-extrabold uppercase bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">PWA Ready</span>
             </div>
-
-            <div class="hud-card rounded-2xl p-3.5 flex items-center justify-between gap-3">
-              <div>
-                <p class="text-xs font-bold text-white">Worldwide OSM Speed Limits &amp; Alerts</p>
-                <p class="text-[10px] text-sky-200/75">Overpass road-limit lookup + warning chime</p>
-              </div>
-              <span class="shrink-0 px-2 py-1 rounded-full text-[9px] font-extrabold uppercase bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">PWA Ready</span>
-            </div>
-
             <div class="hud-card rounded-2xl p-3.5 flex items-center justify-between gap-3 border-amber-400/25">
               <div>
-                <p class="text-xs font-bold text-white">Floating Overlay (over Google Maps)</p>
-                <p class="text-[10px] text-sky-200/75">Requires native Android system overlay permission</p>
+                <p class="text-xs font-bold text-white">TomTom Traffic Flow &amp; Snap-to-Roads</p>
+                <p class="text-[10px] text-sky-200/75">Phase 2 commercial proxy via Cloudflare Worker</p>
               </div>
-              <span class="shrink-0 px-2 py-1 rounded-full text-[9px] font-extrabold uppercase bg-amber-500/20 text-amber-300 border border-amber-400/30">Native App Roadmap</span>
-            </div>
-
-            <div class="hud-card rounded-2xl p-3.5 flex items-center justify-between gap-3 border-amber-400/25">
-              <div>
-                <p class="text-xs font-bold text-white">Android Auto &amp; Apple CarPlay</p>
-                <p class="text-[10px] text-sky-200/75">Uses approved native platform car interfaces</p>
-              </div>
-              <span class="shrink-0 px-2 py-1 rounded-full text-[9px] font-extrabold uppercase bg-amber-500/20 text-amber-300 border border-amber-400/30">Native App Roadmap</span>
+              <span class="shrink-0 px-2 py-1 rounded-full text-[9px] font-extrabold uppercase bg-amber-500/20 text-amber-300 border border-amber-400/30">Phase 2</span>
             </div>
           </div>
         </section>
@@ -477,12 +388,23 @@
             <div class="flex items-center justify-between gap-3">
               <div>
                 <p class="text-sm font-bold text-white">Voice / Sound Alerts</p>
-                <p class="text-[11px] text-sky-200/75">Play warning beep when exceeding limit</p>
+                <p class="text-[11px] text-sky-200/75">Spoken speed &amp; sign proximity warnings</p>
               </div>
               <button id="soundToggleBtn" type="button" role="switch" aria-checked="true"
                 class="w-14 h-8 rounded-full bg-sky-500 p-1 transition relative cursor-pointer">
                 <span id="soundToggleKnob" class="block w-6 h-6 rounded-full bg-white shadow transform translate-x-6 transition"></span>
               </button>
+            </div>
+
+            <div class="flex items-center justify-between gap-3">
+              <div>
+                <p class="text-sm font-bold text-white">Voice Language</p>
+                <p class="text-[11px] text-sky-200/75">Web Speech API announcement language</p>
+              </div>
+              <div class="flex rounded-xl bg-black/30 p-1 border border-white/10">
+                <button id="langEnBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-sky-500 text-white cursor-pointer">EN</button>
+                <button id="langViBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-extrabold text-sky-200/75 cursor-pointer">VI</button>
+              </div>
             </div>
 
             <hr class="border-white/10" />
@@ -502,8 +424,7 @@
 
             <div>
               <p class="text-sm font-bold text-white mb-1">Default Speed Limit (Vietnam Presets)</p>
-              <p class="text-[11px] text-sky-200/75 mb-2.5">Tap to set your active reference speed sign</p>
-              <div id="presetLimitGrid" class="grid grid-cols-3 gap-2"></div>
+              <div id="presetLimitGrid" class="grid grid-cols-3 gap-2 mt-2"></div>
             </div>
           </div>
 
@@ -518,133 +439,55 @@
           </div>
 
           <div class="hud-card rounded-3xl p-2 divide-y divide-white/10">
-            <button type="button" data-legal="privacy" class="legal-link-btn w-full p-3.5 flex items-center justify-between text-left hover:bg-white/5 rounded-t-2xl cursor-pointer">
-              <span class="text-sm font-bold text-white">Privacy Policy</span>
-              <span class="text-sky-300 text-sm">›</span>
-            </button>
-            <button type="button" data-legal="terms" class="legal-link-btn w-full p-3.5 flex items-center justify-between text-left hover:bg-white/5 cursor-pointer">
-              <span class="text-sm font-bold text-white">Terms of Service</span>
-              <span class="text-sky-300 text-sm">›</span>
-            </button>
-            <button type="button" data-legal="contact" class="legal-link-btn w-full p-3.5 flex items-center justify-between text-left hover:bg-white/5 rounded-b-2xl cursor-pointer">
-              <span class="text-sm font-bold text-white">Contact Support</span>
-              <span class="text-sky-300 text-sm">›</span>
-            </button>
-          </div>
-
-          <div class="text-center space-y-1 pt-1 pb-2 text-[10px] text-sky-200/65">
-            <p class="font-bold text-sky-200">POWERED BY APEX MOBILITY SYSTEM</p>
-            <p>Package ID: <span class="font-mono">com.apexmobility.worldspeedtraffic</span></p>
-            <p class="px-3 pt-1">Always obey actual posted speed signs and local traffic laws. Do not operate your phone while driving.</p>
+            <a href="privacy.html" class="block p-3.5 text-sm font-bold text-white hover:bg-white/5 rounded-t-2xl">Privacy Policy ›</a>
+            <a href="terms.html" class="block p-3.5 text-sm font-bold text-white hover:bg-white/5">Terms of Service ›</a>
+            <a href="mailto:apexmobilitysystem@gmail.com" class="block p-3.5 text-sm font-bold text-white hover:bg-white/5 rounded-b-2xl">Contact Support ›</a>
           </div>
         </section>
-
       </main>
 
-      <!-- ==================== BOTTOM NAVIGATION BAR ==================== -->
+      <!-- Bottom Nav -->
       <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md md:max-w-lg z-30 px-4 pb-3 pt-2 bg-[#030f26]/92 backdrop-blur-lg border-t border-sky-400/20">
         <div class="grid grid-cols-3 gap-2">
           <button type="button" data-tab="drive" class="nav-tab-btn py-2 rounded-2xl flex flex-col items-center gap-0.5 text-sky-400 bg-sky-500/15 border border-sky-400/30 cursor-pointer">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3a9 9 0 100 18 9 9 0 000-18zm0 4v5l3 3" />
-            </svg>
-            <span class="text-[10px] font-extrabold tracking-wide">Drive</span>
+            <span class="text-xs font-extrabold">Drive</span>
           </button>
-
           <button type="button" data-tab="stats" class="nav-tab-btn py-2 rounded-2xl flex flex-col items-center gap-0.5 text-sky-200/65 hover:text-white cursor-pointer">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M4 19h16M7 15v-4m5 4V7m5 8v-6" />
-            </svg>
-            <span class="text-[10px] font-extrabold tracking-wide">Stats</span>
+            <span class="text-xs font-extrabold">Stats</span>
           </button>
-
           <button type="button" data-tab="settings" class="nav-tab-btn py-2 rounded-2xl flex flex-col items-center gap-0.5 text-sky-200/65 hover:text-white cursor-pointer">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-              <circle cx="12" cy="12" r="3" />
-            </svg>
-            <span class="text-[10px] font-extrabold tracking-wide">Settings</span>
+            <span class="text-xs font-extrabold">Settings</span>
           </button>
         </div>
       </nav>
     </div>
   </div>
 
-  <!-- ==================== LICENCE MODAL ==================== -->
+  <!-- Licence Modal -->
   <div id="licenceModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
-    <div class="hud-card rounded-3xl w-full max-w-md max-h-[90vh] overflow-y-auto no-scrollbar p-5 border border-apex-gold/40 space-y-4">
+    <div class="hud-card rounded-3xl w-full max-w-md p-5 border border-apex-gold/40 space-y-4">
       <div class="flex items-start justify-between gap-2">
         <div>
-          <span class="inline-block px-2.5 py-0.5 rounded-full text-[9px] font-extrabold uppercase gold-badge mb-1">APEX One-App Model</span>
           <h2 class="text-xl font-black text-white">Licence &amp; Trial Status</h2>
-          <p class="text-[11px] text-sky-200/80">No subscription. No automatic charge when trial expires.</p>
+          <p class="text-[11px] text-sky-200/80">No subscription. No automatic charge.</p>
         </div>
-        <button id="closeLicenceModalBtn" type="button" class="w-8 h-8 rounded-full bg-white/10 text-white font-bold flex items-center justify-center cursor-pointer">✕</button>
+        <button id="closeLicenceModalBtn" type="button" class="w-8 h-8 rounded-full bg-white/10 text-white font-bold cursor-pointer">✕</button>
       </div>
-
-      <div id="modalCurrentPlanBox" class="p-3.5 rounded-2xl bg-sky-500/15 border border-sky-400/40">
-        <p class="text-[10px] font-bold uppercase tracking-wider text-sky-300">Active Licence</p>
+      <div class="p-3.5 rounded-2xl bg-sky-500/15 border border-sky-400/40">
         <p id="modalActivePlanTitle" class="text-base font-black text-white">PRO TRIAL: 30 Days Left</p>
       </div>
-
-      <div class="space-y-2.5">
-        <div class="p-3.5 rounded-2xl bg-black/30 border border-white/10">
-          <div class="flex items-center justify-between">
-            <h3 class="text-sm font-extrabold text-white">1. 30-Day Free Trial</h3>
-            <span class="text-[10px] font-bold text-emerald-300">Day 1–30</span>
-          </div>
-          <p class="text-[11px] text-sky-200/80 mt-1">Every premium feature unlocked free. Zero auto-renewal or hidden billing.</p>
-        </div>
-
-        <div class="p-3.5 rounded-2xl bg-black/30 border border-white/10">
-          <div class="flex items-center justify-between">
-            <h3 class="text-sm font-extrabold text-white">2. Free Basic Forever</h3>
-            <span class="text-[10px] font-bold text-sky-300">After Day 30</span>
-          </div>
-          <p class="text-[11px] text-sky-200/80 mt-1">Continue using the live GPS speedometer and basic speed sign reference free forever.</p>
-        </div>
-
-        <div class="p-3.5 rounded-2xl bg-gradient-to-br from-amber-500/15 to-yellow-500/5 border border-apex-gold/50">
-          <div class="flex items-center justify-between">
-            <h3 class="text-sm font-extrabold text-apex-gold">3. Pro Lifetime Licence</h3>
-            <span class="text-[10px] font-bold text-amber-200">One-Time Purchase</span>
-          </div>
-          <p class="text-[11px] text-sky-100/85 mt-1">Unlock full driving statistics, custom sound alerts, and future Pro updates with one payment.</p>
-          <button id="buyProLifetimeBtn" type="button" class="mt-3 w-full py-2.5 rounded-xl gold-badge text-xs font-black uppercase tracking-wide active:scale-95 transition cursor-pointer">
-            Activate Pro Lifetime (Demo)
-          </button>
-        </div>
-      </div>
-
-      <div class="pt-2 border-t border-white/10 flex flex-col sm:flex-row gap-2">
-        <button id="simulateExpiredBtn" type="button" class="flex-1 py-2.5 px-3 rounded-xl bg-red-500/20 border border-red-400/40 text-red-200 text-xs font-bold hover:bg-red-500/30 cursor-pointer">
-          Simulate Trial Expired
-        </button>
-        <button id="resetTrialBtn" type="button" class="flex-1 py-2.5 px-3 rounded-xl bg-sky-500/20 border border-sky-400/40 text-sky-200 text-xs font-bold hover:bg-sky-500/30 cursor-pointer">
-          Reset 30-Day Trial
-        </button>
+      <button id="buyProLifetimeBtn" type="button" class="w-full py-2.5 rounded-xl gold-badge text-xs font-black uppercase cursor-pointer">Activate Pro Lifetime (Demo)</button>
+      <div class="flex gap-2">
+        <button id="simulateExpiredBtn" type="button" class="flex-1 py-2 rounded-xl bg-red-500/20 border border-red-400/40 text-red-200 text-xs font-bold cursor-pointer">Simulate Expired</button>
+        <button id="resetTrialBtn" type="button" class="flex-1 py-2 rounded-xl bg-sky-500/20 border border-sky-400/40 text-sky-200 text-xs font-bold cursor-pointer">Reset 30d Trial</button>
       </div>
     </div>
   </div>
 
-  <!-- ==================== LEGAL / INFO MODAL ==================== -->
-  <div id="legalModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
-    <div class="hud-card rounded-3xl w-full max-w-md max-h-[85vh] overflow-y-auto no-scrollbar p-5 space-y-3">
-      <div class="flex items-center justify-between">
-        <h2 id="legalModalTitle" class="text-lg font-black text-white">Legal Information</h2>
-        <button id="closeLegalModalBtn" type="button" class="w-8 h-8 rounded-full bg-white/10 text-white font-bold flex items-center justify-center cursor-pointer">✕</button>
-      </div>
-      <div id="legalModalBody" class="text-xs leading-relaxed text-sky-100/85 space-y-2.5"></div>
-      <button id="legalModalDoneBtn" type="button" class="w-full py-2.5 rounded-xl btn-electric text-xs font-extrabold text-white cursor-pointer">Close</button>
-    </div>
-  </div>
-
-  <!-- ==================== APPLICATION LOGIC ==================== -->
   <script>
     (function () {
       'use strict';
 
-      // Register Service Worker for PWA offline caching & installability
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {
           navigator.serviceWorker.register('./sw.js').catch(() => {});
@@ -653,36 +496,22 @@
 
       const SPEED_PRESETS = [40, 50, 60, 80, 100, 120];
       const GAUGE_ARC_LENGTH = 435;
-      const STORAGE_KEY = 'apex_world_pwa_state_v1';
+      const STORAGE_KEY = 'apex_world_pwa_state_v2';
 
-      const defaultState = {
+      const state = Object.assign({
         licenceMode: 'trial',
         trialDaysLeft: 30,
         speedLimitKmh: 60,
         unit: 'km/h',
+        lang: 'en', // 'en' | 'vi'
         soundAlerts: true,
         simMode: true,
-      };
-
-      function loadState() {
-        try {
-          const saved = localStorage.getItem(STORAGE_KEY);
-          if (!saved) return { ...defaultState };
-          return { ...defaultState, ...JSON.parse(saved) };
-        } catch (err) {
-          return { ...defaultState };
-        }
-      }
+      }, JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'));
 
       function saveState() {
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        } catch (err) {}
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
       }
 
-      let state = loadState();
-
-      // Runtime Telemetry
       let currentSpeedKmh = 0;
       let maxSpeedKmh = 0;
       let speedSamples = [];
@@ -690,8 +519,9 @@
       let tripSeconds = 0;
       let gpsWatchId = null;
       let lastOsmFetchTime = 0;
-      let lastAlertTime = 0;
-      let audioCtx = null;
+      let lastVoiceTime = 0;
+      let lastAnnouncedSignId = '';
+      let signDatabase = [];
       let manualTrafficOverride = false;
       let trafficIndex = 1;
       const trafficStates = [
@@ -710,6 +540,11 @@
         toastBox: document.getElementById('toastBox'),
         toastMessage: document.getElementById('toastMessage'),
         toastCloseBtn: document.getElementById('toastCloseBtn'),
+        proximityBanner: document.getElementById('proximityBanner'),
+        proximityIcon: document.getElementById('proximityIcon'),
+        proximityTitle: document.getElementById('proximityTitle'),
+        proximityDist: document.getElementById('proximityDist'),
+        proximityLimitPill: document.getElementById('proximityLimitPill'),
         overspeedBanner: document.getElementById('overspeedBanner'),
         overspeedText: document.getElementById('overspeedText'),
         gpsStatusDot: document.getElementById('gpsStatusDot'),
@@ -738,9 +573,10 @@
         statMaxSpeed: document.getElementById('statMaxSpeed'),
         statAvgSpeed: document.getElementById('statAvgSpeed'),
         statTotalDist: document.getElementById('statTotalDist'),
-        statSafeScore: document.getElementById('statSafeScore'),
         soundToggleBtn: document.getElementById('soundToggleBtn'),
         soundToggleKnob: document.getElementById('soundToggleKnob'),
+        langEnBtn: document.getElementById('langEnBtn'),
+        langViBtn: document.getElementById('langViBtn'),
         unitKmhBtn: document.getElementById('unitKmhBtn'),
         unitMphBtn: document.getElementById('unitMphBtn'),
         presetLimitGrid: document.getElementById('presetLimitGrid'),
@@ -750,212 +586,98 @@
         buyProLifetimeBtn: document.getElementById('buyProLifetimeBtn'),
         simulateExpiredBtn: document.getElementById('simulateExpiredBtn'),
         resetTrialBtn: document.getElementById('resetTrialBtn'),
-        legalModal: document.getElementById('legalModal'),
-        legalModalTitle: document.getElementById('legalModalTitle'),
-        legalModalBody: document.getElementById('legalModalBody'),
-        closeLegalModalBtn: document.getElementById('closeLegalModalBtn'),
-        legalModalDoneBtn: document.getElementById('legalModalDoneBtn'),
       };
 
-      let toastTimer = null;
+      // Load directional sign database
+      fetch('./data/vn-signs.json')
+        .then(r => r.ok ? r.json() : [])
+        .then(list => { signDatabase = Array.isArray(list) ? list : []; })
+        .catch(() => { signDatabase = []; });
+
       function showToast(msg) {
         el.toastMessage.textContent = msg;
         el.toastBox.classList.remove('hidden');
-        if (toastTimer) clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => {
-          el.toastBox.classList.add('hidden');
-        }, 3200);
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => el.toastBox.classList.add('hidden'), 3000);
       }
       el.toastCloseBtn.addEventListener('click', () => el.toastBox.classList.add('hidden'));
 
-      function convertSpeed(kmh) {
-        return state.unit === 'mph' ? Math.round(kmh * 0.621371) : Math.round(kmh);
-      }
-      function convertDist(km) {
-        return state.unit === 'mph' ? (km * 0.621371).toFixed(1) : km.toFixed(1);
-      }
-
-      function playWarningBeep() {
-        if (!state.soundAlerts) return;
+      function speakAlert(enText, viText, minGapMs = 6000) {
+        if (!state.soundAlerts || !('speechSynthesis' in window)) return;
         const now = Date.now();
-        if (now - lastAlertTime < 2200) return;
-        lastAlertTime = now;
+        if (now - lastVoiceTime < minGapMs) return;
+        lastVoiceTime = now;
         try {
-          if (!audioCtx) {
-            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-            if (!AudioContextClass) return;
-            audioCtx = new AudioContextClass();
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(state.lang === 'vi' ? viText : enText);
+          utter.lang = state.lang === 'vi' ? 'vi-VN' : 'en-US';
+          utter.rate = 1.05;
+          window.speechSynthesis.speak(utter);
+        } catch (e) {}
+      }
+
+      // Haversine distance in meters
+      function distanceMeters(lat1, lon1, lat2, lon2) {
+        const R = 6371000;
+        const toRad = d => d * Math.PI / 180;
+        const dLat = toRad(lat2 - lat1);
+        const dLon = toRad(lon2 - lon1);
+        const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+        return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      }
+
+      function angleDiff(a, b) {
+        const d = Math.abs(a - b) % 360;
+        return d > 180 ? 360 - d : d;
+      }
+
+      function checkProximitySigns(lat, lon, heading) {
+        if (!signDatabase.length) return;
+        let closest = null;
+        for (const s of signDatabase) {
+          const dist = distanceMeters(lat, lon, s.lat, s.lon);
+          const headingOk = (heading == null || Number.isNaN(heading)) ? true : angleDiff(heading, s.heading || 0) <= (s.toleranceDeg || 35);
+          if (dist <= (s.alertRadiusM || 450) && headingOk) {
+            if (!closest || dist < closest.dist) closest = Object.assign({}, s, { dist });
           }
-          if (audioCtx.state === 'suspended') audioCtx.resume();
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(880, audioCtx.currentTime);
-          gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.22);
-          osc.connect(gain);
-          gain.connect(audioCtx.destination);
-          osc.start();
-          osc.stop(audioCtx.currentTime + 0.22);
-        } catch (err) {}
-      }
-
-      function renderTrafficWidget() {
-        const current = trafficStates[trafficIndex];
-        el.trafficStatusText.textContent = current.label;
-        el.trafficStatusText.className = `text-base font-black ${current.color} group-hover:underline`;
-        el.miniTrafficBars.innerHTML = current.bars
-          .map((h, i) => {
-            const colorClass = i < 4 ? current.barColor : 'bg-sky-400/70';
-            return `<span class="w-1.5 rounded-t ${colorClass}" style="height: ${h * 3.5}px;"></span>`;
-          })
-          .join('');
-      }
-
-      function syncTrafficFromSpeed() {
-        if (manualTrafficOverride || currentSpeedKmh <= 2) return;
-        const ratio = currentSpeedKmh / Math.max(1, state.speedLimitKmh);
-        if (ratio < 0.4) trafficIndex = 2;      // Heavy / Slow
-        else if (ratio < 0.75) trafficIndex = 1; // Moderate
-        else trafficIndex = 0;                   // Clear / Free flow
-        renderTrafficWidget();
-      }
-
-      function renderSpeedHUD() {
-        const displaySpeed = convertSpeed(currentSpeedKmh);
-        const displayLimit = convertSpeed(state.speedLimitKmh);
-        const isOverspeed = currentSpeedKmh > state.speedLimitKmh;
-
-        el.speedValueText.textContent = displaySpeed;
-        el.speedUnitText.textContent = state.unit;
-        el.speedLimitNumber.textContent = displayLimit;
-        el.simSliderReadout.textContent = `${displaySpeed} ${state.unit}`;
-
-        const maxScale = 160;
-        const ratio = Math.min(Math.max(currentSpeedKmh / maxScale, 0), 1);
-        const offset = GAUGE_ARC_LENGTH - (ratio * GAUGE_ARC_LENGTH);
-        el.gaugeProgressArc.style.strokeDashoffset = offset;
-        el.gaugeProgressArc.setAttribute('stroke', isOverspeed ? 'url(#dangerGradient)' : 'url(#speedGradient)');
-
-        if (isOverspeed) {
-          el.overspeedText.textContent = `Speed Limit ${displayLimit} ${state.unit} — Please Slow Down`;
-          el.overspeedBanner.classList.remove('hidden');
-          el.speedValueText.setAttribute('fill', '#fca5a5');
-          playWarningBeep();
-        } else {
-          el.overspeedBanner.classList.add('hidden');
-          el.speedValueText.setAttribute('fill', '#ffffff');
         }
-
-        if (currentSpeedKmh > maxSpeedKmh) maxSpeedKmh = currentSpeedKmh;
-        if (currentSpeedKmh > 0) {
-          speedSamples.push(currentSpeedKmh);
-          if (speedSamples.length > 200) speedSamples.shift();
+        if (!closest) {
+          el.proximityBanner.classList.add('hidden');
+          lastAnnouncedSignId = '';
+          return;
         }
-        const avgKmh = speedSamples.length
-          ? speedSamples.reduce((a, b) => a + b, 0) / speedSamples.length
-          : 0;
+        const iconMap = { camera: '📷', urban_start: '🏙️', expressway: '🛣️' };
+        el.proximityIcon.textContent = iconMap[closest.type] || '⚠️';
+        el.proximityTitle.textContent = state.lang === 'vi' ? (closest.labelVi || closest.label) : closest.label;
+        el.proximityDist.textContent = `${Math.round(closest.dist)} m ahead • Heading matched`;
+        el.proximityLimitPill.textContent = convertSpeed(closest.limitKmh);
+        el.proximityBanner.classList.remove('hidden');
 
-        el.statMaxSpeed.textContent = convertSpeed(maxSpeedKmh);
-        el.statAvgSpeed.textContent = convertSpeed(avgKmh);
-        el.tripDistanceVal.textContent = convertDist(tripDistanceKm);
-        el.tripDistUnit.textContent = state.unit === 'mph' ? 'mi' : 'km';
-        el.statTotalDist.textContent = convertDist(14.2 + tripDistanceKm);
-
-        document.querySelectorAll('.stat-unit').forEach(node => {
-          node.textContent = state.unit;
-        });
-        document.querySelectorAll('.stat-dist-unit').forEach(node => {
-          node.textContent = state.unit === 'mph' ? 'mi' : 'km';
-        });
-
-        syncTrafficFromSpeed();
-      }
-
-      function renderLicenceUI() {
-        let label = '';
-        let icon = '👑';
-        let modalText = '';
-        if (state.licenceMode === 'trial') {
-          label = `TRIAL: ${state.trialDaysLeft}d`;
-          modalText = `PRO TRIAL: ${state.trialDaysLeft} Days Left`;
-          icon = '👑';
-          el.licenceBadgeBtn.className = 'px-2.5 py-1.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1 transition active:scale-95 gold-badge cursor-pointer';
-        } else if (state.licenceMode === 'pro') {
-          label = 'PRO LIFETIME';
-          modalText = 'PRO LIFETIME LICENCE (Active)';
-          icon = '⭐';
-          el.licenceBadgeBtn.className = 'px-2.5 py-1.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1 transition active:scale-95 gold-badge cursor-pointer';
-        } else {
-          label = 'BASIC FREE';
-          modalText = 'BASIC (Free Forever — Trial Expired)';
-          icon = '🛡️';
-          el.licenceBadgeBtn.className = 'px-2.5 py-1.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1 transition active:scale-95 bg-slate-700 text-sky-100 border border-sky-300/30 cursor-pointer';
-        }
-        el.licenceBadgeIcon.textContent = icon;
-        el.licenceBadgeText.textContent = label;
-        el.settingsLicenceText.textContent = modalText;
-        el.modalActivePlanTitle.textContent = modalText;
-      }
-
-      function renderPresetButtons() {
-        el.presetLimitGrid.innerHTML = '';
-        SPEED_PRESETS.forEach(limit => {
-          const isActive = state.speedLimitKmh === limit;
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = isActive
-            ? 'py-2.5 rounded-xl bg-red-600 text-white font-black text-sm border-2 border-white shadow-lg cursor-pointer'
-            : 'py-2.5 rounded-xl bg-black/30 text-sky-100 font-bold text-sm border border-white/15 hover:bg-white/10 cursor-pointer';
-          btn.textContent = `${convertSpeed(limit)}`;
-          btn.addEventListener('click', () => {
-            state.speedLimitKmh = limit;
-            saveState();
-            renderPresetButtons();
-            renderSpeedHUD();
-            showToast(`Speed limit set to ${convertSpeed(limit)} ${state.unit}`);
-          });
-          el.presetLimitGrid.appendChild(btn);
-        });
-      }
-
-      el.cycleTrafficBtn.addEventListener('click', () => {
-        manualTrafficOverride = true;
-        trafficIndex = (trafficIndex + 1) % trafficStates.length;
-        renderTrafficWidget();
-      });
-
-      el.speedSignBtn.addEventListener('click', () => {
-        const idx = SPEED_PRESETS.indexOf(state.speedLimitKmh);
-        const nextIdx = (idx + 1) % SPEED_PRESETS.length;
-        state.speedLimitKmh = SPEED_PRESETS[nextIdx];
-        saveState();
-        el.roadSourceLabel.textContent = 'Manual Limit';
-        renderPresetButtons();
-        renderSpeedHUD();
-        showToast(`Limit changed to ${convertSpeed(state.speedLimitKmh)} ${state.unit}`);
-      });
-
-      function updateSimModeUI() {
-        el.simBtnLabel.textContent = `Sim Mode: ${state.simMode ? 'ON' : 'OFF'}`;
-        el.simSliderContainer.style.display = state.simMode ? 'block' : 'none';
-        if (state.simMode && gpsWatchId === null) {
-          el.gpsStatusDot.className = 'w-2 h-2 rounded-full bg-amber-400';
-          el.gpsStatusLabel.textContent = 'Simulation Mode';
+        if (lastAnnouncedSignId !== closest.id) {
+          lastAnnouncedSignId = closest.id;
+          speakAlert(
+            `${closest.label} ${Math.round(closest.dist)} meters ahead`,
+            `${closest.labelVi || closest.label} phía trước ${Math.round(closest.dist)} mét`,
+            4000
+          );
         }
       }
-      el.toggleSimBtn.addEventListener('click', () => {
-        state.simMode = !state.simMode;
-        saveState();
-        updateSimModeUI();
-      });
-      el.simSpeedSlider.addEventListener('input', (e) => {
-        currentSpeedKmh = Number(e.target.value);
-        renderSpeedHUD();
-      });
 
-      // Worldwide OpenStreetMap Overpass Speed Limit Lookup
-      async function fetchWorldwideSpeedLimit(lat, lon) {
+      // Circular 38/2024/TT-BGTVT road-type fallback when OSM has no maxspeed tag
+      function inferVietnamDefaultLimit(tags) {
+        const highway = (tags && tags.highway) || '';
+        const isOneWay = tags && tags.oneway === 'yes';
+        const lanes = parseInt((tags && tags.lanes) || '0', 10);
+        const multiLane = isOneWay && lanes >= 2;
+
+        if (highway === 'motorway') return 120;
+        if (highway === 'trunk' || highway === 'primary') return multiLane ? 90 : 80;
+        if (highway === 'secondary' || highway === 'tertiary') return multiLane ? 60 : 50;
+        return 50;
+      }
+
+      async function fetchWorldwideSpeedLimit(lat, lon, heading) {
+        checkProximitySigns(lat, lon, heading);
         const now = Date.now();
         if (now - lastOsmFetchTime < 12000) return;
         lastOsmFetchTime = now;
@@ -979,21 +701,134 @@
               if (!Number.isNaN(parsed) && parsed > 0) {
                 if (raw.includes('mph')) parsed = Math.round(parsed * 1.60934);
                 state.speedLimitKmh = parsed;
-                saveState();
-                el.roadSourceLabel.textContent = `OSM Live (${withSpeed.tags.maxspeed})`;
-                renderPresetButtons();
-                renderSpeedHUD();
-                return;
+                el.roadSourceLabel.textContent = `OSM (${withSpeed.tags.maxspeed})`;
               }
+            } else {
+              state.speedLimitKmh = inferVietnamDefaultLimit(road.tags);
+              el.roadSourceLabel.textContent = 'TT 38/2024 Rule';
             }
-            el.roadSourceLabel.textContent = 'OSM Road (Manual Sign)';
+            saveState();
+            renderPresetButtons();
+            renderSpeedHUD();
           }
-        } catch (err) {
-          el.roadSourceLabel.textContent = 'OSM Offline / Fallback';
+        } catch (e) {
+          el.roadSourceLabel.textContent = 'OSM Fallback';
         }
       }
 
-      // Real GPS Tracking
+      function convertSpeed(kmh) { return state.unit === 'mph' ? Math.round(kmh * 0.621371) : Math.round(kmh); }
+      function convertDist(km) { return state.unit === 'mph' ? (km * 0.621371).toFixed(1) : km.toFixed(1); }
+
+      function renderTrafficWidget() {
+        const current = trafficStates[trafficIndex];
+        el.trafficStatusText.textContent = current.label;
+        el.trafficStatusText.className = `text-base font-black ${current.color} group-hover:underline`;
+        el.miniTrafficBars.innerHTML = current.bars
+          .map((h, i) => `<span class="w-1.5 rounded-t ${i < 4 ? current.barColor : 'bg-sky-400/70'}" style="height: ${h * 3.5}px;"></span>`)
+          .join('');
+      }
+
+      function renderSpeedHUD() {
+        const displaySpeed = convertSpeed(currentSpeedKmh);
+        const displayLimit = convertSpeed(state.speedLimitKmh);
+        const isOverspeed = currentSpeedKmh > state.speedLimitKmh;
+
+        el.speedValueText.textContent = displaySpeed;
+        el.speedUnitText.textContent = state.unit;
+        el.speedLimitNumber.textContent = displayLimit;
+        el.simSliderReadout.textContent = `${displaySpeed} ${state.unit}`;
+
+        const ratio = Math.min(Math.max(currentSpeedKmh / 160, 0), 1);
+        el.gaugeProgressArc.style.strokeDashoffset = GAUGE_ARC_LENGTH - (ratio * GAUGE_ARC_LENGTH);
+        el.gaugeProgressArc.setAttribute('stroke', isOverspeed ? 'url(#dangerGradient)' : 'url(#speedGradient)');
+
+        if (isOverspeed) {
+          el.overspeedText.textContent = `Speed Limit ${displayLimit} ${state.unit} — Please Slow Down`;
+          el.overspeedBanner.classList.remove('hidden');
+          el.speedValueText.setAttribute('fill', '#fca5a5');
+          speakAlert(
+            `Speed limit ${displayLimit} ${state.unit}. Please slow down.`,
+            `Giới hạn ${displayLimit} ki lô mét trên giờ. Vui lòng giảm tốc độ.`
+          );
+        } else {
+          el.overspeedBanner.classList.add('hidden');
+          el.speedValueText.setAttribute('fill', '#ffffff');
+        }
+
+        if (currentSpeedKmh > maxSpeedKmh) maxSpeedKmh = currentSpeedKmh;
+        if (currentSpeedKmh > 0) {
+          speedSamples.push(currentSpeedKmh);
+          if (speedSamples.length > 200) speedSamples.shift();
+        }
+        const avgKmh = speedSamples.length ? speedSamples.reduce((a, b) => a + b, 0) / speedSamples.length : 0;
+
+        el.statMaxSpeed.textContent = convertSpeed(maxSpeedKmh);
+        el.statAvgSpeed.textContent = convertSpeed(avgKmh);
+        el.tripDistanceVal.textContent = convertDist(tripDistanceKm);
+        el.tripDistUnit.textContent = state.unit === 'mph' ? 'mi' : 'km';
+        el.statTotalDist.textContent = convertDist(14.2 + tripDistanceKm);
+        document.querySelectorAll('.stat-unit').forEach(n => { n.textContent = state.unit; });
+        document.querySelectorAll('.stat-dist-unit').forEach(n => { n.textContent = state.unit === 'mph' ? 'mi' : 'km'; });
+
+        if (!manualTrafficOverride && currentSpeedKmh > 2) {
+          const r = currentSpeedKmh / Math.max(1, state.speedLimitKmh);
+          trafficIndex = r < 0.4 ? 2 : (r < 0.75 ? 1 : 0);
+          renderTrafficWidget();
+        }
+      }
+
+      function renderLicenceUI() {
+        const text = state.licenceMode === 'pro'
+          ? 'PRO LIFETIME LICENCE (Active)'
+          : (state.licenceMode === 'basic' ? 'BASIC (Free Forever)' : `PRO TRIAL: ${state.trialDaysLeft} Days Left`);
+        el.licenceBadgeText.textContent = state.licenceMode === 'pro' ? 'PRO LIFETIME' : (state.licenceMode === 'basic' ? 'BASIC FREE' : `TRIAL: ${state.trialDaysLeft}d`);
+        el.settingsLicenceText.textContent = text;
+        el.modalActivePlanTitle.textContent = text;
+      }
+
+      function renderPresetButtons() {
+        el.presetLimitGrid.innerHTML = '';
+        SPEED_PRESETS.forEach(limit => {
+          const active = state.speedLimitKmh === limit;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = active
+            ? 'py-2.5 rounded-xl bg-red-600 text-white font-black text-sm border-2 border-white cursor-pointer'
+            : 'py-2.5 rounded-xl bg-black/30 text-sky-100 font-bold text-sm border border-white/15 cursor-pointer';
+          btn.textContent = `${convertSpeed(limit)}`;
+          btn.addEventListener('click', () => {
+            state.speedLimitKmh = limit;
+            saveState();
+            renderPresetButtons();
+            renderSpeedHUD();
+          });
+          el.presetLimitGrid.appendChild(btn);
+        });
+      }
+
+      el.cycleTrafficBtn.addEventListener('click', () => {
+        manualTrafficOverride = true;
+        trafficIndex = (trafficIndex + 1) % trafficStates.length;
+        renderTrafficWidget();
+      });
+
+      el.speedSignBtn.addEventListener('click', () => {
+        const idx = SPEED_PRESETS.indexOf(state.speedLimitKmh);
+        state.speedLimitKmh = SPEED_PRESETS[(idx + 1) % SPEED_PRESETS.length];
+        saveState();
+        el.roadSourceLabel.textContent = 'Manual Limit';
+        renderPresetButtons();
+        renderSpeedHUD();
+      });
+
+      el.toggleSimBtn.addEventListener('click', () => {
+        state.simMode = !state.simMode;
+        saveState();
+        el.simBtnLabel.textContent = `Sim Mode: ${state.simMode ? 'ON' : 'OFF'}`;
+        el.simSliderContainer.style.display = state.simMode ? 'block' : 'none';
+      });
+      el.simSpeedSlider.addEventListener('input', e => { currentSpeedKmh = Number(e.target.value); renderSpeedHUD(); });
+
       el.toggleGpsBtn.addEventListener('click', () => {
         if (gpsWatchId !== null) {
           navigator.geolocation.clearWatch(gpsWatchId);
@@ -1001,212 +836,91 @@
           el.gpsBtnLabel.textContent = 'Start Real GPS';
           el.gpsStatusDot.className = 'w-2 h-2 rounded-full bg-amber-400';
           el.gpsStatusLabel.textContent = 'GPS Stopped';
-          el.accuracyLabel.textContent = 'Accuracy: --';
-          el.roadNameLabel.textContent = 'Road: Standby (Manual / Sim)';
-          showToast('Real GPS stopped.');
           return;
         }
-
-        if (!('geolocation' in navigator)) {
-          showToast('GPS is not supported on this browser.');
-          return;
-        }
-
+        if (!('geolocation' in navigator)) return showToast('GPS not supported.');
         manualTrafficOverride = false;
-        el.gpsStatusDot.className = 'w-2 h-2 rounded-full bg-sky-400 animate-pulse';
-        el.gpsStatusLabel.textContent = 'Acquiring GPS...';
-        el.roadNameLabel.textContent = 'Road: Locating via GPS...';
         el.gpsBtnLabel.textContent = 'Stop Real GPS';
-
-        gpsWatchId = navigator.geolocation.watchPosition(
-          (pos) => {
-            el.gpsStatusDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
-            el.gpsStatusLabel.textContent = 'GPS Live';
-            const acc = pos.coords.accuracy ? Math.round(pos.coords.accuracy) : '--';
-            el.accuracyLabel.textContent = `Accuracy: ±${acc}m`;
-            if (typeof pos.coords.speed === 'number' && !Number.isNaN(pos.coords.speed)) {
-              currentSpeedKmh = Math.max(0, pos.coords.speed * 3.6);
-              el.simSpeedSlider.value = Math.min(150, Math.round(currentSpeedKmh));
-              renderSpeedHUD();
-            }
-            fetchWorldwideSpeedLimit(pos.coords.latitude, pos.coords.longitude);
-          },
-          () => {
-            el.gpsStatusDot.className = 'w-2 h-2 rounded-full bg-red-400';
-            el.gpsStatusLabel.textContent = 'GPS Unavailable';
-            el.gpsBtnLabel.textContent = 'Start Real GPS';
-            gpsWatchId = null;
-            showToast('GPS permission denied or unavailable. Use Sim Mode to test.');
-          },
-          { enableHighAccuracy: true, maximumAge: 1000, timeout: 10000 }
-        );
+        el.gpsStatusDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+        el.gpsStatusLabel.textContent = 'GPS Live';
+        gpsWatchId = navigator.geolocation.watchPosition(pos => {
+          const acc = pos.coords.accuracy ? Math.round(pos.coords.accuracy) : '--';
+          el.accuracyLabel.textContent = `Accuracy: ±${acc}m`;
+          if (typeof pos.coords.speed === 'number' && !Number.isNaN(pos.coords.speed)) {
+            currentSpeedKmh = Math.max(0, pos.coords.speed * 3.6);
+            el.simSpeedSlider.value = Math.min(150, Math.round(currentSpeedKmh));
+            renderSpeedHUD();
+          }
+          fetchWorldwideSpeedLimit(pos.coords.latitude, pos.coords.longitude, pos.coords.heading);
+        }, () => {
+          showToast('GPS unavailable. Use Sim Mode.');
+        }, { enableHighAccuracy: true, maximumAge: 1000, timeout: 10000 });
       });
 
       setInterval(() => {
         if (currentSpeedKmh > 0) {
           tripSeconds += 1;
-          tripDistanceKm += (currentSpeedKmh / 3600);
-          const mins = String(Math.floor(tripSeconds / 60)).padStart(2, '0');
-          const secs = String(tripSeconds % 60).padStart(2, '0');
-          el.tripTimeVal.textContent = `${mins}:${secs}`;
+          tripDistanceKm += currentSpeedKmh / 3600;
+          el.tripTimeVal.textContent = `${String(Math.floor(tripSeconds / 60)).padStart(2, '0')}:${String(tripSeconds % 60).padStart(2, '0')}`;
           el.tripDistanceVal.textContent = convertDist(tripDistanceKm);
-          el.statTotalDist.textContent = convertDist(14.2 + tripDistanceKm);
         }
       }, 1000);
 
-      function renderSoundToggle() {
-        el.soundToggleBtn.setAttribute('aria-checked', String(state.soundAlerts));
-        el.soundToggleBtn.className = state.soundAlerts
-          ? 'w-14 h-8 rounded-full bg-sky-500 p-1 transition relative cursor-pointer'
-          : 'w-14 h-8 rounded-full bg-slate-700 p-1 transition relative cursor-pointer';
-        el.soundToggleKnob.style.transform = state.soundAlerts ? 'translateX(24px)' : 'translateX(0px)';
-      }
       el.soundToggleBtn.addEventListener('click', () => {
         state.soundAlerts = !state.soundAlerts;
         saveState();
-        renderSoundToggle();
-        showToast(state.soundAlerts ? 'Sound alerts enabled' : 'Sound alerts muted');
+        el.soundToggleKnob.style.transform = state.soundAlerts ? 'translateX(24px)' : 'translateX(0px)';
+        el.soundToggleBtn.className = state.soundAlerts ? 'w-14 h-8 rounded-full bg-sky-500 p-1 transition relative cursor-pointer' : 'w-14 h-8 rounded-full bg-slate-700 p-1 transition relative cursor-pointer';
       });
 
-      function renderUnitToggle() {
-        if (state.unit === 'km/h') {
-          el.unitKmhBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-sky-500 text-white cursor-pointer';
-          el.unitMphBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold text-sky-200/75 cursor-pointer';
-        } else {
-          el.unitMphBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-sky-500 text-white cursor-pointer';
-          el.unitKmhBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold text-sky-200/75 cursor-pointer';
-        }
+      function renderLangButtons() {
+        el.langEnBtn.className = state.lang === 'en' ? 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-sky-500 text-white cursor-pointer' : 'px-3 py-1.5 rounded-lg text-xs font-extrabold text-sky-200/75 cursor-pointer';
+        el.langViBtn.className = state.lang === 'vi' ? 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-sky-500 text-white cursor-pointer' : 'px-3 py-1.5 rounded-lg text-xs font-extrabold text-sky-200/75 cursor-pointer';
       }
-      el.unitKmhBtn.addEventListener('click', () => {
-        state.unit = 'km/h';
-        saveState();
-        renderUnitToggle();
-        renderPresetButtons();
-        renderSpeedHUD();
-      });
-      el.unitMphBtn.addEventListener('click', () => {
-        state.unit = 'mph';
-        saveState();
-        renderUnitToggle();
-        renderPresetButtons();
-        renderSpeedHUD();
-      });
+      el.langEnBtn.addEventListener('click', () => { state.lang = 'en'; saveState(); renderLangButtons(); });
+      el.langViBtn.addEventListener('click', () => { state.lang = 'vi'; saveState(); renderLangButtons(); });
 
-      const tabButtons = document.querySelectorAll('.nav-tab-btn');
-      const tabPanels = document.querySelectorAll('.tab-panel');
-      tabButtons.forEach(btn => {
+      function renderUnitButtons() {
+        el.unitKmhBtn.className = state.unit === 'km/h' ? 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-sky-500 text-white cursor-pointer' : 'px-3 py-1.5 rounded-lg text-xs font-extrabold text-sky-200/75 cursor-pointer';
+        el.unitMphBtn.className = state.unit === 'mph' ? 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-sky-500 text-white cursor-pointer' : 'px-3 py-1.5 rounded-lg text-xs font-extrabold text-sky-200/75 cursor-pointer';
+      }
+      el.unitKmhBtn.addEventListener('click', () => { state.unit = 'km/h'; saveState(); renderUnitButtons(); renderPresetButtons(); renderSpeedHUD(); });
+      el.unitMphBtn.addEventListener('click', () => { state.unit = 'mph'; saveState(); renderUnitButtons(); renderPresetButtons(); renderSpeedHUD(); });
+
+      document.querySelectorAll('.nav-tab-btn').forEach(btn => {
         btn.addEventListener('click', () => {
-          const target = btn.getAttribute('data-tab');
-          tabPanels.forEach(panel => {
-            panel.classList.toggle('hidden', panel.id !== `tab-${target}`);
-          });
-          tabButtons.forEach(b => {
-            const active = b.getAttribute('data-tab') === target;
-            b.className = active
-              ? 'nav-tab-btn py-2 rounded-2xl flex flex-col items-center gap-0.5 text-sky-400 bg-sky-500/15 border border-sky-400/30 cursor-pointer'
-              : 'nav-tab-btn py-2 rounded-2xl flex flex-col items-center gap-0.5 text-sky-200/65 hover:text-white cursor-pointer';
+          const t = btn.getAttribute('data-tab');
+          document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('hidden', p.id !== `tab-${t}`));
+          document.querySelectorAll('.nav-tab-btn').forEach(b => {
+            const act = b.getAttribute('data-tab') === t;
+            b.className = act ? 'nav-tab-btn py-2 rounded-2xl flex flex-col items-center gap-0.5 text-sky-400 bg-sky-500/15 border border-sky-400/30 cursor-pointer' : 'nav-tab-btn py-2 rounded-2xl flex flex-col items-center gap-0.5 text-sky-200/65 hover:text-white cursor-pointer';
           });
         });
       });
 
-      function openLicenceModal() { el.licenceModal.classList.remove('hidden'); }
-      function closeLicenceModal() { el.licenceModal.classList.add('hidden'); }
-      el.licenceBadgeBtn.addEventListener('click', openLicenceModal);
-      el.openLicenceFromSettingsBtn.addEventListener('click', openLicenceModal);
-      el.closeLicenceModalBtn.addEventListener('click', closeLicenceModal);
-      el.licenceModal.addEventListener('click', (e) => {
-        if (e.target === el.licenceModal) closeLicenceModal();
-      });
-
-      el.buyProLifetimeBtn.addEventListener('click', () => {
-        state.licenceMode = 'pro';
-        saveState();
-        renderLicenceUI();
-        closeLicenceModal();
-        showToast('Pro Lifetime Licence activated!');
-      });
-      el.simulateExpiredBtn.addEventListener('click', () => {
-        state.licenceMode = 'basic';
-        state.trialDaysLeft = 0;
-        saveState();
-        renderLicenceUI();
-        showToast('Switched to Free Basic (Trial Expired).');
-      });
-      el.resetTrialBtn.addEventListener('click', () => {
-        state.licenceMode = 'trial';
-        state.trialDaysLeft = 30;
-        saveState();
-        renderLicenceUI();
-        showToast('30-Day Pro Trial reset.');
-      });
-
-      const legalDocs = {
-        privacy: {
-          title: 'Privacy Policy (Draft)',
-          body: `
-            <p><strong>APEX WORLD SPEED SIGN &amp; TRAFFIC</strong> by APEX MOBILITY SYSTEM processes GPS location data locally on your device to calculate your estimated speed and trip distance.</p>
-            <p>We do not sell your personal location history. Settings and trial licence status are stored locally in your browser via <code>localStorage</code>.</p>
-            <p>Full policy: <a href="privacy.html" class="text-sky-300 underline">privacy.html</a></p>
-          `
-        },
-        terms: {
-          title: 'Terms of Service (Draft)',
-          body: `
-            <p><strong>Safety Disclaimer:</strong> Always obey actual posted speed signs and local traffic laws. Do not operate your phone while driving.</p>
-            <p>GPS readings may vary due to signal, weather, or device hardware. The app provides driving-awareness reference information only.</p>
-            <p>Full terms: <a href="terms.html" class="text-sky-300 underline">terms.html</a></p>
-          `
-        },
-        contact: {
-          title: 'Contact Support',
-          body: `
-            <p><strong>Developer:</strong> APEX MOBILITY SYSTEM</p>
-            <p><strong>App Name:</strong> APEX WORLD SPEED SIGN &amp; TRAFFIC</p>
-            <p><strong>Package ID:</strong> <code>com.apexmobility.worldspeedtraffic</code></p>
-            <p><strong>Email:</strong> <a href="mailto:apexmobilitysystem@gmail.com" class="text-sky-300 underline">apexmobilitysystem@gmail.com</a></p>
-          `
-        }
-      };
-
-      document.querySelectorAll('.legal-link-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const doc = legalDocs[btn.getAttribute('data-legal')];
-          if (!doc) return;
-          el.legalModalTitle.textContent = doc.title;
-          el.legalModalBody.innerHTML = doc.body;
-          el.legalModal.classList.remove('hidden');
-        });
-      });
-      function closeLegalModal() { el.legalModal.classList.add('hidden'); }
-      el.closeLegalModalBtn.addEventListener('click', closeLegalModal);
-      el.legalModalDoneBtn.addEventListener('click', closeLegalModal);
-      el.legalModal.addEventListener('click', (e) => {
-        if (e.target === el.legalModal) closeLegalModal();
-      });
+      const openLic = () => el.licenceModal.classList.remove('hidden');
+      const closeLic = () => el.licenceModal.classList.add('hidden');
+      el.licenceBadgeBtn.addEventListener('click', openLic);
+      el.openLicenceFromSettingsBtn.addEventListener('click', openLic);
+      el.closeLicenceModalBtn.addEventListener('click', closeLic);
+      el.buyProLifetimeBtn.addEventListener('click', () => { state.licenceMode = 'pro'; saveState(); renderLicenceUI(); closeLic(); showToast('Pro Lifetime activated!'); });
+      el.simulateExpiredBtn.addEventListener('click', () => { state.licenceMode = 'basic'; state.trialDaysLeft = 0; saveState(); renderLicenceUI(); showToast('Switched to Basic Free.'); });
+      el.resetTrialBtn.addEventListener('click', () => { state.licenceMode = 'trial'; state.trialDaysLeft = 30; saveState(); renderLicenceUI(); showToast('30-Day Trial reset.'); });
 
       let deferredInstallPrompt = null;
-      window.addEventListener('beforeinstallprompt', (e) => {
-        e.preventDefault();
-        deferredInstallPrompt = e;
-      });
+      window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstallPrompt = e; });
       el.installPwaBtn.addEventListener('click', async () => {
-        if (deferredInstallPrompt) {
-          deferredInstallPrompt.prompt();
-          const { outcome } = await deferredInstallPrompt.userChoice;
-          deferredInstallPrompt = null;
-          if (outcome === 'accepted') showToast('APEX WORLD installed to home screen!');
-        } else {
-          showToast('Tap your browser menu → "Add to Home Screen" to install APEX WORLD.');
-        }
+        if (!deferredInstallPrompt) return showToast('Use browser menu → Add to Home Screen.');
+        deferredInstallPrompt.prompt();
+        await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
       });
 
-      // Initial Boot
       renderLicenceUI();
-      renderSoundToggle();
-      renderUnitToggle();
+      renderLangButtons();
+      renderUnitButtons();
       renderPresetButtons();
       renderTrafficWidget();
-      updateSimModeUI();
       renderSpeedHUD();
     })();
   </script>
