@@ -10,9 +10,7 @@
   <link rel="icon" type="image/png" href="assets/icon-192.png" />
   <link rel="apple-touch-icon" href="assets/icon-192.png" />
 
-  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Leaflet Live Map CSS & JS -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 
@@ -106,11 +104,16 @@
       backdrop-filter: blur(8px);
     }
     #liveMap {
-      height: 230px;
+      height: 235px;
       width: 100%;
       border-radius: 18px;
       z-index: 10;
-      background: #041028;
+      background:
+        radial-gradient(circle at center, rgba(0, 180, 255, 0.14) 0, rgba(4, 16, 40, 0.96) 72%),
+        repeating-linear-gradient(0deg, rgba(0, 180, 255, 0.08) 0 1px, transparent 1px 32px),
+        repeating-linear-gradient(90deg, rgba(0, 180, 255, 0.08) 0 1px, transparent 1px 32px);
+      position: relative;
+      overflow: hidden;
     }
     .leaflet-control-attribution { font-size: 9px !important; opacity: 0.65; }
   </style>
@@ -119,7 +122,6 @@
   <div class="min-h-screen w-full flex flex-col items-center">
     <div class="w-full max-w-md md:max-w-lg min-h-screen flex flex-col relative pb-24">
 
-      <!-- ==================== HEADER ==================== -->
       <header class="sticky top-0 z-30 px-4 pt-3 pb-2.5 bg-[#030f26]/90 backdrop-blur-md border-b border-sky-400/15">
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-2.5 min-w-0">
@@ -155,18 +157,13 @@
         </div>
       </header>
 
-      <!-- ==================== MAIN ==================== -->
       <main class="flex-1 px-4 pt-3 space-y-3.5">
-
         <div id="toastBox" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-sm px-4 py-3 rounded-2xl bg-slate-900/95 border border-sky-400/50 text-white text-xs font-semibold shadow-2xl flex items-center justify-between gap-2">
           <span id="toastMessage">Message</span>
           <button type="button" id="toastCloseBtn" class="text-sky-300 font-bold px-1">✕</button>
         </div>
 
-        <!-- ==================== TAB 1: LIVE NAV + HUD ==================== -->
         <section id="tab-drive" class="tab-panel space-y-3.5">
-
-          <!-- Vietmap-style Next Sign / Camera Proximity Banner -->
           <div id="proximityBanner" class="hidden rounded-2xl px-3.5 py-2.5 bg-amber-500/20 border-2 border-amber-400 text-amber-100 flex items-center justify-between gap-3 shadow-lg">
             <div class="flex items-center gap-2.5 min-w-0">
               <span id="proximityIcon" class="text-2xl shrink-0">📷</span>
@@ -178,7 +175,6 @@
             <span id="proximityLimitPill" class="shrink-0 w-11 h-11 rounded-full bg-white text-black font-black text-sm border-4 border-red-600 flex items-center justify-center">60</span>
           </div>
 
-          <!-- Overspeed Warning Banner -->
           <div id="overspeedBanner" class="hidden rounded-2xl px-4 py-3 border-2 border-red-300 text-white flex items-center gap-3 overspeed-flash">
             <div class="shrink-0 w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center font-black text-lg">⚠️</div>
             <div class="min-w-0 flex-1">
@@ -187,23 +183,26 @@
             </div>
           </div>
 
-          <!-- Live Interactive Navigation Map (Vietmap / Navitel Style) -->
           <div class="hud-card rounded-3xl p-2.5 relative">
             <div id="liveMap"></div>
             <div class="mt-2.5 flex items-center justify-between gap-2 px-1">
               <div class="min-w-0 flex-1">
                 <p id="roadNameLabel" class="text-xs font-black text-white truncate">Road: Tap "Start Live GPS" to lock road</p>
-                <p id="roadSourceLabel" class="text-[10px] font-semibold text-sky-300 truncate">Source: OSM + Camera Radar + TT 38/2024</p>
+                <p id="roadSourceLabel" class="text-[10px] font-semibold text-sky-300 truncate">Map: checking mirrors...</p>
               </div>
-              <button id="quickReportBtn" type="button"
-                class="shrink-0 px-3 py-2 rounded-xl bg-amber-500/20 border border-amber-400/60 text-amber-200 text-[11px] font-extrabold active:scale-95 cursor-pointer"
-                title="Pin a speed camera or sign at current GPS">
-                + Pin Sign/Cam
-              </button>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button id="switchMapBtn" type="button"
+                  class="px-2.5 py-2 rounded-xl bg-sky-500/20 border border-sky-400/50 text-sky-100 text-[11px] font-extrabold active:scale-95 cursor-pointer">
+                  Map
+                </button>
+                <button id="quickReportBtn" type="button"
+                  class="px-2.5 py-2 rounded-xl bg-amber-500/20 border border-amber-400/60 text-amber-200 text-[11px] font-extrabold active:scale-95 cursor-pointer">
+                  + Pin
+                </button>
+              </div>
             </div>
           </div>
 
-          <!-- Digital Speedometer & Speed Sign Card -->
           <div class="hud-card rounded-3xl p-4 relative overflow-hidden">
             <div class="flex items-center justify-between mb-1">
               <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/30 border border-white/10">
@@ -260,7 +259,6 @@
             </div>
           </div>
 
-          <!-- Trip & Live Traffic Bar -->
           <div class="hud-card rounded-3xl p-4 space-y-3">
             <div class="grid grid-cols-3 gap-2">
               <div class="rounded-2xl bg-black/25 border border-white/10 p-2.5 text-center">
@@ -281,7 +279,6 @@
           </div>
         </section>
 
-        <!-- ==================== TAB 2: SIGNS & STATS ==================== -->
         <section id="tab-stats" class="tab-panel hidden space-y-4">
           <div class="flex items-center justify-between">
             <h2 class="text-lg font-black text-white">Detected Speed Signs &amp; Stats</h2>
@@ -289,7 +286,6 @@
               Export JSON
             </button>
           </div>
-
           <div class="grid grid-cols-2 gap-3">
             <div class="hud-card rounded-2xl p-3.5">
               <p class="text-[10px] font-bold uppercase text-sky-300/80">Max Speed</p>
@@ -300,40 +296,28 @@
               <p class="text-2xl font-black text-white mt-1"><span id="statAvgSpeed">0</span> <span class="text-xs text-sky-300 stat-unit">km/h</span></p>
             </div>
           </div>
-
           <div class="hud-card rounded-3xl p-4 space-y-2.5">
             <div class="flex items-center justify-between">
               <h3 class="text-sm font-black text-white">Active Radar / Sign Database</h3>
               <span id="dbCountLabel" class="text-[11px] font-bold text-apex-gold">0 items</span>
             </div>
-            <p class="text-[11px] text-sky-200/75">
-              Combines live OpenStreetMap <code>speed_camera</code> &amp; <code>traffic_sign</code> nodes pulled around your GPS plus your pinned signs.
-            </p>
             <div id="nearbySignsList" class="space-y-2 max-h-64 overflow-y-auto pt-1"></div>
           </div>
         </section>
 
-        <!-- ==================== TAB 3: SETTINGS & API ==================== -->
         <section id="tab-settings" class="tab-panel hidden space-y-4">
           <h2 class="text-lg font-black text-white">Settings, Live Traffic &amp; Legal</h2>
-
           <div class="hud-card rounded-3xl p-4 space-y-3">
             <div class="flex items-center justify-between">
               <h3 class="text-sm font-black text-apex-gold">Real-Time Traffic &amp; Road Speed API</h3>
               <span id="tomtomStatusPill" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/20 text-sky-300">OSM Free Mode</span>
             </div>
-            <p class="text-[11px] text-sky-200/80 leading-relaxed">
-              Works free worldwide out of the box via OpenStreetMap tiles (with Esri &amp; OSM Hot auto-fallback) + Overpass + Circular 38/2024 rules. Optional: paste a <strong>TomTom API Key</strong> below to enable live colored traffic tiles &amp; real-time road flow speed.
-            </p>
             <div class="flex gap-2">
               <input id="tomtomKeyInput" type="password" placeholder="Optional TomTom API Key..."
                 class="flex-1 px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs text-white focus:outline-none focus:border-sky-400" />
-              <button id="saveTomtomKeyBtn" type="button" class="px-3.5 py-2 rounded-xl btn-electric text-xs font-extrabold text-white cursor-pointer">
-                Save
-              </button>
+              <button id="saveTomtomKeyBtn" type="button" class="px-3.5 py-2 rounded-xl btn-electric text-xs font-extrabold text-white cursor-pointer">Save</button>
             </div>
           </div>
-
           <div class="hud-card rounded-3xl p-4 space-y-4">
             <div class="flex items-center justify-between">
               <div>
@@ -344,7 +328,6 @@
                 <span id="soundToggleKnob" class="block w-6 h-6 rounded-full bg-white shadow transform translate-x-6 transition"></span>
               </button>
             </div>
-
             <div class="flex items-center justify-between">
               <p class="text-sm font-bold text-white">Voice Language</p>
               <div class="flex rounded-xl bg-black/30 p-1 border border-white/10">
@@ -352,7 +335,6 @@
                 <button id="langViBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-extrabold text-sky-200/75 cursor-pointer">VI</button>
               </div>
             </div>
-
             <div class="flex items-center justify-between">
               <p class="text-sm font-bold text-white">Speed Unit</p>
               <div class="flex rounded-xl bg-black/30 p-1 border border-white/10">
@@ -360,13 +342,11 @@
                 <button id="unitMphBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-extrabold text-sky-200/75 cursor-pointer">mph</button>
               </div>
             </div>
-
             <div>
               <p class="text-sm font-bold text-white mb-2">Vietnam Preset Limits</p>
               <div id="presetLimitGrid" class="grid grid-cols-3 gap-2"></div>
             </div>
           </div>
-
           <div class="hud-card rounded-3xl p-2 divide-y divide-white/10">
             <a href="privacy.html" class="block p-3.5 text-sm font-bold text-white hover:bg-white/5 rounded-t-2xl">Privacy Policy ›</a>
             <a href="terms.html" class="block p-3.5 text-sm font-bold text-white hover:bg-white/5">Terms of Service ›</a>
@@ -375,7 +355,6 @@
         </section>
       </main>
 
-      <!-- Bottom Nav -->
       <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md md:max-w-lg z-30 px-4 pb-3 pt-2 bg-[#030f26]/95 backdrop-blur-lg border-t border-sky-400/20">
         <div class="grid grid-cols-3 gap-2">
           <button type="button" data-tab="drive" class="nav-tab-btn py-2.5 rounded-2xl text-xs font-extrabold text-sky-400 bg-sky-500/15 border border-sky-400/30 cursor-pointer">Live Map &amp; HUD</button>
@@ -386,14 +365,12 @@
     </div>
   </div>
 
-  <!-- Quick Pin Camera / Sign Modal -->
   <div id="pinModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
     <div class="hud-card rounded-3xl w-full max-w-md p-5 border border-amber-400/50 space-y-3.5">
       <div class="flex items-center justify-between">
         <h2 class="text-lg font-black text-white">Pin Speed Sign / Camera</h2>
         <button id="closePinModalBtn" type="button" class="w-8 h-8 rounded-full bg-white/10 text-white font-bold cursor-pointer">✕</button>
       </div>
-      <p class="text-[11px] text-sky-200/80">Saves at your current map/GPS coordinates with your current driving heading so APEX alerts you next time.</p>
       <div class="space-y-2.5">
         <select id="pinTypeSelect" class="w-full px-3 py-2.5 rounded-xl bg-black/40 border border-white/15 text-xs text-white">
           <option value="camera">📷 Speed Camera (Camera phạt nguội)</option>
@@ -410,16 +387,13 @@
           <option value="100">100 km/h</option>
           <option value="120">120 km/h</option>
         </select>
-        <input id="pinNoteInput" type="text" placeholder="Optional road/location note (e.g., QL51 Bien Hoa)..."
+        <input id="pinNoteInput" type="text" placeholder="Optional road/location note..."
           class="w-full px-3 py-2.5 rounded-xl bg-black/40 border border-white/15 text-xs text-white" />
       </div>
-      <button id="confirmPinBtn" type="button" class="w-full py-3 rounded-xl gold-badge text-xs font-black uppercase cursor-pointer">
-        Save Pin &amp; Activate Radar Alert
-      </button>
+      <button id="confirmPinBtn" type="button" class="w-full py-3 rounded-xl gold-badge text-xs font-black uppercase cursor-pointer">Save Pin &amp; Activate Radar Alert</button>
     </div>
   </div>
 
-  <!-- Licence Modal -->
   <div id="licenceModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
     <div class="hud-card rounded-3xl w-full max-w-md p-5 border border-apex-gold/40 space-y-4">
       <div class="flex items-start justify-between gap-2">
@@ -443,11 +417,8 @@
   <script>
     (function () {
       'use strict';
-
       if ('serviceWorker' in navigator) {
-        window.addEventListener('load', () => {
-          navigator.serviceWorker.register('./sw.js').catch(() => {});
-        });
+        window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
       }
 
       const SPEED_PRESETS = [40, 50, 60, 80, 100, 120];
@@ -466,9 +437,7 @@
         tomtomKey: '',
       }, JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'));
 
-      function saveState() {
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
-      }
+      function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} }
 
       let currentLat = 10.9035;
       let currentLon = 106.8950;
@@ -486,7 +455,6 @@
       let staticSigns = [];
       let liveOsmSigns = [];
       let customSigns = JSON.parse(localStorage.getItem(CUSTOM_SIGNS_KEY) || '[]');
-      let manualTrafficOverride = false;
       let trafficIndex = 1;
       const trafficStates = [
         { label: 'Clear', color: 'text-emerald-400' },
@@ -521,6 +489,7 @@
         speedLimitNumber: document.getElementById('speedLimitNumber'),
         roadNameLabel: document.getElementById('roadNameLabel'),
         roadSourceLabel: document.getElementById('roadSourceLabel'),
+        switchMapBtn: document.getElementById('switchMapBtn'),
         toggleGpsBtn: document.getElementById('toggleGpsBtn'),
         gpsBtnLabel: document.getElementById('gpsBtnLabel'),
         toggleSimBtn: document.getElementById('toggleSimBtn'),
@@ -570,16 +539,9 @@
       }
       el.toastCloseBtn.addEventListener('click', () => el.toastBox.classList.add('hidden'));
 
-      // ==================== LEAFLET LIVE MAP + MULTI-PROVIDER FALLBACK ====================
-      const map = L.map('liveMap', { zoomControl: false }).setView([currentLat, currentLon], 15);
+      const map = L.map('liveMap', { zoomControl: false, preferCanvas: true }).setView([currentLat, currentLon], 15);
 
       const TILE_SOURCES = [
-        {
-          name: 'OSM Standard',
-          url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-          opts: { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' },
-          darkFilter: true
-        },
         {
           name: 'Esri Street',
           url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
@@ -587,23 +549,63 @@
           darkFilter: true
         },
         {
+          name: 'OSM Standard',
+          url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+          opts: { maxZoom: 19, attribution: '&copy; OpenStreetMap' },
+          darkFilter: true
+        },
+        {
           name: 'OSM Hot',
           url: 'https://a.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png',
-          opts: { maxZoom: 19, attribution: '&copy; OpenStreetMap HOT' },
+          opts: { maxZoom: 19, attribution: '&copy; OSM HOT' },
           darkFilter: true
+        },
+        {
+          name: 'Radar Grid (Offline)',
+          url: null,
+          opts: {},
+          darkFilter: false
         }
       ];
 
       let tileSourceIdx = 0;
       let baseTileLayer = null;
-      let tileErrorCount = 0;
+      let radarRingsLayer = L.layerGroup().addTo(map);
+      let tileOkCount = 0;
+      let tileErrCount = 0;
+      let autoSwitchTimer = null;
+
+      function drawOfflineRadarFallback() {
+        radarRingsLayer.clearLayers();
+        [250, 500, 1000, 1500].forEach(r => {
+          L.circle([currentLat, currentLon], {
+            radius: r,
+            color: '#00b4ff',
+            weight: 1,
+            opacity: 0.35,
+            fill: false,
+            dashArray: '4 6'
+          }).addTo(radarRingsLayer);
+        });
+      }
+
+      function updateTileStatusLabel() {
+        const src = TILE_SOURCES[tileSourceIdx % TILE_SOURCES.length];
+        el.roadSourceLabel.textContent = src.url
+          ? `Map: ${src.name} (${tileOkCount} ok / ${tileErrCount} err)`
+          : 'Map: Offline Radar Grid (tiles blocked/unreachable)';
+      }
 
       function mountBaseTileLayer() {
+        clearTimeout(autoSwitchTimer);
         if (baseTileLayer) {
           map.removeLayer(baseTileLayer);
+          baseTileLayer = null;
         }
         const src = TILE_SOURCES[tileSourceIdx % TILE_SOURCES.length];
-        tileErrorCount = 0;
+        tileOkCount = 0;
+        tileErrCount = 0;
+        drawOfflineRadarFallback();
 
         const pane = map.getPane('tilePane');
         if (pane) {
@@ -612,19 +614,43 @@
             : 'none';
         }
 
+        if (!src.url) {
+          updateTileStatusLabel();
+          return;
+        }
+
         baseTileLayer = L.tileLayer(src.url, src.opts);
+        baseTileLayer.on('tileload', () => {
+          tileOkCount += 1;
+          clearTimeout(autoSwitchTimer);
+          updateTileStatusLabel();
+        });
         baseTileLayer.on('tileerror', () => {
-          tileErrorCount += 1;
-          if (tileErrorCount >= 4 && tileSourceIdx < TILE_SOURCES.length - 1) {
+          tileErrCount += 1;
+          updateTileStatusLabel();
+          if (tileOkCount === 0 && tileErrCount >= 2 && tileSourceIdx < TILE_SOURCES.length - 1) {
             tileSourceIdx += 1;
             mountBaseTileLayer();
-            showToast(`Map mirror switched to ${TILE_SOURCES[tileSourceIdx].name}`);
+            showToast(`Switched map to ${TILE_SOURCES[tileSourceIdx].name}`);
           }
         });
         baseTileLayer.addTo(map);
+        updateTileStatusLabel();
+
+        autoSwitchTimer = setTimeout(() => {
+          if (tileOkCount === 0 && tileSourceIdx < TILE_SOURCES.length - 1) {
+            tileSourceIdx += 1;
+            mountBaseTileLayer();
+            showToast(`Tile timeout → ${TILE_SOURCES[tileSourceIdx].name}`);
+          }
+        }, 4500);
       }
 
-      mountBaseTileLayer();
+      el.switchMapBtn.addEventListener('click', () => {
+        tileSourceIdx = (tileSourceIdx + 1) % TILE_SOURCES.length;
+        mountBaseTileLayer();
+        showToast(`Map: ${TILE_SOURCES[tileSourceIdx].name}`);
+      });
 
       let tomtomTrafficLayer = null;
       function applyTomtomTileLayer() {
@@ -654,9 +680,7 @@
       const carMarker = L.marker([currentLat, currentLon], { icon: carIcon }).addTo(map);
       const signMarkersLayer = L.layerGroup().addTo(map);
 
-      function getAllSigns() {
-        return [...staticSigns, ...customSigns, ...liveOsmSigns];
-      }
+      function getAllSigns() { return [...staticSigns, ...customSigns, ...liveOsmSigns]; }
 
       function refreshMapAndSignList() {
         const all = getAllSigns();
@@ -669,9 +693,7 @@
             ? `<div style="background:#f59e0b;color:#000;font-weight:900;font-size:10px;padding:2px 5px;border-radius:999px;border:2px solid #fff;">📷${s.limitKmh || ''}</div>`
             : `<div style="background:#fff;color:#000;font-weight:900;font-size:10px;width:24px;height:24px;border-radius:50%;border:3px solid #dc2626;display:flex;align-items:center;justify-content:center;">${s.limitKmh || 60}</div>`;
           const icon = L.divIcon({ className: '', html: badgeHtml, iconSize: [26, 26], iconAnchor: [13, 13] });
-          L.marker([s.lat, s.lon], { icon })
-            .bindPopup(`<strong>${s.label}</strong><br/>Limit: ${s.limitKmh || 60} km/h`)
-            .addTo(signMarkersLayer);
+          L.marker([s.lat, s.lon], { icon }).bindPopup(`<strong>${s.label}</strong><br/>Limit: ${s.limitKmh || 60} km/h`).addTo(signMarkersLayer);
         });
 
         el.nearbySignsList.innerHTML = all.slice(0, 40).map(s => {
@@ -747,11 +769,7 @@
 
         if (lastAnnouncedSignId !== closest.id) {
           lastAnnouncedSignId = closest.id;
-          speakAlert(
-            `${closest.label} ${Math.round(closest.dist)} meters ahead`,
-            `Phía trước ${Math.round(closest.dist)} mét có ${closest.labelVi || closest.label}`,
-            4000
-          );
+          speakAlert(`${closest.label} ${Math.round(closest.dist)} meters ahead`, `Phía trước ${Math.round(closest.dist)} mét có ${closest.labelVi || closest.label}`, 4000);
         }
       }
 
@@ -770,48 +788,31 @@
         const now = Date.now();
         if (now - lastOverpassFetch < 12000) return;
         lastOverpassFetch = now;
-
-        const query = `
-          [out:json][timeout:12];
-          (
-            way(around:35,${lat},${lon})["highway"];
-            node(around:1500,${lat},${lon})["highway"="speed_camera"];
-            node(around:1500,${lat},${lon})["traffic_sign"];
-          );
-          out body 40;
-        `;
-        const url = `https://overpass-api.de/api/interpreter?data=${encodeURIComponent(query)}`;
-
+        const query = `[out:json][timeout:12];(way(around:35,${lat},${lon})["highway"];node(around:1500,${lat},${lon})["highway"="speed_camera"];node(around:1500,${lat},${lon})["traffic_sign"];);out body 40;`;
         try {
-          const res = await fetch(url);
+          const res = await fetch(`https://overpass-api.de/api/interpreter?data=${encodeURIComponent(query)}`);
           if (!res.ok) return;
           const data = await res.json();
           const elements = data.elements || [];
-
           const ways = elements.filter(e => e.type === 'way' && e.tags && e.tags.highway);
           if (ways.length > 0) {
             const withSpeed = ways.find(w => w.tags.maxspeed);
             const road = withSpeed || ways[0];
-            const roadTitle = road.tags.name || road.tags.ref || road.tags.highway || 'Unnamed Road';
-            el.roadNameLabel.textContent = `Road: ${roadTitle}`;
-
+            el.roadNameLabel.textContent = `Road: ${road.tags.name || road.tags.ref || road.tags.highway || 'Unnamed Road'}`;
             if (withSpeed && withSpeed.tags.maxspeed) {
               const raw = String(withSpeed.tags.maxspeed).toLowerCase();
               let parsed = parseInt(raw, 10);
               if (!Number.isNaN(parsed) && parsed > 0) {
                 if (raw.includes('mph')) parsed = Math.round(parsed * 1.60934);
                 state.speedLimitKmh = parsed;
-                el.roadSourceLabel.textContent = `OSM Live (${withSpeed.tags.maxspeed})`;
               }
             } else {
               state.speedLimitKmh = inferVietnamDefaultLimit(road.tags);
-              el.roadSourceLabel.textContent = 'TT 38/2024 Road Rule';
             }
             saveState();
             renderPresetButtons();
             renderSpeedHUD();
           }
-
           const nodes = elements.filter(e => e.type === 'node' && e.tags);
           liveOsmSigns = nodes.map(n => {
             const isCam = n.tags.highway === 'speed_camera';
@@ -829,9 +830,7 @@
             };
           });
           refreshMapAndSignList();
-        } catch (err) {
-          el.roadSourceLabel.textContent = 'OSM Offline Fallback';
-        }
+        } catch (err) {}
       }
 
       async function pullTomtomFlowData(lat, lon) {
@@ -839,10 +838,8 @@
         const now = Date.now();
         if (now - lastTomtomFetch < 15000) return;
         lastTomtomFetch = now;
-
-        const url = `https://api.tomtom.com/traffic/services/4/flowSegmentData/absolute/10/json?point=${lat},${lon}&unit=KMPH&key=${encodeURIComponent(state.tomtomKey.trim())}`;
         try {
-          const res = await fetch(url);
+          const res = await fetch(`https://api.tomtom.com/traffic/services/4/flowSegmentData/absolute/10/json?point=${lat},${lon}&unit=KMPH&key=${encodeURIComponent(state.tomtomKey.trim())}`);
           if (!res.ok) return;
           const json = await res.json();
           const flow = json.flowSegmentData;
@@ -850,9 +847,6 @@
             const ratio = flow.currentSpeed / Math.max(1, flow.freeFlowSpeed);
             trafficIndex = ratio < 0.45 ? 2 : (ratio < 0.78 ? 1 : 0);
             renderTrafficWidget();
-            if (flow.freeFlowSpeed && flow.freeFlowSpeed >= 30 && flow.freeFlowSpeed <= 120) {
-              el.roadSourceLabel.textContent = `TomTom Flow (${flow.currentSpeed}/${flow.freeFlowSpeed} km/h)`;
-            }
           }
         } catch (e) {}
       }
@@ -870,29 +864,22 @@
         const displaySpeed = convertSpeed(currentSpeedKmh);
         const displayLimit = convertSpeed(state.speedLimitKmh);
         const isOverspeed = currentSpeedKmh > state.speedLimitKmh;
-
         el.speedValueText.textContent = displaySpeed;
         el.speedUnitText.textContent = state.unit;
         el.speedLimitNumber.textContent = displayLimit;
         el.simSliderReadout.textContent = `${displaySpeed} ${state.unit}`;
-
         const ratio = Math.min(Math.max(currentSpeedKmh / 160, 0), 1);
         el.gaugeProgressArc.style.strokeDashoffset = GAUGE_ARC_LENGTH - (ratio * GAUGE_ARC_LENGTH);
         el.gaugeProgressArc.setAttribute('stroke', isOverspeed ? 'url(#dangerGradient)' : 'url(#speedGradient)');
-
         if (isOverspeed) {
           el.overspeedText.textContent = `Speed Limit ${displayLimit} ${state.unit} — Please Slow Down`;
           el.overspeedBanner.classList.remove('hidden');
           el.speedValueText.setAttribute('fill', '#fca5a5');
-          speakAlert(
-            `Speed limit ${displayLimit} ${state.unit}. Please slow down.`,
-            `Giới hạn ${displayLimit} ki lô mét trên giờ. Vui lòng giảm tốc độ.`
-          );
+          speakAlert(`Speed limit ${displayLimit} ${state.unit}. Please slow down.`, `Giới hạn ${displayLimit} ki lô mét trên giờ. Vui lòng giảm tốc độ.`);
         } else {
           el.overspeedBanner.classList.add('hidden');
           el.speedValueText.setAttribute('fill', '#ffffff');
         }
-
         if (currentSpeedKmh > maxSpeedKmh) maxSpeedKmh = currentSpeedKmh;
         if (currentSpeedKmh > 0) {
           speedSamples.push(currentSpeedKmh);
@@ -907,9 +894,7 @@
       }
 
       function renderLicenceUI() {
-        const text = state.licenceMode === 'pro'
-          ? 'PRO LIFETIME (Active)'
-          : (state.licenceMode === 'basic' ? 'BASIC FREE' : `TRIAL: ${state.trialDaysLeft}d`);
+        const text = state.licenceMode === 'pro' ? 'PRO LIFETIME (Active)' : (state.licenceMode === 'basic' ? 'BASIC FREE' : `TRIAL: ${state.trialDaysLeft}d`);
         el.licenceBadgeText.textContent = text;
         el.modalActivePlanTitle.textContent = text;
       }
@@ -920,70 +905,45 @@
           const active = state.speedLimitKmh === limit;
           const btn = document.createElement('button');
           btn.type = 'button';
-          btn.className = active
-            ? 'py-2.5 rounded-xl bg-red-600 text-white font-black text-sm border-2 border-white cursor-pointer'
-            : 'py-2.5 rounded-xl bg-black/30 text-sky-100 font-bold text-sm border border-white/15 cursor-pointer';
+          btn.className = active ? 'py-2.5 rounded-xl bg-red-600 text-white font-black text-sm border-2 border-white cursor-pointer' : 'py-2.5 rounded-xl bg-black/30 text-sky-100 font-bold text-sm border border-white/15 cursor-pointer';
           btn.textContent = `${convertSpeed(limit)}`;
-          btn.addEventListener('click', () => {
-            state.speedLimitKmh = limit;
-            saveState();
-            renderPresetButtons();
-            renderSpeedHUD();
-          });
+          btn.addEventListener('click', () => { state.speedLimitKmh = limit; saveState(); renderPresetButtons(); renderSpeedHUD(); });
           el.presetLimitGrid.appendChild(btn);
         });
       }
 
-      el.cycleTrafficBtn.addEventListener('click', () => {
-        manualTrafficOverride = true;
-        trafficIndex = (trafficIndex + 1) % trafficStates.length;
-        renderTrafficWidget();
-      });
-
+      el.cycleTrafficBtn.addEventListener('click', () => { trafficIndex = (trafficIndex + 1) % trafficStates.length; renderTrafficWidget(); });
       el.speedSignBtn.addEventListener('click', () => {
         const idx = SPEED_PRESETS.indexOf(state.speedLimitKmh);
         state.speedLimitKmh = SPEED_PRESETS[(idx + 1) % SPEED_PRESETS.length];
-        saveState();
-        el.roadSourceLabel.textContent = 'Manual Limit';
-        renderPresetButtons();
-        renderSpeedHUD();
+        saveState(); renderPresetButtons(); renderSpeedHUD();
       });
-
       el.toggleSimBtn.addEventListener('click', () => {
-        state.simMode = !state.simMode;
-        saveState();
+        state.simMode = !state.simMode; saveState();
         el.simBtnLabel.textContent = `Sim Mode: ${state.simMode ? 'ON' : 'OFF'}`;
         el.simSliderContainer.style.display = state.simMode ? 'block' : 'none';
       });
-      el.simSpeedSlider.addEventListener('input', e => {
-        currentSpeedKmh = Number(e.target.value);
-        renderSpeedHUD();
-      });
+      el.simSpeedSlider.addEventListener('input', e => { currentSpeedKmh = Number(e.target.value); renderSpeedHUD(); });
 
       el.toggleGpsBtn.addEventListener('click', () => {
         if (gpsWatchId !== null) {
-          navigator.geolocation.clearWatch(gpsWatchId);
-          gpsWatchId = null;
+          navigator.geolocation.clearWatch(gpsWatchId); gpsWatchId = null;
           el.gpsBtnLabel.textContent = 'Start Live GPS';
           el.gpsStatusDot.className = 'w-2 h-2 rounded-full bg-amber-400';
           el.gpsStatusLabel.textContent = 'GPS Stopped';
           return;
         }
         if (!('geolocation' in navigator)) return showToast('GPS not supported on this browser.');
-        manualTrafficOverride = false;
         el.gpsBtnLabel.textContent = 'Stop Live GPS';
         el.gpsStatusDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
         el.gpsStatusLabel.textContent = 'GPS Live';
-
         gpsWatchId = navigator.geolocation.watchPosition(pos => {
           currentLat = pos.coords.latitude;
           currentLon = pos.coords.longitude;
-          if (typeof pos.coords.heading === 'number' && !Number.isNaN(pos.coords.heading)) {
-            currentHeading = pos.coords.heading;
-          }
+          if (typeof pos.coords.heading === 'number' && !Number.isNaN(pos.coords.heading)) currentHeading = pos.coords.heading;
           carMarker.setLatLng([currentLat, currentLon]);
+          drawOfflineRadarFallback();
           map.panTo([currentLat, currentLon], { animate: true });
-
           const acc = pos.coords.accuracy ? Math.round(pos.coords.accuracy) : '--';
           el.accuracyLabel.textContent = `Accuracy: ±${acc}m`;
           if (typeof pos.coords.speed === 'number' && !Number.isNaN(pos.coords.speed)) {
@@ -991,19 +951,15 @@
             el.simSpeedSlider.value = Math.min(150, Math.round(currentSpeedKmh));
             renderSpeedHUD();
           }
-
           checkProximitySigns(currentLat, currentLon, currentHeading);
           pullRealtimeOverpassData(currentLat, currentLon);
           pullTomtomFlowData(currentLat, currentLon);
-        }, () => {
-          showToast('GPS unavailable. Enable Location Services or use Sim Mode.');
-        }, { enableHighAccuracy: true, maximumAge: 1000, timeout: 10000 });
+        }, () => showToast('GPS unavailable. Enable Location Services or use Sim Mode.'), { enableHighAccuracy: true, maximumAge: 1000, timeout: 10000 });
       });
 
       setInterval(() => {
         if (currentSpeedKmh > 0) {
-          tripSeconds += 1;
-          tripDistanceKm += currentSpeedKmh / 3600;
+          tripSeconds += 1; tripDistanceKm += currentSpeedKmh / 3600;
           el.tripTimeVal.textContent = `${String(Math.floor(tripSeconds / 60)).padStart(2, '0')}:${String(tripSeconds % 60).padStart(2, '0')}`;
           el.tripDistanceVal.textContent = convertDist(tripDistanceKm);
         }
@@ -1016,46 +972,30 @@
         const limitKmh = Number(el.pinLimitSelect.value);
         const note = el.pinNoteInput.value.trim();
         const center = map.getCenter();
-        const newPin = {
-          id: `pin-${Date.now()}`,
-          type,
+        customSigns.push({
+          id: `pin-${Date.now()}`, type,
           label: note || (type === 'camera' ? `Speed Camera ${limitKmh}` : `Speed Sign ${limitKmh}`),
           labelVi: note || (type === 'camera' ? `Camera tốc độ ${limitKmh}` : `Biển báo ${limitKmh}`),
-          limitKmh,
-          lat: center.lat,
-          lon: center.lng,
-          heading: currentHeading,
-          toleranceDeg: 45,
-          alertRadiusM: 450,
-          source: 'User Pinned'
-        };
-        customSigns.push(newPin);
+          limitKmh, lat: center.lat, lon: center.lng, heading: currentHeading, toleranceDeg: 45, alertRadiusM: 450, source: 'User Pinned'
+        });
         localStorage.setItem(CUSTOM_SIGNS_KEY, JSON.stringify(customSigns));
-        el.pinNoteInput.value = '';
-        el.pinModal.classList.add('hidden');
-        refreshMapAndSignList();
-        showToast('Pinned! Radar alert active at this location.');
+        el.pinNoteInput.value = ''; el.pinModal.classList.add('hidden');
+        refreshMapAndSignList(); showToast('Pinned! Radar alert active at this location.');
       });
 
       el.exportSignsBtn.addEventListener('click', () => {
         const blob = new Blob([JSON.stringify(getAllSigns(), null, 2)], { type: 'application/json' });
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = 'vn-signs.json';
-        a.click();
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'vn-signs.json'; a.click();
       });
 
       el.tomtomKeyInput.value = state.tomtomKey || '';
       el.saveTomtomKeyBtn.addEventListener('click', () => {
-        state.tomtomKey = el.tomtomKeyInput.value.trim();
-        saveState();
-        applyTomtomTileLayer();
+        state.tomtomKey = el.tomtomKeyInput.value.trim(); saveState(); applyTomtomTileLayer();
         showToast(state.tomtomKey ? 'TomTom Live Traffic enabled!' : 'Switched to OSM Free Mode.');
       });
 
       el.soundToggleBtn.addEventListener('click', () => {
-        state.soundAlerts = !state.soundAlerts;
-        saveState();
+        state.soundAlerts = !state.soundAlerts; saveState();
         el.soundToggleKnob.style.transform = state.soundAlerts ? 'translateX(24px)' : 'translateX(0px)';
         el.soundToggleBtn.className = state.soundAlerts ? 'w-14 h-8 rounded-full bg-sky-500 p-1 transition relative cursor-pointer' : 'w-14 h-8 rounded-full bg-slate-700 p-1 transition relative cursor-pointer';
       });
@@ -1096,11 +1036,10 @@
       window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstallPrompt = e; });
       el.installPwaBtn.addEventListener('click', async () => {
         if (!deferredInstallPrompt) return showToast('Open browser menu → Add to Home Screen.');
-        deferredInstallPrompt.prompt();
-        await deferredInstallPrompt.userChoice;
-        deferredInstallPrompt = null;
+        deferredInstallPrompt.prompt(); await deferredInstallPrompt.userChoice; deferredInstallPrompt = null;
       });
 
+      mountBaseTileLayer();
       applyTomtomTileLayer();
       renderLicenceUI();
       renderLangButtons();
