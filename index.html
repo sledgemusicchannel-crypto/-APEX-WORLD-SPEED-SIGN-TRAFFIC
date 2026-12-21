@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#071a3c"><meta name="description" content="GPS speed awareness, driving dashboard and speed-limit tools from APEX Mobility System.">
+<link rel="manifest" href="./manifest.json"><link rel="icon" href="./assets/icon-192.png">
+<link rel="apple-touch-icon" href="./assets/icon-192.png"><link rel="stylesheet" href="./styles.css">
+<title>APEX WORLD SPEED SIGN &amp; TRAFFIC</title>
+</head>
+<body>
+<header><img src="./assets/icon-192.png" alt="" class="brand"><div><b>APEX WORLD</b><small>SPEED SIGN &amp; TRAFFIC</small></div><button id="installBtn" hidden>Install</button></header>
+<main>
+<section class="hero"><p class="eyebrow">APEX MOBILITY SYSTEM</p><h1>Smarter Speed Awareness.<br>Safer Journeys.</h1><p>GPS speed dashboard and driving-awareness tools. Always obey posted road signs and local traffic laws.</p></section>
+<section class="speed-card">
+<div class="speed-top"><span>LIVE GPS SPEED</span><span id="gpsState" class="status">GPS not started</span></div>
+<div class="speed"><span id="speed">--</span><small id="unit">km/h</small></div>
+<div class="limit-row"><span>Speed limit</span><strong id="limit">Not available</strong></div>
+<div class="controls"><button id="startGps">Start GPS</button><button id="stopGps" class="secondary" disabled>Stop</button></div>
+<p class="hint" id="gpsHint">Allow location access to display your GPS speed. HTTPS is required.</p>
+</section>
+<section class="grid">
+<article><span class="symbol">◉</span><h3>Speed awareness</h3><p>View GPS-derived speed and configure a manual reference limit.</p><label>Reference limit (km/h)<input id="manualLimit" type="number" min="1" max="250" placeholder="Set manually"></label><button id="saveLimit" class="secondary">Save limit</button></article>
+<article><span class="symbol">⚙</span><h3>Driving dashboard</h3><p>Basic live speed display. Trip history and advanced analytics are planned Pro features.</p><div class="stat"><span>Trip distance</span><b id="distance">0.00 km</b></div></article>
+<article><span class="symbol">◷</span><h3>APEX Pro trial</h3><p id="trialText">Checking trial status…</p><p class="hint">30-day full-featured trial, then Basic remains free. Pro requires a one-time lifetime purchase.</p><button id="proInfo" class="secondary">Pro licence information</button></article>
+</section>
+<section class="notice"><b>Important safety notice</b><p>This PWA does not currently provide verified road-speed-limit coverage, automatic camera sign recognition, live traffic feeds, or voice warnings. GPS speed may be inaccurate or unavailable. Do not interact with the app while driving. The driver is responsible for following actual posted signs.</p></section>
+<section class="install-help"><h2>Install on your phone</h2><p>Use your browser menu and choose <b>Install app</b> or <b>Add to Home screen</b>. Keep location permission enabled while using the speed display.</p></section>
+</main>
+<footer>© <span id="year"></span> APEX MOBILITY SYSTEM · <a href="./contact.html">Contact</a> · <a href="./privacy.html">Privacy</a> · <a href="./terms.html">Terms</a></footer>
+<script src="./app.js"></script>
+</body></html>
