@@ -1,35 +1,24 @@
 {
-  "id": "./",
   "name": "APEX WORLD SPEED SIGN & TRAFFIC",
-  "short_name": "APEX WORLD",
-  "description": "GPS speed awareness and driving dashboard by APEX Mobility System.",
-  "start_url": "./",
-  "scope": "./",
+  "short_name": "APEX Speed",
+  "description": "GPS speedometer and driving-awareness dashboard by APEX Mobility System.",
+  "start_url": "./index.html",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#07142d",
-  "theme_color": "#071a3c",
-  "categories": [
-    "navigation",
-    "utilities",
-    "travel"
-  ],
+  "background_color": "#061028",
+  "theme_color": "#0A1E4A",
   "icons": [
     {
-      "src": "./assets/icon-192.png",
+      "src": "assets/icon-192.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     },
     {
-      "src": "./assets/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png"
-    },
-    {
-      "src": "./assets/icon-maskable-512.png",
+      "src": "assets/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "maskable"
+      "purpose": "any maskable"
     }
   ]
 }
