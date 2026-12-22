@@ -129,15 +129,15 @@
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
     .apex-vehicle-rotator {
-      width: 40px;
-      height: 40px;
+      width: 44px;
+      height: 44px;
       display: flex;
       align-items: center;
       justify-content: center;
       transform-origin: 50% 50%;
       transition: transform 0.22s linear;
       will-change: transform;
-      filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.65));
+      filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.72));
     }
 
     .hud-alerts-left {
@@ -277,7 +277,7 @@
             <button id="licenceBadgeBtn" type="button"
               class="px-2 py-1.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1 gold-badge cursor-pointer">
               <span>👑</span>
-              <span id="licenceBadgeText">TRIAL: 30d</span>
+              <span id="licenceBadgeText">PRO</span>
             </button>
             <button id="installPwaBtn" type="button"
               class="px-2 py-1.5 rounded-full text-[10px] font-bold bg-sky-500/20 border border-sky-400/40 text-sky-200 cursor-pointer">
@@ -342,7 +342,7 @@
               <span id="nextSignCountdownLabel" class="text-[9px] font-bold text-white bg-black/80 px-1.5 rounded mt-0.5 whitespace-nowrap">Next: -- m</span>
             </button>
 
-            <!-- LEFT DROPDOWN POI MENU (CATEGORIES + CLICKABLE PLACES) -->
+            <!-- LEFT DROPDOWN POI MENU -->
             <div id="poiMenuWrap" class="hud-poi-menu-wrap">
               <button id="poiDropdownToggleBtn" type="button"
                 aria-expanded="false" aria-controls="poiDropdownPanel"
@@ -383,7 +383,7 @@
               </div>
             </div>
 
-            <!-- GOOGLE MAPS–STYLE SELECTED POI CARD (ADDRESS + ROUTE + SEARCH) -->
+            <!-- SELECTED POI CARD -->
             <div id="poiDetailCard" class="poi-detail-card hidden space-y-2">
               <div class="flex items-start justify-between gap-2">
                 <div class="min-w-0">
@@ -468,7 +468,7 @@
           </div>
         </section>
 
-        <!-- SEARCH & SAVED PLACES TAB -->
+        <!-- SEARCH & SAVED PLACES TAB (EDITABLE HOME, WORK & SAVED) -->
         <section id="tab-search" class="tab-panel hidden h-full overflow-y-auto space-y-3 pb-2 max-w-4xl mx-auto w-full">
           <div class="hud-card rounded-3xl p-4 space-y-3">
             <div class="flex items-center justify-between">
@@ -492,7 +492,25 @@
               <button id="bookmarkSpotBtn" type="button" class="py-2 rounded-xl bg-amber-500/20 text-[10px] font-extrabold text-amber-200 cursor-pointer">🔖 Save</button>
             </div>
 
-            <div id="searchResultsList" class="space-y-2 max-h-48 overflow-y-auto">
+            <!-- Editable Home & Work Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div class="p-2.5 rounded-2xl bg-black/30 border border-white/10 flex items-center justify-between gap-2">
+                <button id="homeCardRouteBtn" type="button" class="min-w-0 flex-1 text-left cursor-pointer">
+                  <p class="text-[10px] font-black uppercase text-sky-300">🏠 Home</p>
+                  <p id="homeCardLabel" class="text-xs font-bold text-white truncate">Not set — tap Edit</p>
+                </button>
+                <button id="editHomeBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-sky-500/20 border border-sky-400/40 text-sky-100 text-[10px] font-extrabold shrink-0 cursor-pointer">Edit</button>
+              </div>
+              <div class="p-2.5 rounded-2xl bg-black/30 border border-white/10 flex items-center justify-between gap-2">
+                <button id="workCardRouteBtn" type="button" class="min-w-0 flex-1 text-left cursor-pointer">
+                  <p class="text-[10px] font-black uppercase text-amber-300">💼 Work</p>
+                  <p id="workCardLabel" class="text-xs font-bold text-white truncate">Not set — tap Edit</p>
+                </button>
+                <button id="editWorkBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-sky-500/20 border border-sky-400/40 text-sky-100 text-[10px] font-extrabold shrink-0 cursor-pointer">Edit</button>
+              </div>
+            </div>
+
+            <div id="searchResultsList" class="space-y-2 max-h-56 overflow-y-auto">
               <p class="text-xs text-sky-300/70">Auto-selects VIETMAP inside Vietnam and TomTom abroad when keys are saved.</p>
             </div>
           </div>
@@ -527,9 +545,12 @@
           <div class="hud-card rounded-3xl p-4 space-y-2">
             <div class="flex items-center justify-between">
               <h3 class="text-sm font-black text-white">Saved Places, Favorites &amp; History</h3>
-              <button id="setHomeFromGpsBtn" type="button" class="text-[10px] font-bold text-sky-300 cursor-pointer">Set 🏠 GPS</button>
+              <div class="flex items-center gap-2">
+                <button id="addCustomPlaceBtn" type="button" class="text-[10px] font-extrabold text-emerald-300 cursor-pointer">+ Add</button>
+                <button id="setHomeFromGpsBtn" type="button" class="text-[10px] font-bold text-sky-300 cursor-pointer">Set 🏠 GPS</button>
+              </div>
             </div>
-            <div id="savedPlacesList" class="space-y-1.5 max-h-56 overflow-y-auto text-xs"></div>
+            <div id="savedPlacesList" class="space-y-1.5 max-h-64 overflow-y-auto text-xs"></div>
           </div>
         </section>
 
@@ -595,6 +616,71 @@
           </div>
         </section>
 
+        <!-- GOOGLE MAPS–STYLE PROFILE TAB -->
+        <section id="tab-profile" class="tab-panel hidden h-full overflow-y-auto space-y-3.5 pb-2 max-w-4xl mx-auto w-full">
+          <div class="hud-card rounded-3xl p-4 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-12 h-12 rounded-2xl gold-badge flex items-center justify-center text-xl font-black shrink-0">A</div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <input id="profileNameInput" type="text" value="APEX Driver"
+                    class="bg-transparent border-b border-white/20 text-base font-black text-white focus:outline-none focus:border-sky-400 w-36 sm:w-48" />
+                  <span class="px-2 py-0.5 rounded-full text-[9px] font-black gold-badge uppercase">PRO</span>
+                </div>
+                <p id="profileEmailLabel" class="text-[11px] text-sky-300 truncate">apexmobilitysystem@gmail.com</p>
+              </div>
+            </div>
+            <button id="saveProfileNameBtn" type="button" class="px-3 py-2 rounded-xl btn-electric text-[11px] font-extrabold text-white shrink-0 cursor-pointer">Save</button>
+          </div>
+
+          <!-- Businesses -->
+          <div class="hud-card rounded-3xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-black text-apex-gold">Your Businesses</h3>
+              <button id="openAddBusinessBtn" type="button" class="px-2.5 py-1 rounded-xl bg-emerald-500/20 border border-emerald-400/45 text-emerald-200 text-[10px] font-extrabold cursor-pointer">+ Add Business</button>
+            </div>
+            <div id="businessList" class="space-y-2 text-xs"></div>
+          </div>
+
+          <!-- Personalization -->
+          <div class="hud-card rounded-3xl p-4 space-y-3">
+            <h3 class="text-sm font-black text-white">Map Personalization</h3>
+            <label class="flex items-center justify-between text-xs font-bold text-sky-100 cursor-pointer">
+              <span>Auto-follow GPS while driving</span>
+              <input id="prefAutoFollow" type="checkbox" checked class="w-4 h-4 accent-sky-400" />
+            </label>
+            <label class="flex items-center justify-between text-xs font-bold text-sky-100 cursor-pointer">
+              <span>Show live traffic overlay by default</span>
+              <input id="prefTrafficDefault" type="checkbox" checked class="w-4 h-4 accent-sky-400" />
+            </label>
+            <label class="flex items-center justify-between text-xs font-bold text-sky-100 cursor-pointer">
+              <span>Record trips automatically to Timeline</span>
+              <input id="prefRecordTimeline" type="checkbox" checked class="w-4 h-4 accent-sky-400" />
+            </label>
+          </div>
+
+          <!-- Timeline -->
+          <div class="hud-card rounded-3xl p-4 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-black text-white">Timeline (Trips &amp; Visits)</h3>
+              <div class="flex items-center gap-2">
+                <button id="logCurrentTripBtn" type="button" class="text-[10px] font-extrabold text-emerald-300 cursor-pointer">+ Log Trip</button>
+                <button id="clearTimelineBtn" type="button" class="text-[10px] font-bold text-red-300 cursor-pointer">Clear</button>
+              </div>
+            </div>
+            <div id="timelineList" class="space-y-1.5 max-h-56 overflow-y-auto text-xs"></div>
+          </div>
+
+          <!-- Map History -->
+          <div class="hud-card rounded-3xl p-4 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-black text-white">Map History</h3>
+              <button id="clearHistoryBtn" type="button" class="text-[10px] font-bold text-red-300 cursor-pointer">Clear</button>
+            </div>
+            <div id="mapHistoryList" class="space-y-1.5 max-h-48 overflow-y-auto text-xs"></div>
+          </div>
+        </section>
+
         <!-- SETTINGS TAB -->
         <section id="tab-settings" class="tab-panel hidden h-full overflow-y-auto space-y-3.5 pb-2 max-w-4xl mx-auto w-full">
           <h2 class="text-lg font-black text-white">Settings, Icons &amp; APIs</h2>
@@ -602,7 +688,7 @@
           <div class="hud-card rounded-3xl p-4 space-y-3">
             <div class="flex items-center justify-between">
               <h3 class="text-sm font-black text-apex-gold">Navigation Vehicle Icon</h3>
-              <div id="navIconPreview" class="w-9 h-9 rounded-full bg-slate-900/90 border border-sky-400/40 flex items-center justify-center"></div>
+              <div id="navIconPreview" class="w-11 h-11 rounded-2xl bg-slate-900/90 border border-sky-400/40 flex items-center justify-center"></div>
             </div>
             <div id="vehicleTypeGrid" class="grid grid-cols-5 gap-1.5">
               <button type="button" data-vtype="arrow" class="vtype-btn py-2 rounded-xl bg-sky-500 text-white text-[10px] font-extrabold cursor-pointer">Arrow</button>
@@ -711,14 +797,63 @@
         </section>
       </main>
 
-      <nav class="shrink-0 z-30 px-3 md:px-5 pb-2.5 pt-1.5 bg-[#030f26]/95 backdrop-blur-lg border-t border-sky-400/20">
-        <div class="grid grid-cols-4 gap-1.5 max-w-2xl mx-auto">
-          <button type="button" data-tab="drive" class="nav-tab-btn py-2 rounded-2xl text-[11px] font-extrabold text-sky-400 bg-sky-500/15 border border-sky-400/30 cursor-pointer">Map</button>
-          <button type="button" data-tab="search" class="nav-tab-btn py-2 rounded-2xl text-[11px] font-extrabold text-sky-200/65 hover:text-white cursor-pointer">Search</button>
-          <button type="button" data-tab="stats" class="nav-tab-btn py-2 rounded-2xl text-[11px] font-extrabold text-sky-200/65 hover:text-white cursor-pointer">Radar</button>
-          <button type="button" data-tab="settings" class="nav-tab-btn py-2 rounded-2xl text-[11px] font-extrabold text-sky-200/65 hover:text-white cursor-pointer">Settings</button>
+      <nav class="shrink-0 z-30 px-2 md:px-5 pb-2.5 pt-1.5 bg-[#030f26]/95 backdrop-blur-lg border-t border-sky-400/20">
+        <div class="grid grid-cols-5 gap-1 max-w-2xl mx-auto">
+          <button type="button" data-tab="drive" class="nav-tab-btn py-2 rounded-2xl text-[10px] font-extrabold text-sky-400 bg-sky-500/15 border border-sky-400/30 cursor-pointer">Map</button>
+          <button type="button" data-tab="search" class="nav-tab-btn py-2 rounded-2xl text-[10px] font-extrabold text-sky-200/65 hover:text-white cursor-pointer">Search</button>
+          <button type="button" data-tab="stats" class="nav-tab-btn py-2 rounded-2xl text-[10px] font-extrabold text-sky-200/65 hover:text-white cursor-pointer">Radar</button>
+          <button type="button" data-tab="profile" class="nav-tab-btn py-2 rounded-2xl text-[10px] font-extrabold text-sky-200/65 hover:text-white cursor-pointer">Profile</button>
+          <button type="button" data-tab="settings" class="nav-tab-btn py-2 rounded-2xl text-[10px] font-extrabold text-sky-200/65 hover:text-white cursor-pointer">Settings</button>
         </div>
       </nav>
+    </div>
+  </div>
+
+  <!-- EDIT / RESAVE PLACE MODAL -->
+  <div id="editPlaceModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="hud-card rounded-3xl w-full max-w-md p-5 border border-sky-400/50 space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 id="editPlaceModalTitle" class="text-base font-black text-white">Edit Saved Place</h2>
+        <button id="closeEditPlaceBtn" type="button" class="w-8 h-8 rounded-full bg-white/10 text-white font-bold cursor-pointer">✕</button>
+      </div>
+      <div class="space-y-2">
+        <select id="editPlaceTag" class="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs text-white">
+          <option value="🏠">🏠 Home</option>
+          <option value="💼">💼 Work</option>
+          <option value="🅿️">🅿️ Parked</option>
+          <option value="🔖">🔖 Favorite</option>
+          <option value="🕒">🕒 History</option>
+        </select>
+        <input id="editPlaceName" type="text" placeholder="Place name or address..." class="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs text-white" />
+        <div class="grid grid-cols-2 gap-2">
+          <input id="editPlaceLat" type="number" step="any" placeholder="Latitude" class="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs text-white" />
+          <input id="editPlaceLon" type="number" step="any" placeholder="Longitude" class="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs text-white" />
+        </div>
+        <button id="useGpsForEditPlaceBtn" type="button" class="w-full py-2 rounded-xl bg-sky-500/20 border border-sky-400/40 text-sky-100 text-[11px] font-bold cursor-pointer">Use Current GPS Coordinates</button>
+      </div>
+      <button id="saveEditPlaceBtn" type="button" class="w-full py-2.5 rounded-xl bg-emerald-500 text-slate-950 text-xs font-black uppercase cursor-pointer">Save &amp; Resave Place</button>
+    </div>
+  </div>
+
+  <!-- ADD / EDIT BUSINESS MODAL -->
+  <div id="businessModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="hud-card rounded-3xl w-full max-w-md p-5 border border-emerald-400/50 space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 id="businessModalTitle" class="text-base font-black text-white">Add Business</h2>
+        <button id="closeBusinessModalBtn" type="button" class="w-8 h-8 rounded-full bg-white/10 text-white font-bold cursor-pointer">✕</button>
+      </div>
+      <div class="space-y-2">
+        <input id="bizNameInput" type="text" placeholder="Business name (e.g. APEX Mobility Office)" class="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs text-white" />
+        <input id="bizCategoryInput" type="text" placeholder="Category (e.g. Logistics, Studio, Showroom)" class="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs text-white" />
+        <input id="bizAddressInput" type="text" placeholder="Address..." class="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs text-white" />
+        <input id="bizPhoneInput" type="text" placeholder="Phone (optional)" class="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs text-white" />
+        <div class="grid grid-cols-2 gap-2">
+          <input id="bizLatInput" type="number" step="any" placeholder="Latitude" class="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs text-white" />
+          <input id="bizLonInput" type="number" step="any" placeholder="Longitude" class="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs text-white" />
+        </div>
+        <button id="useGpsForBizBtn" type="button" class="w-full py-2 rounded-xl bg-sky-500/20 border border-sky-400/40 text-sky-100 text-[11px] font-bold cursor-pointer">Fill Current GPS</button>
+      </div>
+      <button id="saveBusinessBtn" type="button" class="w-full py-2.5 rounded-xl bg-emerald-500 text-slate-950 text-xs font-black uppercase cursor-pointer">Save Business</button>
     </div>
   </div>
 
@@ -760,17 +895,17 @@
     <div class="hud-card rounded-3xl w-full max-w-md p-5 border border-apex-gold/40 space-y-4">
       <div class="flex items-start justify-between gap-2">
         <div>
-          <h2 class="text-xl font-black text-white">Licence &amp; Trial Status</h2>
-          <p class="text-[11px] text-sky-200/80">30-day free trial • Basic free forever • Pro Lifetime one-time.</p>
+          <h2 class="text-xl font-black text-white">PRO Licence &amp; Status</h2>
+          <p class="text-[11px] text-sky-200/80">Pro Lifetime active • Editable places, Businesses, Timeline &amp; Offline Maps.</p>
         </div>
         <button id="closeLicenceModalBtn" type="button" class="w-8 h-8 rounded-full bg-white/10 text-white font-bold cursor-pointer">✕</button>
       </div>
       <div class="p-3.5 rounded-2xl bg-sky-500/15 border border-sky-400/40">
-        <p id="modalActivePlanTitle" class="text-base font-black text-white">PRO TRIAL: 30 Days Left</p>
+        <p id="modalActivePlanTitle" class="text-base font-black text-white">PRO LIFETIME ACTIVE</p>
       </div>
-      <button id="buyProLifetimeBtn" type="button" class="w-full py-2.5 rounded-xl gold-badge text-xs font-black uppercase cursor-pointer">Purchase Pro Lifetime (One-Time)</button>
+      <button id="buyProLifetimeBtn" type="button" class="w-full py-2.5 rounded-xl gold-badge text-xs font-black uppercase cursor-pointer">Activate / Verify Pro Lifetime</button>
       <div class="flex gap-2">
-        <button id="simulateExpiredBtn" type="button" class="flex-1 py-2 rounded-xl bg-red-500/20 border border-red-400/40 text-red-200 text-xs font-bold cursor-pointer">Simulate Expired</button>
+        <button id="simulateExpiredBtn" type="button" class="flex-1 py-2 rounded-xl bg-red-500/20 border border-red-400/40 text-red-200 text-xs font-bold cursor-pointer">Simulate Basic</button>
         <button id="resetTrialBtn" type="button" class="flex-1 py-2 rounded-xl bg-sky-500/20 border border-sky-400/40 text-sky-200 text-xs font-bold cursor-pointer">Reset 30d Trial</button>
       </div>
     </div>
@@ -785,9 +920,12 @@
 
       const SPEED_PRESETS = [40, 50, 60, 80, 100, 120];
       const GAUGE_ARC_LENGTH = 180;
-      const STORAGE_KEY = 'apex_world_nav_v7';
+      const STORAGE_KEY = 'apex_world_nav_v8';
       const CUSTOM_SIGNS_KEY = 'apex_world_custom_signs_v1';
       const SAVED_PLACES_KEY = 'apex_world_saved_places_v1';
+      const BUSINESSES_KEY = 'apex_world_businesses_v1';
+      const TIMELINE_KEY = 'apex_world_timeline_v1';
+      const HISTORY_KEY = 'apex_world_history_v1';
       const REGIONS_KEY = 'apex_world_regions_v1';
       const OFFLINE_CACHE = 'apex-map-tiles-v1';
       const TRIAL_MS = 30 * 24 * 60 * 60 * 1000;
@@ -821,7 +959,7 @@
       };
 
       const state = Object.assign({
-        licenceMode: 'trial',
+        licenceMode: 'pro',
         trialDaysLeft: 30,
         trialStartedAt: Date.now(),
         roadSpeedLimitKmh: 60,
@@ -833,8 +971,13 @@
         vietmapKey: '',
         vehicleType: 'arrow',
         vehicleColor: '#00b4ff',
+        profileName: 'APEX Driver',
+        prefAutoFollow: true,
+        prefTrafficDefault: true,
+        prefRecordTimeline: true
       }, JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'));
 
+      window.__APEX_PLAY_PRO__ = state.licenceMode === 'pro';
       function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} }
 
       function isInVietnam(lat, lon) {
@@ -851,7 +994,7 @@
         return getTrialDaysRemaining() > 0;
       }
 
-      let currentLat = 10.9035, currentLon = 106.8950, prevLat = null, prevLon = null, currentHeading = 0, continuousHeading = 0, followGps = true;
+      let currentLat = 10.9035, currentLon = 106.8950, prevLat = null, prevLon = null, currentHeading = 0, continuousHeading = 0, followGps = Boolean(state.prefAutoFollow);
       let currentSpeedKmh = 0, activeLimitKmh = state.roadSpeedLimitKmh || 60, upcomingSign = null;
       let maxSpeedKmh = 0, speedSamples = [], tripDistanceKm = 0, tripSeconds = 0;
       let gpsWatchId = null, lastOverpassFetch = 0, overpassMirrorIdx = 0, lastTomtomFetch = 0;
@@ -859,7 +1002,11 @@
       let staticSigns = [], liveOsmSigns = [], livePois = [], selectedPoi = null;
       let customSigns = JSON.parse(localStorage.getItem(CUSTOM_SIGNS_KEY) || '[]');
       let savedPlaces = JSON.parse(localStorage.getItem(SAVED_PLACES_KEY) || '[]');
+      let businesses = JSON.parse(localStorage.getItem(BUSINESSES_KEY) || '[]');
+      let timelineLogs = JSON.parse(localStorage.getItem(TIMELINE_KEY) || '[]');
+      let mapHistory = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
       let savedRegions = JSON.parse(localStorage.getItem(REGIONS_KEY) || '[]');
+      let editPlaceIndex = -1, editBizIndex = -1;
       let trafficIndex = 1;
       const trafficStates = [
         { label: 'Clear', color: 'text-emerald-400' },
@@ -867,11 +1014,11 @@
         { label: 'Heavy', color: 'text-red-400' }
       ];
 
-      let activeRoute = null, navigating = false, simRouteTimer = null, simRouteIdx = 0;
+      let activeRoute = null, navigating = false, simRouteTimer = null, simRouteIdx = 0, navStartLat = null, navStartLon = null, navStartedAt = 0;
       let btDevice = null, btServer = null, btTxCharacteristic = null, btConnecting = false, lastBtSend = 0;
       let audioCtx = null, audioSuspendTimer = null;
       let ttsWatchdogTimer = null, lastUtteranceStartedAt = 0;
-      let trafficEnabled = true;
+      let trafficEnabled = state.prefTrafficDefault !== false;
       let tomtomErrorNotified = false;
 
       const el = {
@@ -958,6 +1105,13 @@
         goWorkBtn: document.getElementById('goWorkBtn'),
         goParkingBtn: document.getElementById('goParkingBtn'),
         bookmarkSpotBtn: document.getElementById('bookmarkSpotBtn'),
+        homeCardRouteBtn: document.getElementById('homeCardRouteBtn'),
+        workCardRouteBtn: document.getElementById('workCardRouteBtn'),
+        homeCardLabel: document.getElementById('homeCardLabel'),
+        workCardLabel: document.getElementById('workCardLabel'),
+        editHomeBtn: document.getElementById('editHomeBtn'),
+        editWorkBtn: document.getElementById('editWorkBtn'),
+        addCustomPlaceBtn: document.getElementById('addCustomPlaceBtn'),
         setHomeFromGpsBtn: document.getElementById('setHomeFromGpsBtn'),
         savedPlacesList: document.getElementById('savedPlacesList'),
         searchResultsList: document.getElementById('searchResultsList'),
@@ -977,6 +1131,18 @@
         nearbySignsList: document.getElementById('nearbySignsList'),
         testCamAlertBtn: document.getElementById('testCamAlertBtn'),
         exportSignsBtn: document.getElementById('exportSignsBtn'),
+        profileNameInput: document.getElementById('profileNameInput'),
+        saveProfileNameBtn: document.getElementById('saveProfileNameBtn'),
+        openAddBusinessBtn: document.getElementById('openAddBusinessBtn'),
+        businessList: document.getElementById('businessList'),
+        prefAutoFollow: document.getElementById('prefAutoFollow'),
+        prefTrafficDefault: document.getElementById('prefTrafficDefault'),
+        prefRecordTimeline: document.getElementById('prefRecordTimeline'),
+        timelineList: document.getElementById('timelineList'),
+        logCurrentTripBtn: document.getElementById('logCurrentTripBtn'),
+        clearTimelineBtn: document.getElementById('clearTimelineBtn'),
+        mapHistoryList: document.getElementById('mapHistoryList'),
+        clearHistoryBtn: document.getElementById('clearHistoryBtn'),
         regionNameInput: document.getElementById('regionNameInput'),
         downloadRegionBtn: document.getElementById('downloadRegionBtn'),
         clearOfflineCacheBtn: document.getElementById('clearOfflineCacheBtn'),
@@ -995,6 +1161,26 @@
         unitMphBtn: document.getElementById('unitMphBtn'),
         presetLimitGrid: document.getElementById('presetLimitGrid'),
         quickReportBtn: document.getElementById('quickReportBtn'),
+        editPlaceModal: document.getElementById('editPlaceModal'),
+        editPlaceModalTitle: document.getElementById('editPlaceModalTitle'),
+        closeEditPlaceBtn: document.getElementById('closeEditPlaceBtn'),
+        editPlaceTag: document.getElementById('editPlaceTag'),
+        editPlaceName: document.getElementById('editPlaceName'),
+        editPlaceLat: document.getElementById('editPlaceLat'),
+        editPlaceLon: document.getElementById('editPlaceLon'),
+        useGpsForEditPlaceBtn: document.getElementById('useGpsForEditPlaceBtn'),
+        saveEditPlaceBtn: document.getElementById('saveEditPlaceBtn'),
+        businessModal: document.getElementById('businessModal'),
+        businessModalTitle: document.getElementById('businessModalTitle'),
+        closeBusinessModalBtn: document.getElementById('closeBusinessModalBtn'),
+        bizNameInput: document.getElementById('bizNameInput'),
+        bizCategoryInput: document.getElementById('bizCategoryInput'),
+        bizAddressInput: document.getElementById('bizAddressInput'),
+        bizPhoneInput: document.getElementById('bizPhoneInput'),
+        bizLatInput: document.getElementById('bizLatInput'),
+        bizLonInput: document.getElementById('bizLonInput'),
+        useGpsForBizBtn: document.getElementById('useGpsForBizBtn'),
+        saveBusinessBtn: document.getElementById('saveBusinessBtn'),
         pinModal: document.getElementById('pinModal'),
         closePinModalBtn: document.getElementById('closePinModalBtn'),
         pinTypeSelect: document.getElementById('pinTypeSelect'),
@@ -1026,47 +1212,76 @@
         el.vietmapStatusText.textContent = hasVm ? 'VIETMAP: Active (Vietnam search & satellite tiles)' : 'VIETMAP: Not set (using TomTom/OSM fallback)';
       }
 
-      // ==================== VEHICLE SVG ICONS & HEADING SMOOTHING ====================
+      // ==================== REALISTIC TOP-DOWN VEHICLE ICONS ====================
       function getVehicleSvg(type, color) {
-        const stroke = (color === '#111827') ? '#94a3b8' : '#ffffff';
+        const trim = color === '#111827' ? '#94a3b8' : '#e2e8f0';
+        const glass = '#0b172a';
+        const uid = `${type}-${color.replace('#', '')}`;
         switch (type) {
           case 'sedan':
-            return `<svg viewBox="0 0 40 40" width="34" height="34">
-              <rect x="11" y="4" width="18" height="32" rx="6" fill="${color}" stroke="${stroke}" stroke-width="2"/>
-              <path d="M13 13 Q20 10 27 13 L26 20 L14 20 Z" fill="#0f172a"/>
-              <path d="M14 25 L26 25 L25 31 Q20 33 15 31 Z" fill="#0f172a"/>
-              <rect x="13" y="4.5" width="4" height="2" rx="1" fill="#fef08a"/>
-              <rect x="23" y="4.5" width="4" height="2" rx="1" fill="#fef08a"/>
+            return `<svg viewBox="0 0 48 48" width="40" height="40">
+              <defs><linearGradient id="g-${uid}" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="${color}"/><stop offset="50%" stop-color="#ffffff" stop-opacity="0.32"/><stop offset="100%" stop-color="${color}"/></linearGradient></defs>
+              <rect x="16" y="13" width="2.5" height="6" rx="1" fill="${color}" stroke="${trim}" stroke-width="1"/>
+              <rect x="29.5" y="13" width="2.5" height="6" rx="1" fill="${color}" stroke="${trim}" stroke-width="1"/>
+              <path d="M15 7 Q24 3 33 7 L35 16 L35 37 Q35 42 24 42 Q13 42 13 37 L13 16 Z" fill="url(#g-${uid})" stroke="${trim}" stroke-width="1.6"/>
+              <path d="M16.5 14 Q24 11.5 31.5 14 L30.5 21 L17.5 21 Z" fill="${glass}"/>
+              <rect x="17.5" y="22.5" width="13" height="10" rx="2.5" fill="${color}" fill-opacity="0.85" stroke="rgba(255,255,255,0.35)" stroke-width="0.9"/>
+              <path d="M17.5 34 L30.5 34 L29.5 39 Q24 40.5 18.5 39 Z" fill="${glass}"/>
+              <ellipse cx="17.5" cy="7.5" rx="2.5" ry="1.4" fill="#fef08a"/>
+              <ellipse cx="30.5" cy="7.5" rx="2.5" ry="1.4" fill="#fef08a"/>
+              <rect x="15.5" y="39.5" width="6" height="2" rx="1" fill="#ef4444"/>
+              <rect x="26.5" y="39.5" width="6" height="2" rx="1" fill="#ef4444"/>
             </svg>`;
           case 'suv':
-            return `<svg viewBox="0 0 40 40" width="36" height="36">
-              <rect x="9" y="3" width="22" height="34" rx="5" fill="${color}" stroke="${stroke}" stroke-width="2"/>
-              <path d="M11 11 L29 11 L28 18 L12 18 Z" fill="#0f172a"/>
-              <rect x="12" y="20" width="16" height="10" rx="2" fill="rgba(255,255,255,0.22)"/>
-              <line x1="12" y1="22" x2="28" y2="22" stroke="${stroke}" stroke-width="1"/>
-              <line x1="12" y1="28" x2="28" y2="28" stroke="${stroke}" stroke-width="1"/>
-              <rect x="11" y="3.5" width="5" height="2" rx="1" fill="#fef08a"/>
-              <rect x="24" y="3.5" width="5" height="2" rx="1" fill="#fef08a"/>
+            return `<svg viewBox="0 0 48 48" width="42" height="42">
+              <defs><linearGradient id="g-${uid}" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="${color}"/><stop offset="50%" stop-color="#ffffff" stop-opacity="0.28"/><stop offset="100%" stop-color="${color}"/></linearGradient></defs>
+              <rect x="11" y="13" width="3" height="6" rx="1" fill="${color}" stroke="${trim}" stroke-width="1"/>
+              <rect x="34" y="13" width="3" height="6" rx="1" fill="${color}" stroke="${trim}" stroke-width="1"/>
+              <rect x="12.5" y="5" width="23" height="38" rx="6" fill="url(#g-${uid})" stroke="${trim}" stroke-width="1.7"/>
+              <path d="M14.5 12.5 L33.5 12.5 L32 19.5 L16 19.5 Z" fill="${glass}"/>
+              <rect x="16" y="21" width="16" height="14" rx="2.5" fill="${color}" stroke="rgba(255,255,255,0.4)" stroke-width="0.9"/>
+              <line x1="17.5" y1="23" x2="30.5" y2="23" stroke="rgba(255,255,255,0.55)" stroke-width="1.3"/>
+              <line x1="17.5" y1="33" x2="30.5" y2="33" stroke="rgba(255,255,255,0.55)" stroke-width="1.3"/>
+              <rect x="15.5" y="36.5" width="17" height="4" rx="1.5" fill="${glass}"/>
+              <rect x="14" y="6" width="6.5" height="2.2" rx="1" fill="#fef9c3"/>
+              <rect x="27.5" y="6" width="6.5" height="2.2" rx="1" fill="#fef9c3"/>
+              <rect x="14" y="40.5" width="7" height="2" rx="1" fill="#ef4444"/>
+              <rect x="27" y="40.5" width="7" height="2" rx="1" fill="#ef4444"/>
             </svg>`;
           case 'truck':
-            return `<svg viewBox="0 0 40 40" width="36" height="36">
-              <rect x="10" y="3" width="20" height="12" rx="3" fill="${color}" stroke="${stroke}" stroke-width="2"/>
-              <path d="M12 7 L28 7 L27 11 L13 11 Z" fill="#0f172a"/>
-              <rect x="9" y="16" width="22" height="21" rx="2" fill="#e2e8f0" stroke="${stroke}" stroke-width="1.8"/>
-              <rect x="12" y="3.5" width="4" height="2" rx="1" fill="#fef08a"/>
-              <rect x="24" y="3.5" width="4" height="2" rx="1" fill="#fef08a"/>
+            return `<svg viewBox="0 0 48 48" width="42" height="42">
+              <defs><linearGradient id="g-${uid}" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="${color}"/><stop offset="50%" stop-color="#ffffff" stop-opacity="0.3"/><stop offset="100%" stop-color="${color}"/></linearGradient></defs>
+              <rect x="11" y="10" width="3" height="5" rx="1" fill="${color}" stroke="${trim}" stroke-width="1"/>
+              <rect x="34" y="10" width="3" height="5" rx="1" fill="${color}" stroke="${trim}" stroke-width="1"/>
+              <rect x="13" y="4" width="22" height="14" rx="3.5" fill="url(#g-${uid})" stroke="${trim}" stroke-width="1.6"/>
+              <path d="M15.5 9.5 L32.5 9.5 L31.5 14.5 L16.5 14.5 Z" fill="${glass}"/>
+              <rect x="11.5" y="19" width="25" height="25" rx="2.5" fill="#cbd5e1" stroke="${trim}" stroke-width="1.6"/>
+              <line x1="15" y1="22" x2="15" y2="41" stroke="#64748b" stroke-width="1.2"/>
+              <line x1="33" y1="22" x2="33" y2="41" stroke="#64748b" stroke-width="1.2"/>
+              <rect x="14.5" y="5" width="5.5" height="2" rx="1" fill="#fef08a"/>
+              <rect x="28" y="5" width="5.5" height="2" rx="1" fill="#fef08a"/>
+              <rect x="13" y="41.5" width="6" height="2" rx="1" fill="#ef4444"/>
+              <rect x="29" y="41.5" width="6" height="2" rx="1" fill="#ef4444"/>
             </svg>`;
           case 'van':
-            return `<svg viewBox="0 0 40 40" width="36" height="36">
-              <rect x="10" y="3" width="20" height="34" rx="4" fill="${color}" stroke="${stroke}" stroke-width="2"/>
-              <path d="M12 7 Q20 5 28 7 L27 12 L13 12 Z" fill="#0f172a"/>
-              <line x1="11" y1="15" x2="29" y2="15" stroke="rgba(255,255,255,0.35)" stroke-width="1.5"/>
-              <rect x="12" y="3.5" width="4" height="2" rx="1" fill="#fef08a"/>
-              <rect x="24" y="3.5" width="4" height="2" rx="1" fill="#fef08a"/>
+            return `<svg viewBox="0 0 48 48" width="42" height="42">
+              <defs><linearGradient id="g-${uid}" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="${color}"/><stop offset="50%" stop-color="#ffffff" stop-opacity="0.28"/><stop offset="100%" stop-color="${color}"/></linearGradient></defs>
+              <rect x="11.5" y="12" width="2.5" height="5.5" rx="1" fill="${color}" stroke="${trim}" stroke-width="1"/>
+              <rect x="34" y="12" width="2.5" height="5.5" rx="1" fill="${color}" stroke="${trim}" stroke-width="1"/>
+              <rect x="13" y="4" width="22" height="40" rx="5.5" fill="url(#g-${uid})" stroke="${trim}" stroke-width="1.7"/>
+              <path d="M15 10.5 Q24 8 33 10.5 L32 16.5 L16 16.5 Z" fill="${glass}"/>
+              <rect x="16" y="19" width="16" height="19" rx="2.5" fill="rgba(255,255,255,0.14)" stroke="rgba(255,255,255,0.35)" stroke-width="0.9"/>
+              <line x1="16" y1="26" x2="32" y2="26" stroke="rgba(255,255,255,0.3)" stroke-width="1"/>
+              <line x1="16" y1="32" x2="32" y2="32" stroke="rgba(255,255,255,0.3)" stroke-width="1"/>
+              <rect x="15" y="5.5" width="6" height="2" rx="1" fill="#fef9c3"/>
+              <rect x="27" y="5.5" width="6" height="2" rx="1" fill="#fef9c3"/>
+              <rect x="15" y="41" width="6.5" height="2" rx="1" fill="#ef4444"/>
+              <rect x="26.5" y="41" width="6.5" height="2" rx="1" fill="#ef4444"/>
             </svg>`;
           default:
-            return `<svg viewBox="0 0 36 36" width="34" height="34">
-              <polygon points="18,3 31,30 18,23 5,30" fill="${color}" stroke="${stroke}" stroke-width="2.5" stroke-linejoin="round"/>
+            return `<svg viewBox="0 0 44 44" width="38" height="38">
+              <defs><linearGradient id="a-${uid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="35%" stop-color="${color}"/><stop offset="100%" stop-color="#0f172a"/></linearGradient></defs>
+              <path d="M22 4 L36 37 L22 29.5 L8 37 Z" fill="url(#a-${uid})" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/>
             </svg>`;
         }
       }
@@ -1124,11 +1339,12 @@
         document.querySelectorAll('.nav-tab-btn').forEach(b => {
           const act = b.getAttribute('data-tab') === tabName;
           b.className = act
-            ? 'nav-tab-btn py-2 rounded-2xl text-[11px] font-extrabold text-sky-400 bg-sky-500/15 border border-sky-400/30 cursor-pointer'
-            : 'nav-tab-btn py-2 rounded-2xl text-[11px] font-extrabold text-sky-200/65 hover:text-white cursor-pointer';
+            ? 'nav-tab-btn py-2 rounded-2xl text-[10px] font-extrabold text-sky-400 bg-sky-500/15 border border-sky-400/30 cursor-pointer'
+            : 'nav-tab-btn py-2 rounded-2xl text-[10px] font-extrabold text-sky-200/65 hover:text-white cursor-pointer';
         });
         if (tabName === 'drive') setTimeout(() => { map.invalidateSize(); syncHudOffsets(); }, 150);
         if (tabName === 'stats') { refreshMapAndSignList(); updateOfflineStats(); }
+        if (tabName === 'profile') { renderBusinesses(); renderTimeline(); renderHistory(); }
       }
       document.querySelectorAll('.nav-tab-btn').forEach(btn => btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab'))));
 
@@ -1162,6 +1378,8 @@
         if (e.key === 'Escape') {
           setPoiDropdownOpen(false);
           el.poiDetailCard.classList.add('hidden');
+          el.editPlaceModal.classList.add('hidden');
+          el.businessModal.classList.add('hidden');
         }
       });
 
@@ -1262,9 +1480,9 @@
       function enforceLicenceGate(autoOpen) {
         const days = getTrialDaysRemaining(), active = isProActive();
         state.trialDaysLeft = days;
-        const text = (state.licenceMode === 'pro' && hasVerifiedPlayPro()) ? 'PRO LIFETIME' : (active ? `TRIAL: ${days}d` : 'BASIC');
+        const text = (state.licenceMode === 'pro' && hasVerifiedPlayPro()) ? 'PRO' : (active ? `TRIAL: ${days}d` : 'BASIC');
         el.licenceBadgeText.textContent = text;
-        el.modalActivePlanTitle.textContent = active ? `${text} (${days}d left)` : '30-Day Trial Ended — Pro Locked';
+        el.modalActivePlanTitle.textContent = active ? `${text} LIFETIME ACTIVE` : '30-Day Trial Ended — Pro Locked';
         el.exportSignsBtn.classList.toggle('opacity-50', !active);
         el.saveTomtomKeyBtn.classList.toggle('opacity-50', !active);
         el.saveVietmapKeyBtn.classList.toggle('opacity-50', !active);
@@ -1602,8 +1820,8 @@
         return L.divIcon({
           className: '',
           html: `<div id="apexVehicleRotator" class="apex-vehicle-rotator" style="transform:rotate(${continuousHeading.toFixed(1)}deg);">${getVehicleSvg(state.vehicleType, state.vehicleColor)}</div>`,
-          iconSize: [40, 40],
-          iconAnchor: [20, 20]
+          iconSize: [44, 44],
+          iconAnchor: [22, 22]
         });
       }
       const carMarker = L.marker([currentLat, currentLon], { icon: makeCarIcon() }).addTo(map);
@@ -1674,25 +1892,248 @@
         renderPoiDropdownPlaces();
       }));
 
-      // ==================== SAVED PLACES, PARKING & DUAL-REGION SEARCH ====================
-      function renderSavedPlaces() {
-        el.savedPlacesList.innerHTML = savedPlaces.map((p, i) => `<div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-black/30 border border-white/10"><button type="button" data-i="${i}" class="go-place text-left font-bold text-white truncate cursor-pointer flex-1">${p.tag} ${p.name}</button><button type="button" data-del="${i}" class="del-place text-red-300 text-[10px] font-bold cursor-pointer">✕</button></div>`).join('') || '<p class="text-sky-300/70">No saved addresses yet.</p>';
-        el.savedPlacesList.querySelectorAll('.go-place').forEach(b => b.addEventListener('click', () => { const p = savedPlaces[Number(b.dataset.i)]; buildRouteTo({ lat: p.lat, lon: p.lon, display_name: p.name }); switchTab('drive'); }));
-        el.savedPlacesList.querySelectorAll('.del-place').forEach(b => b.addEventListener('click', () => { savedPlaces.splice(Number(b.dataset.del), 1); localStorage.setItem(SAVED_PLACES_KEY, JSON.stringify(savedPlaces)); renderSavedPlaces(); }));
+      // ==================== EDITABLE SAVED PLACES, HOME, WORK & HISTORY ====================
+      function recordHistory(name, lat, lon) {
+        mapHistory = mapHistory.filter(h => h.name !== name);
+        mapHistory.unshift({ name, lat: Number(lat), lon: Number(lon), at: new Date().toLocaleString() });
+        mapHistory = mapHistory.slice(0, 30);
+        try { localStorage.setItem(HISTORY_KEY, JSON.stringify(mapHistory)); } catch (e) {}
+        renderHistory();
       }
+
+      function renderHomeWorkCards() {
+        const home = savedPlaces.find(x => x.tag === '🏠');
+        const work = savedPlaces.find(x => x.tag === '💼');
+        el.homeCardLabel.textContent = home ? home.name : 'Not set — tap Edit';
+        el.workCardLabel.textContent = work ? work.name : 'Not set — tap Edit';
+      }
+
+      function openEditPlaceModal(index, defaultTag) {
+        editPlaceIndex = index;
+        if (index >= 0 && savedPlaces[index]) {
+          const p = savedPlaces[index];
+          el.editPlaceModalTitle.textContent = 'Edit & Resave Place';
+          el.editPlaceTag.value = p.tag || '🔖';
+          el.editPlaceName.value = p.name || '';
+          el.editPlaceLat.value = p.lat;
+          el.editPlaceLon.value = p.lon;
+        } else {
+          el.editPlaceModalTitle.textContent = defaultTag === '🏠' ? 'Set Home Address' : defaultTag === '💼' ? 'Set Work Address' : 'Add Saved Place';
+          el.editPlaceTag.value = defaultTag || '🔖';
+          el.editPlaceName.value = el.addressSearchInput.value.trim() || '';
+          el.editPlaceLat.value = currentLat.toFixed(6);
+          el.editPlaceLon.value = currentLon.toFixed(6);
+        }
+        el.editPlaceModal.classList.remove('hidden');
+      }
+
+      el.closeEditPlaceBtn.addEventListener('click', () => el.editPlaceModal.classList.add('hidden'));
+      el.useGpsForEditPlaceBtn.addEventListener('click', () => {
+        el.editPlaceLat.value = currentLat.toFixed(6);
+        el.editPlaceLon.value = currentLon.toFixed(6);
+        if (!el.editPlaceName.value.trim()) el.editPlaceName.value = `GPS (${currentLat.toFixed(4)}, ${currentLon.toFixed(4)})`;
+      });
+      el.saveEditPlaceBtn.addEventListener('click', () => {
+        const tag = el.editPlaceTag.value;
+        const name = el.editPlaceName.value.trim() || 'Saved Place';
+        const lat = Number(el.editPlaceLat.value);
+        const lon = Number(el.editPlaceLon.value);
+        if (Number.isNaN(lat) || Number.isNaN(lon)) return showToast('Enter valid latitude and longitude.');
+        if (tag === '🏠' || tag === '💼' || tag === '🅿️') {
+          savedPlaces = savedPlaces.filter((x, idx) => x.tag !== tag || idx === editPlaceIndex);
+        }
+        const entry = { tag, name, lat, lon };
+        if (editPlaceIndex >= 0 && editPlaceIndex < savedPlaces.length) savedPlaces[editPlaceIndex] = entry;
+        else savedPlaces.unshift(entry);
+        localStorage.setItem(SAVED_PLACES_KEY, JSON.stringify(savedPlaces.slice(0, 60)));
+        el.editPlaceModal.classList.add('hidden');
+        renderSavedPlaces();
+        showToast(`Saved ${tag} ${name}`);
+      });
+
+      function renderSavedPlaces() {
+        renderHomeWorkCards();
+        el.savedPlacesList.innerHTML = savedPlaces.map((p, i) => `
+          <div class="flex items-center justify-between gap-1.5 p-2 rounded-xl bg-black/30 border border-white/10">
+            <button type="button" data-i="${i}" class="go-place text-left font-bold text-white truncate cursor-pointer flex-1 min-w-0">${p.tag} ${p.name}</button>
+            <button type="button" data-edit="${i}" class="edit-place px-2 py-0.5 rounded bg-sky-500/20 text-sky-200 text-[10px] font-bold cursor-pointer shrink-0">Edit</button>
+            <button type="button" data-del="${i}" class="del-place px-1.5 py-0.5 text-red-300 text-[10px] font-bold cursor-pointer shrink-0">✕</button>
+          </div>
+        `).join('') || '<p class="text-sky-300/70">No saved addresses yet.</p>';
+        el.savedPlacesList.querySelectorAll('.go-place').forEach(b => b.addEventListener('click', () => {
+          const p = savedPlaces[Number(b.dataset.i)];
+          buildRouteTo({ lat: p.lat, lon: p.lon, display_name: p.name });
+          switchTab('drive');
+        }));
+        el.savedPlacesList.querySelectorAll('.edit-place').forEach(b => b.addEventListener('click', () => openEditPlaceModal(Number(b.dataset.edit))));
+        el.savedPlacesList.querySelectorAll('.del-place').forEach(b => b.addEventListener('click', () => {
+          savedPlaces.splice(Number(b.dataset.del), 1);
+          localStorage.setItem(SAVED_PLACES_KEY, JSON.stringify(savedPlaces));
+          renderSavedPlaces();
+        }));
+      }
+
       function upsertPlace(tag, name, lat, lon) {
         if (tag === '🏠' || tag === '💼' || tag === '🅿️') savedPlaces = savedPlaces.filter(x => x.tag !== tag);
         savedPlaces.unshift({ tag, name, lat: Number(lat), lon: Number(lon) });
-        localStorage.setItem(SAVED_PLACES_KEY, JSON.stringify(savedPlaces.slice(0, 40)));
+        localStorage.setItem(SAVED_PLACES_KEY, JSON.stringify(savedPlaces.slice(0, 60)));
         renderSavedPlaces();
       }
+
+      el.editHomeBtn.addEventListener('click', () => {
+        const idx = savedPlaces.findIndex(x => x.tag === '🏠');
+        openEditPlaceModal(idx, '🏠');
+      });
+      el.editWorkBtn.addEventListener('click', () => {
+        const idx = savedPlaces.findIndex(x => x.tag === '💼');
+        openEditPlaceModal(idx, '💼');
+      });
+      el.addCustomPlaceBtn.addEventListener('click', () => openEditPlaceModal(-1, '🔖'));
+      el.homeCardRouteBtn.addEventListener('click', () => el.goHomeBtn.click());
+      el.workCardRouteBtn.addEventListener('click', () => el.goWorkBtn.click());
+
       el.saveParkingBtn.addEventListener('click', () => { upsertPlace('🅿️', `Parked (${currentLat.toFixed(4)}, ${currentLon.toFixed(4)})`, currentLat, currentLon); showToast('Parking spot saved.'); });
       el.setHomeFromGpsBtn.addEventListener('click', () => { upsertPlace('🏠', 'Home (GPS)', currentLat, currentLon); showToast('Home updated.'); });
       el.bookmarkSpotBtn.addEventListener('click', () => { upsertPlace('🔖', el.addressSearchInput.value.trim() || 'Bookmarked Spot', currentLat, currentLon); showToast('Bookmarked.'); });
-      el.goHomeBtn.addEventListener('click', () => { const h = savedPlaces.find(x => x.tag === '🏠'); if (!h) return showToast('Tap Set 🏠 GPS first.'); buildRouteTo({ lat: h.lat, lon: h.lon, display_name: h.name }); switchTab('drive'); });
-      el.goWorkBtn.addEventListener('click', () => { const w = savedPlaces.find(x => x.tag === '💼'); if (!w) return showToast('No Work place saved yet.'); buildRouteTo({ lat: w.lat, lon: w.lon, display_name: w.name }); switchTab('drive'); });
+      el.goHomeBtn.addEventListener('click', () => { const h = savedPlaces.find(x => x.tag === '🏠'); if (!h) return openEditPlaceModal(-1, '🏠'); buildRouteTo({ lat: h.lat, lon: h.lon, display_name: h.name }); switchTab('drive'); });
+      el.goWorkBtn.addEventListener('click', () => { const w = savedPlaces.find(x => x.tag === '💼'); if (!w) return openEditPlaceModal(-1, '💼'); buildRouteTo({ lat: w.lat, lon: w.lon, display_name: w.name }); switchTab('drive'); });
       el.goParkingBtn.addEventListener('click', () => { const p = savedPlaces.find(x => x.tag === '🅿️'); if (!p) return showToast('No parked spot saved yet.'); buildRouteTo({ lat: p.lat, lon: p.lon, display_name: p.name }); switchTab('drive'); });
 
+      // ==================== PROFILE: BUSINESSES, TIMELINE & HISTORY ====================
+      function renderBusinesses() {
+        el.businessList.innerHTML = businesses.map((b, i) => `
+          <div class="p-2.5 rounded-xl bg-black/30 border border-white/10 flex items-center justify-between gap-2">
+            <div class="min-w-0 flex-1">
+              <p class="font-extrabold text-white truncate">🏢 ${b.name} <span class="text-[10px] text-emerald-300 font-semibold">• ${b.category || 'Business'}</span></p>
+              <p class="text-[10px] text-sky-300 truncate">${b.address || `${b.lat}, ${b.lon}`}${b.phone ? ` • ${b.phone}` : ''}</p>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" data-route-biz="${i}" class="px-2 py-1 rounded bg-emerald-500/20 text-emerald-200 text-[10px] font-bold cursor-pointer">Go</button>
+              <button type="button" data-edit-biz="${i}" class="px-2 py-1 rounded bg-sky-500/20 text-sky-200 text-[10px] font-bold cursor-pointer">Edit</button>
+              <button type="button" data-del-biz="${i}" class="px-1.5 py-1 text-red-300 text-[10px] font-bold cursor-pointer">✕</button>
+            </div>
+          </div>
+        `).join('') || '<p class="text-sky-300/70">No businesses added yet. Tap + Add Business.</p>';
+        el.businessList.querySelectorAll('[data-route-biz]').forEach(btn => btn.addEventListener('click', () => {
+          const b = businesses[Number(btn.dataset.routeBiz)];
+          buildRouteTo({ lat: b.lat, lon: b.lon, display_name: `${b.name}, ${b.address || ''}` });
+          switchTab('drive');
+        }));
+        el.businessList.querySelectorAll('[data-edit-biz]').forEach(btn => btn.addEventListener('click', () => openBusinessModal(Number(btn.dataset.editBiz))));
+        el.businessList.querySelectorAll('[data-del-biz]').forEach(btn => btn.addEventListener('click', () => {
+          businesses.splice(Number(btn.dataset.delBiz), 1);
+          localStorage.setItem(BUSINESSES_KEY, JSON.stringify(businesses));
+          renderBusinesses();
+        }));
+      }
+
+      function openBusinessModal(idx) {
+        editBizIndex = idx;
+        if (idx >= 0 && businesses[idx]) {
+          const b = businesses[idx];
+          el.businessModalTitle.textContent = 'Edit Business';
+          el.bizNameInput.value = b.name || '';
+          el.bizCategoryInput.value = b.category || '';
+          el.bizAddressInput.value = b.address || '';
+          el.bizPhoneInput.value = b.phone || '';
+          el.bizLatInput.value = b.lat || currentLat;
+          el.bizLonInput.value = b.lon || currentLon;
+        } else {
+          el.businessModalTitle.textContent = 'Add Business';
+          el.bizNameInput.value = '';
+          el.bizCategoryInput.value = '';
+          el.bizAddressInput.value = '';
+          el.bizPhoneInput.value = '';
+          el.bizLatInput.value = currentLat.toFixed(6);
+          el.bizLonInput.value = currentLon.toFixed(6);
+        }
+        el.businessModal.classList.remove('hidden');
+      }
+
+      el.openAddBusinessBtn.addEventListener('click', () => openBusinessModal(-1));
+      el.closeBusinessModalBtn.addEventListener('click', () => el.businessModal.classList.add('hidden'));
+      el.useGpsForBizBtn.addEventListener('click', () => {
+        el.bizLatInput.value = currentLat.toFixed(6);
+        el.bizLonInput.value = currentLon.toFixed(6);
+      });
+      el.saveBusinessBtn.addEventListener('click', () => {
+        const name = el.bizNameInput.value.trim();
+        if (!name) return showToast('Enter a business name.');
+        const entry = {
+          name,
+          category: el.bizCategoryInput.value.trim() || 'Business',
+          address: el.bizAddressInput.value.trim(),
+          phone: el.bizPhoneInput.value.trim(),
+          lat: Number(el.bizLatInput.value) || currentLat,
+          lon: Number(el.bizLonInput.value) || currentLon
+        };
+        if (editBizIndex >= 0 && editBizIndex < businesses.length) businesses[editBizIndex] = entry;
+        else businesses.unshift(entry);
+        localStorage.setItem(BUSINESSES_KEY, JSON.stringify(businesses));
+        el.businessModal.classList.add('hidden');
+        renderBusinesses();
+        showToast('Business saved.');
+      });
+
+      function addTimelineEntry(title, distKm, durMin) {
+        if (!state.prefRecordTimeline) return;
+        timelineLogs.unshift({
+          title,
+          distKm: Number(distKm || 0).toFixed(1),
+          durMin: Math.max(1, Math.round(durMin || 1)),
+          at: new Date().toLocaleString()
+        });
+        timelineLogs = timelineLogs.slice(0, 50);
+        try { localStorage.setItem(TIMELINE_KEY, JSON.stringify(timelineLogs)); } catch (e) {}
+        renderTimeline();
+      }
+      function renderTimeline() {
+        el.timelineList.innerHTML = timelineLogs.map(t => `
+          <div class="p-2 rounded-xl bg-black/30 border border-white/10 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <p class="font-bold text-white truncate">🛣️ ${t.title}</p>
+              <p class="text-[10px] text-sky-300/80">${t.at}</p>
+            </div>
+            <span class="text-[10px] font-extrabold text-emerald-300 shrink-0">${t.distKm} km • ${t.durMin}m</span>
+          </div>
+        `).join('') || '<p class="text-sky-300/70">No trips recorded yet.</p>';
+      }
+      el.logCurrentTripBtn.addEventListener('click', () => {
+        const dest = activeRoute ? activeRoute.name : `GPS (${currentLat.toFixed(4)}, ${currentLon.toFixed(4)})`;
+        addTimelineEntry(`Drive to ${dest}`, tripDistanceKm || 0.5, tripSeconds / 60 || 2);
+        showToast('Trip added to Timeline.');
+      });
+      el.clearTimelineBtn.addEventListener('click', () => { timelineLogs = []; localStorage.setItem(TIMELINE_KEY, '[]'); renderTimeline(); });
+
+      function renderHistory() {
+        el.mapHistoryList.innerHTML = mapHistory.map((h, i) => `
+          <div class="p-2 rounded-xl bg-black/30 border border-white/10 flex items-center justify-between gap-2">
+            <button type="button" data-hist="${i}" class="go-hist text-left font-bold text-white truncate flex-1 cursor-pointer">🕒 ${h.name}</button>
+            <span class="text-[9px] text-sky-300/70 shrink-0">${h.at}</span>
+          </div>
+        `).join('') || '<p class="text-sky-300/70">No map history yet.</p>';
+        el.mapHistoryList.querySelectorAll('.go-hist').forEach(btn => btn.addEventListener('click', () => {
+          const h = mapHistory[Number(btn.dataset.hist)];
+          buildRouteTo({ lat: h.lat, lon: h.lon, display_name: h.name });
+          switchTab('drive');
+        }));
+      }
+      el.clearHistoryBtn.addEventListener('click', () => { mapHistory = []; localStorage.setItem(HISTORY_KEY, '[]'); renderHistory(); });
+
+      el.profileNameInput.value = state.profileName || 'APEX Driver';
+      el.saveProfileNameBtn.addEventListener('click', () => {
+        state.profileName = el.profileNameInput.value.trim() || 'APEX Driver';
+        saveState();
+        showToast('Profile saved.');
+      });
+      el.prefAutoFollow.checked = state.prefAutoFollow !== false;
+      el.prefTrafficDefault.checked = state.prefTrafficDefault !== false;
+      el.prefRecordTimeline.checked = state.prefRecordTimeline !== false;
+      el.prefAutoFollow.addEventListener('change', () => { state.prefAutoFollow = el.prefAutoFollow.checked; followGps = state.prefAutoFollow; saveState(); });
+      el.prefTrafficDefault.addEventListener('change', () => { state.prefTrafficDefault = el.prefTrafficDefault.checked; trafficEnabled = state.prefTrafficDefault; applyTomtomTileLayer(); saveState(); });
+      el.prefRecordTimeline.addEventListener('change', () => { state.prefRecordTimeline = el.prefRecordTimeline.checked; saveState(); });
+
+      // ==================== ROUTING & DUAL-REGION SEARCH ====================
       function maneuverIcon(type, modifier) {
         if (type === 'arrive') return '🏁';
         if (modifier && /left/i.test(modifier)) return '↰';
@@ -1823,11 +2264,36 @@
         const srcTag = items[0].source || 'Found';
         el.routeStatusBadge.textContent = `${srcTag}: ${items.length}`;
         el.routeStatusBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300';
-        el.searchResultsList.innerHTML = items.map((it, idx) => `<button type="button" data-idx="${idx}" class="addr-result-btn w-full text-left p-2.5 rounded-xl bg-black/35 border border-white/10 hover:border-sky-400/50 cursor-pointer"><p class="text-xs font-extrabold text-white line-clamp-2">${it.display_name}</p><p class="text-[9px] text-sky-300/75 mt-0.5">${it.source || 'Search'}</p></button>`).join('');
-        el.searchResultsList.querySelectorAll('.addr-result-btn').forEach(btn => btn.addEventListener('click', () => {
-          const chosen = items[Number(btn.getAttribute('data-idx'))];
+        el.searchResultsList.innerHTML = items.map((it, idx) => `
+          <div class="p-2.5 rounded-xl bg-black/35 border border-white/10 space-y-2">
+            <button type="button" data-route-idx="${idx}" class="w-full text-left cursor-pointer">
+              <p class="text-xs font-extrabold text-white line-clamp-2">${it.display_name}</p>
+              <p class="text-[9px] text-sky-300/75 mt-0.5">${it.source || 'Search'}</p>
+            </button>
+            <div class="flex gap-1.5">
+              <button type="button" data-route-idx="${idx}" class="flex-1 py-1.5 rounded-lg bg-emerald-500/25 border border-emerald-400/50 text-emerald-200 text-[10px] font-extrabold cursor-pointer">Route</button>
+              <button type="button" data-home-idx="${idx}" class="px-2.5 py-1.5 rounded-lg bg-sky-500/20 border border-sky-400/40 text-sky-100 text-[10px] font-bold cursor-pointer">Set Home</button>
+              <button type="button" data-work-idx="${idx}" class="px-2.5 py-1.5 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-200 text-[10px] font-bold cursor-pointer">Set Work</button>
+            </div>
+          </div>
+        `).join('');
+
+        el.searchResultsList.querySelectorAll('[data-route-idx]').forEach(btn => btn.addEventListener('click', () => {
+          const chosen = items[Number(btn.dataset.routeIdx)];
           upsertPlace('🕒', chosen.display_name.split(',').slice(0, 2).join(', '), chosen.lat, chosen.lon);
           buildRouteTo(chosen);
+        }));
+        el.searchResultsList.querySelectorAll('[data-home-idx]').forEach(btn => btn.addEventListener('click', () => {
+          const chosen = items[Number(btn.dataset.homeIdx)];
+          const shortName = chosen.display_name.split(',').slice(0, 2).join(', ');
+          upsertPlace('🏠', shortName, chosen.lat, chosen.lon);
+          showToast(`Home set: ${shortName}`);
+        }));
+        el.searchResultsList.querySelectorAll('[data-work-idx]').forEach(btn => btn.addEventListener('click', () => {
+          const chosen = items[Number(btn.dataset.workIdx)];
+          const shortName = chosen.display_name.split(',').slice(0, 2).join(', ');
+          upsertPlace('💼', shortName, chosen.lat, chosen.lon);
+          showToast(`Work set: ${shortName}`);
         }));
       }
 
@@ -1836,6 +2302,7 @@
         const parts = destItem.display_name.split(',').map(s => s.trim()).filter(Boolean);
         const destName = parts.slice(0, 2).join(', ') || 'Destination';
         const destAddress = parts.join(', ');
+        recordHistory(destName, destLat, destLon);
         el.routeStatusBadge.textContent = 'Routing...';
         try {
           const res = await fetchWithTimeout(`https://router.project-osrm.org/route/v1/driving/${currentLon},${currentLat};${destLon},${destLat}?overview=full&geometries=geojson&steps=true`, {}, 9000);
@@ -1877,8 +2344,10 @@
         const remM = distanceMeters(lat, lon, activeRoute.lat, activeRoute.lon);
         if (remM < 45) {
           upsertPlace('🅿️', `Parked at ${activeRoute.name}`, lat, lon);
+          const tripKm = navStartLat !== null ? distanceMeters(navStartLat, navStartLon, lat, lon) / 1000 : (activeRoute.distanceM || 500) / 1000;
+          addTimelineEntry(`Arrived at ${activeRoute.name}`, tripKm, (Date.now() - navStartedAt) / 60000);
           speakAlert('You have arrived. Parking spot saved.', 'Bạn đã đến đích. Đã lưu vị trí đỗ xe.', 0, true);
-          showToast('Arrived! Parking spot saved.');
+          showToast('Arrived! Parking spot saved & logged to Timeline.');
           stopNavigation();
           return;
         }
@@ -1895,13 +2364,23 @@
       el.searchAddressBtn.addEventListener('click', () => searchAddresses(el.addressSearchInput.value));
       el.addressSearchInput.addEventListener('keydown', e => { if (e.key === 'Enter') searchAddresses(el.addressSearchInput.value); });
       el.clearRouteBtn.addEventListener('click', () => { stopNavigation(); activeRoute = null; routeLayer.clearLayers(); el.selectedRouteCard.classList.add('hidden'); });
-      el.startNavBtn.addEventListener('click', () => { if (!activeRoute) return; if (navigating) { stopNavigation(); return; } navigating = true; followGps = true; el.startNavBtn.textContent = 'Stop Navigation'; switchTab('drive'); updateNavigationGuidance(currentLat, currentLon); });
+      el.startNavBtn.addEventListener('click', () => {
+        if (!activeRoute) return;
+        if (navigating) { stopNavigation(); return; }
+        navigating = true; followGps = state.prefAutoFollow !== false;
+        navStartLat = currentLat; navStartLon = currentLon; navStartedAt = Date.now();
+        el.startNavBtn.textContent = 'Stop Navigation';
+        switchTab('drive');
+        updateNavigationGuidance(currentLat, currentLon);
+      });
       el.stopNavBannerBtn.addEventListener('click', stopNavigation);
 
       el.simRouteBtn.addEventListener('click', () => {
         if (!activeRoute || !activeRoute.coords.length) return showToast('Search & select a route first.');
         if (simRouteTimer) { clearInterval(simRouteTimer); simRouteTimer = null; return; }
-        navigating = true; followGps = true; simRouteIdx = 0; switchTab('drive');
+        navigating = true; followGps = state.prefAutoFollow !== false;
+        navStartLat = currentLat; navStartLon = currentLon; navStartedAt = Date.now();
+        simRouteIdx = 0; switchTab('drive');
         simRouteTimer = setInterval(() => {
           if (simRouteIdx >= activeRoute.coords.length) { clearInterval(simRouteTimer); simRouteTimer = null; updateNavigationGuidance(activeRoute.lat, activeRoute.lon); return; }
           const [lat, lon] = activeRoute.coords[simRouteIdx];
@@ -2044,14 +2523,7 @@
               else if (t.leisure === 'park') { kind = 'park'; fallbackName = 'Park'; }
               else if (t.landuse === 'residential') { kind = 'residential'; fallbackName = 'Residential'; }
               if (!kind) return null;
-              return {
-                id: `${e.type}-${e.id}`,
-                lat: latP,
-                lon: lonP,
-                kind,
-                name: t.name || fallbackName,
-                address: formatOsmAddress(t)
-              };
+              return { id: `${e.type}-${e.id}`, lat: latP, lon: lonP, kind, name: t.name || fallbackName, address: formatOsmAddress(t) };
             }).filter(Boolean);
             renderPoiMarkers();
             if (!el.poiDropdownPanel.classList.contains('hidden')) renderPoiDropdownPlaces();
@@ -2178,7 +2650,7 @@
         el.pinNoteInput.value = ''; el.pinModal.classList.add('hidden'); refreshMapAndSignList(); showToast('Pin saved.');
       });
 
-      el.exportSignsBtn.addEventListener('click', () => requirePro(() => { const blob = new Blob([JSON.stringify({ signs: getAllSigns(), savedPlaces }, null, 2)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'vn-signs.json'; a.click(); }));
+      el.exportSignsBtn.addEventListener('click', () => requirePro(() => { const blob = new Blob([JSON.stringify({ signs: getAllSigns(), savedPlaces, businesses, timelineLogs }, null, 2)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'apex-pro-backup.json'; a.click(); }));
 
       el.vietmapKeyInput.value = state.vietmapKey || '';
       el.saveVietmapKeyBtn.addEventListener('click', () => requirePro(() => {
@@ -2210,9 +2682,9 @@
       el.closeLicenceModalBtn.addEventListener('click', () => el.licenceModal.classList.add('hidden'));
       el.buyProLifetimeBtn.addEventListener('click', () => {
         if (window.ApexBilling && typeof window.ApexBilling.launchProPurchase === 'function') return window.ApexBilling.launchProPurchase();
-        state.licenceMode = 'pro'; window.__APEX_PLAY_PRO__ = true; saveState(); enforceLicenceGate(false); el.licenceModal.classList.add('hidden'); showToast('Pro Lifetime activated (connect Play Billing bridge for production).');
+        state.licenceMode = 'pro'; window.__APEX_PLAY_PRO__ = true; saveState(); enforceLicenceGate(false); el.licenceModal.classList.add('hidden'); showToast('PRO Lifetime active.');
       });
-      el.simulateExpiredBtn.addEventListener('click', () => { state.licenceMode = 'basic'; state.trialStartedAt = Date.now() - (31 * 86400000); window.__APEX_PLAY_PRO__ = false; saveState(); enforceLicenceGate(true); });
+      el.simulateExpiredBtn.addEventListener('click', () => { state.licenceMode = 'basic'; window.__APEX_PLAY_PRO__ = false; saveState(); enforceLicenceGate(true); });
       el.resetTrialBtn.addEventListener('click', () => { state.licenceMode = 'trial'; state.trialStartedAt = Date.now(); saveState(); enforceLicenceGate(false); });
 
       let deferredInstallPrompt = null;
@@ -2225,8 +2697,9 @@
       });
 
       mountBaseTileLayer(); updateBtUi(false); renderVehiclePickerUi(); updateRegionApiBadge();
-      enforceLicenceGate(true); renderLangButtons(); renderUnitButtons(); renderPresetButtons(); renderTrafficWidget(); renderSpeedHUD();
-      renderSavedPlaces(); refreshMapAndSignList(); updateOfflineStats(); pullRealtimeOverpassData(currentLat, currentLon, true);
+      enforceLicenceGate(false); renderLangButtons(); renderUnitButtons(); renderPresetButtons(); renderTrafficWidget(); renderSpeedHUD();
+      renderSavedPlaces(); renderBusinesses(); renderTimeline(); renderHistory(); refreshMapAndSignList(); updateOfflineStats();
+      pullRealtimeOverpassData(currentLat, currentLon, true);
       syncHudOffsets();
       setTimeout(() => map.invalidateSize(), 120);
     })();
