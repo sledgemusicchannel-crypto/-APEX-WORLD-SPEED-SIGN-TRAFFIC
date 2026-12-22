@@ -127,12 +127,11 @@
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
-    /* Dedicated non-overlapping HUD zones inside #tab-drive */
     .hud-alerts-left {
       position: absolute;
       top: 10px;
       left: 10px;
-      right: 88px; /* leaves dedicated column for speed sign */
+      right: 88px;
       z-index: 25;
       display: flex;
       flex-direction: column;
@@ -164,7 +163,7 @@
     .hud-right-rail {
       position: absolute;
       top: 148px;
-      bottom: 112px; /* clears bottom HUD dock cleanly */
+      bottom: 112px;
       right: 10px;
       z-index: 24;
       display: flex;
@@ -246,7 +245,7 @@
           <div class="hud-card rounded-3xl p-1.5 w-full h-full relative overflow-hidden">
             <div id="liveMap"></div>
 
-            <!-- Left Alert Column (Nav + Camera + Overspeed) -->
+            <!-- Left Alert Column -->
             <div class="hud-alerts-left">
               <div id="navGuidanceBanner" class="hidden pointer-events-auto rounded-2xl px-2.5 py-1.5 bg-sky-950/92 border-2 border-sky-400 text-white shadow-lg flex items-center justify-between gap-1.5">
                 <div class="flex items-center gap-1.5 min-w-0">
@@ -278,7 +277,7 @@
               </div>
             </div>
 
-            <!-- Dedicated Speed Limit Sign Anchor (never overlapped by banners or rail) -->
+            <!-- Dedicated Speed Limit Sign Anchor -->
             <button id="speedSignBtn" type="button"
               class="hud-speed-anchor cursor-pointer"
               title="Tap to cycle speed limit">
@@ -287,7 +286,7 @@
               <span id="nextSignCountdownLabel" class="text-[9px] font-bold text-white bg-black/80 px-1.5 rounded mt-0.5 whitespace-nowrap">Next: -- m</span>
             </button>
 
-            <!-- POI Filter Chips below alert stack -->
+            <!-- POI Filter Chips -->
             <div class="hud-poi-row no-scrollbar">
               <button type="button" data-poi="all" class="poi-filter-btn px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-sky-500 text-white shrink-0 cursor-pointer">All POI</button>
               <button type="button" data-poi="parking" class="poi-filter-btn px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-slate-950/85 text-sky-200 border border-white/15 shrink-0 cursor-pointer">🅿️ Parking</button>
@@ -358,7 +357,6 @@
               </div>
             </div>
 
-            <!-- Optional Sim Slider Popover -->
             <div id="simSliderContainer" class="hidden absolute bottom-[112px] left-3 right-20 z-30 hud-card rounded-2xl p-2.5">
               <div class="flex items-center justify-between text-[10px] font-bold mb-1">
                 <span class="text-sky-200">Test Speed Slider</span>
@@ -675,9 +673,7 @@
       function getTrialDaysRemaining() {
         return Math.max(0, Math.ceil((TRIAL_MS - (Date.now() - Number(state.trialStartedAt || Date.now()))) / 86400000));
       }
-      function hasVerifiedPlayPro() {
-        return window.__APEX_PLAY_PRO__ === true;
-      }
+      function hasVerifiedPlayPro() { return window.__APEX_PLAY_PRO__ === true; }
       function isProActive() {
         if (state.licenceMode === 'pro' && hasVerifiedPlayPro()) return true;
         if (state.licenceMode === 'basic') return false;
@@ -701,8 +697,9 @@
       ];
 
       let activeRoute = null, navigating = false, simRouteTimer = null, simRouteIdx = 0;
-      let btDevice = null, btTxCharacteristic = null, lastBtSend = 0;
-      let audioCtx = null, keepAliveOsc = null;
+      let btDevice = null, btServer = null, btTxCharacteristic = null, btConnecting = false, lastBtSend = 0;
+      let audioCtx = null, audioSuspendTimer = null;
+      let ttsWatchdogTimer = null, lastUtteranceStartedAt = 0;
       let trafficEnabled = true;
       let tomtomErrorNotified = false;
 
@@ -828,9 +825,7 @@
         const speedH = speedBox ? speedBox.getBoundingClientRect().height : 96;
         const topOffset = Math.max(106, Math.round(Math.max(alertH, speedH) + 20));
         document.documentElement.style.setProperty('--hud-top-offset', `${topOffset}px`);
-        if (rightRail) {
-          rightRail.style.top = `${Math.max(speedH + 26, topOffset + 40)}px`;
-        }
+        if (rightRail) rightRail.style.top = `${Math.max(speedH + 26, topOffset + 40)}px`;
       }
 
       function showToast(msg) {
@@ -849,9 +844,7 @@
             ? 'nav-tab-btn py-2 rounded-2xl text-[11px] font-extrabold text-sky-400 bg-sky-500/15 border border-sky-400/30 cursor-pointer'
             : 'nav-tab-btn py-2 rounded-2xl text-[11px] font-extrabold text-sky-200/65 hover:text-white cursor-pointer';
         });
-        if (tabName === 'drive') {
-          setTimeout(() => { map.invalidateSize(); syncHudOffsets(); }, 150);
-        }
+        if (tabName === 'drive') setTimeout(() => { map.invalidateSize(); syncHudOffsets(); }, 150);
         if (tabName === 'stats') { refreshMapAndSignList(); updateOfflineStats(); }
       }
       document.querySelectorAll('.nav-tab-btn').forEach(btn => btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab'))));
@@ -874,7 +867,7 @@
         if (!active && autoOpen) el.licenceModal.classList.remove('hidden');
       }
 
-      // ==================== BLUETOOTH LE CAR LINK ====================
+      // ==================== BLUETOOTH LE CAR LINK (FIXED) ====================
       function updateBtUi(connected, name) {
         el.headerBtBtn.textContent = connected ? 'BT: On' : 'BT: Off';
         el.headerBtBtn.className = connected
@@ -885,93 +878,220 @@
         el.btDeviceLabel.textContent = `Device: ${connected ? (name || 'BLE Car Bridge') : 'None'}`;
       }
 
+      function cleanupBtHandles() {
+        btTxCharacteristic = null;
+        btServer = null;
+        updateBtUi(false);
+      }
+
       async function connectCarBluetooth() {
-        if (!navigator.bluetooth) return showToast('Use Android Bluetooth Audio (A2DP) for car speakers.');
+        if (btConnecting) return;
+        if (!navigator.bluetooth || typeof navigator.bluetooth.requestDevice !== 'function') {
+          return showToast('Use Android Bluetooth Audio (A2DP) for car speakers.');
+        }
+        btConnecting = true;
         try {
-          const device = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: ['0000ffe0-0000-1000-8000-00805f9b34fb', 'battery_service'] });
+          if (btDevice && btDevice.gatt && btDevice.gatt.connected) {
+            try { btDevice.gatt.disconnect(); } catch (e) {}
+          }
+          const device = await navigator.bluetooth.requestDevice({
+            acceptAllDevices: true,
+            optionalServices: ['0000ffe0-0000-1000-8000-00805f9b34fb', 'battery_service']
+          });
           btDevice = device;
-          device.addEventListener('gattserverdisconnected', () => { btTxCharacteristic = null; updateBtUi(false); showToast('Car Bluetooth disconnected.'); });
-          const server = await device.gatt.connect();
-          try { const svc = await server.getPrimaryService('0000ffe0-0000-1000-8000-00805f9b34fb'); btTxCharacteristic = await svc.getCharacteristic('0000ffe1-0000-1000-8000-00805f9b34fb'); } catch (e) { btTxCharacteristic = null; }
-          updateBtUi(true, device.name); showToast(`Connected to ${device.name || 'Bluetooth device'}`);
-        } catch (err) { showToast('BLE cancelled. Pair car audio in phone Bluetooth settings.'); }
+          device.removeEventListener('gattserverdisconnected', cleanupBtHandles);
+          device.addEventListener('gattserverdisconnected', () => {
+            cleanupBtHandles();
+            showToast('Car Bluetooth disconnected.');
+          });
+          btServer = await device.gatt.connect();
+          try {
+            const svc = await btServer.getPrimaryService('0000ffe0-0000-1000-8000-00805f9b34fb');
+            btTxCharacteristic = await svc.getCharacteristic('0000ffe1-0000-1000-8000-00805f9b34fb');
+          } catch (e) {
+            btTxCharacteristic = null;
+          }
+          updateBtUi(true, device.name);
+          showToast(`Connected to ${device.name || 'Bluetooth device'}`);
+        } catch (err) {
+          cleanupBtHandles();
+          showToast('BLE cancelled. Pair car audio in phone Bluetooth settings.');
+        } finally {
+          btConnecting = false;
+        }
       }
 
       function sendTelemetryOverBt() {
-        if (!btTxCharacteristic || typeof btTxCharacteristic.writeValue !== 'function') return;
-        const now = Date.now(); if (now - lastBtSend < 1500) return; lastBtSend = now;
+        if (!btTxCharacteristic || !btDevice || !btDevice.gatt || !btDevice.gatt.connected) return;
+        const now = Date.now();
+        if (now - lastBtSend < 1500) return;
+        lastBtSend = now;
         const nextDist = upcomingSign ? Math.round(upcomingSign.dist) : -1;
-        btTxCharacteristic.writeValue(new TextEncoder().encode(`SPD:${Math.round(currentSpeedKmh)},LIM:${activeLimitKmh},NEXT:${nextDist}\n`)).catch(() => {});
+        const payload = new TextEncoder().encode(`SPD:${Math.round(currentSpeedKmh)},LIM:${activeLimitKmh},NEXT:${nextDist}\n`);
+        const writer = typeof btTxCharacteristic.writeValueWithoutResponse === 'function'
+          ? btTxCharacteristic.writeValueWithoutResponse(payload)
+          : btTxCharacteristic.writeValue(payload);
+        Promise.resolve(writer).catch(() => { btTxCharacteristic = null; });
       }
 
       el.connectBtBtn.addEventListener('click', connectCarBluetooth);
-      el.headerBtBtn.addEventListener('click', () => (btDevice && btDevice.gatt && btDevice.gatt.connected) ? showToast(`Connected: ${btDevice.name || 'Car BT'}`) : connectCarBluetooth());
-      el.disconnectBtBtn.addEventListener('click', () => { if (btDevice && btDevice.gatt && btDevice.gatt.connected) btDevice.gatt.disconnect(); btTxCharacteristic = null; updateBtUi(false); });
+      el.headerBtBtn.addEventListener('click', () => {
+        if (btDevice && btDevice.gatt && btDevice.gatt.connected) {
+          showToast(`Connected: ${btDevice.name || 'Car BT'}`);
+        } else {
+          connectCarBluetooth();
+        }
+      });
+      el.disconnectBtBtn.addEventListener('click', () => {
+        try { if (btDevice && btDevice.gatt && btDevice.gatt.connected) btDevice.gatt.disconnect(); } catch (e) {}
+        cleanupBtHandles();
+      });
 
-      // ==================== VOICE GUIDANCE + CAR A2DP KEEPALIVE ====================
+      // ==================== VOICE GUIDANCE + CAR A2DP FOCUS SAFE ====================
       let cachedVoices = [];
-      function unlockCarAudio() {
+
+      async function ensureAudioCtxForBeep() {
         try {
           const Ctx = window.AudioContext || window.webkitAudioContext;
-          if (!Ctx) return;
-          if (!audioCtx) audioCtx = new Ctx();
-          if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
-          if (!keepAliveOsc) {
-            keepAliveOsc = audioCtx.createOscillator();
-            const g = audioCtx.createGain();
-            g.gain.value = 0.0001;
-            keepAliveOsc.connect(g);
-            g.connect(audioCtx.destination);
-            keepAliveOsc.start();
-          }
-        } catch (e) {}
+          if (!Ctx) return null;
+          if (!audioCtx || audioCtx.state === 'closed') audioCtx = new Ctx();
+          if (audioCtx.state === 'suspended') await audioCtx.resume();
+          return audioCtx;
+        } catch (e) {
+          return null;
+        }
       }
+
+      function scheduleAudioCtxSuspend() {
+        clearTimeout(audioSuspendTimer);
+        audioSuspendTimer = setTimeout(() => {
+          if (audioCtx && audioCtx.state === 'running') {
+            audioCtx.suspend().catch(() => {});
+          }
+        }, 2500);
+      }
+
       function refreshVoices() {
         if (!('speechSynthesis' in window)) return (el.voiceEngineStatus.textContent = 'Voice API not supported');
         cachedVoices = window.speechSynthesis.getVoices() || [];
         const hasVi = cachedVoices.some(v => /vi/i.test(v.lang));
-        el.voiceEngineStatus.textContent = cachedVoices.length ? `${cachedVoices.length} voices ready${hasVi ? ' (VI + EN)' : ' (EN fallback)'}` : 'Tap Voice to unlock audio';
+        el.voiceEngineStatus.textContent = cachedVoices.length
+          ? `${cachedVoices.length} voices ready${hasVi ? ' (VI + EN)' : ' (EN fallback)'}`
+          : 'Tap Voice to unlock audio';
       }
-      if ('speechSynthesis' in window) { refreshVoices(); window.speechSynthesis.onvoiceschanged = refreshVoices; }
+      if ('speechSynthesis' in window) {
+        refreshVoices();
+        window.speechSynthesis.onvoiceschanged = refreshVoices;
+      }
 
-      function playRadarBeep(force = false) {
+      async function playRadarBeep(force = false) {
         if (!force && !state.soundAlerts) return;
-        const now = Date.now(); if (!force && now - lastBeepTime < 2600) return; lastBeepTime = now;
-        unlockCarAudio();
+        const now = Date.now();
+        if (!force && now - lastBeepTime < 2600) return;
+        lastBeepTime = now;
         try {
-          if (!audioCtx) return;
-          const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
-          osc.type = 'triangle'; osc.frequency.value = 1180; g.gain.value = 0.12;
-          osc.connect(g); g.connect(audioCtx.destination);
-          osc.start(); osc.stop(audioCtx.currentTime + 0.16);
+          const ctx = await ensureAudioCtxForBeep();
+          if (!ctx) return;
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.value = 1180;
+          g.gain.setValueAtTime(0.001, ctx.currentTime);
+          g.gain.exponentialRampToValueAtTime(0.14, ctx.currentTime + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.18);
+          osc.connect(g);
+          g.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.19);
+          scheduleAudioCtxSuspend();
+        } catch (e) {}
+      }
+
+      function resetHungSpeechSynthesis() {
+        if (!('speechSynthesis' in window)) return;
+        try {
+          window.speechSynthesis.resume();
+          window.speechSynthesis.cancel();
         } catch (e) {}
       }
 
       function speakAlert(enText, viText, minGapMs = 6500, force = false) {
         if (!force && !state.soundAlerts) return;
-        const now = Date.now(); if (!force && now - lastVoiceTime < minGapMs) return; lastVoiceTime = now;
+        const now = Date.now();
+        if (!force && now - lastVoiceTime < minGapMs) return;
+        lastVoiceTime = now;
+
         playRadarBeep(force);
         const text = state.lang === 'vi' ? viText : enText;
+
         if (window.ApexNative && typeof window.ApexNative.speak === 'function') {
           try { window.ApexNative.speak(text, state.lang); return; } catch (e) {}
         }
         if (!('speechSynthesis' in window)) return;
+
         try {
-          const wantVi = state.lang === 'vi', viVoice = cachedVoices.find(v => /vi/i.test(v.lang)), enVoice = cachedVoices.find(v => /en/i.test(v.lang));
+          if (cachedVoices.length === 0) refreshVoices();
+          const wantVi = state.lang === 'vi';
+          const viVoice = cachedVoices.find(v => /vi/i.test(v.lang));
+          const enVoice = cachedVoices.find(v => /en/i.test(v.lang));
+
+          // Recover if an earlier in-car / Android Auto session got stuck
+          if (window.speechSynthesis.speaking && (now - lastUtteranceStartedAt > 5000)) {
+            resetHungSpeechSynthesis();
+          } else if (window.speechSynthesis.paused) {
+            window.speechSynthesis.resume();
+          }
+
           const utter = new SpeechSynthesisUtterance(text);
           if (wantVi && viVoice) { utter.voice = viVoice; utter.lang = viVoice.lang; }
           else if (enVoice) { utter.voice = enVoice; utter.lang = enVoice.lang; }
           else { utter.lang = wantVi ? 'vi-VN' : 'en-US'; }
-          utter.rate = 1.02; utter.volume = 1.0;
-          if (window.speechSynthesis.paused) window.speechSynthesis.resume();
-          window.speechSynthesis.cancel();
-          window.speechSynthesis.speak(utter);
-        } catch (e) {}
+          utter.rate = 1.02;
+          utter.volume = 1.0;
+
+          utter.onstart = () => { lastUtteranceStartedAt = Date.now(); };
+          utter.onend = () => { clearTimeout(ttsWatchdogTimer); };
+          utter.onerror = () => { clearTimeout(ttsWatchdogTimer); resetHungSpeechSynthesis(); };
+
+          if (force) {
+            window.speechSynthesis.cancel();
+            setTimeout(() => {
+              try { window.speechSynthesis.speak(utter); } catch (e) {}
+            }, 90);
+          } else {
+            window.speechSynthesis.speak(utter);
+          }
+
+          clearTimeout(ttsWatchdogTimer);
+          ttsWatchdogTimer = setTimeout(() => {
+            if (window.speechSynthesis.speaking) resetHungSpeechSynthesis();
+          }, 7000);
+        } catch (e) {
+          resetHungSpeechSynthesis();
+        }
       }
 
+      // Re-sync audio & TTS when returning from Android Auto / BT switch
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          refreshVoices();
+          resetHungSpeechSynthesis();
+          if (btDevice && btDevice.gatt && !btDevice.gatt.connected) {
+            cleanupBtHandles();
+          }
+        }
+      });
+
       el.testVoiceBtn.addEventListener('click', () => {
-        unlockCarAudio(); refreshVoices();
-        speakAlert(`APEX voice guidance active. Speed limit ${convertSpeed(activeLimitKmh)} ${state.unit}.`, `Cảnh báo giọng nói APEX đã bật. Giới hạn ${convertSpeed(activeLimitKmh)} ki lô mét trên giờ.`, 0, true);
+        ensureAudioCtxForBeep();
+        refreshVoices();
+        resetHungSpeechSynthesis();
+        speakAlert(
+          `APEX voice guidance active. Speed limit ${convertSpeed(activeLimitKmh)} ${state.unit}.`,
+          `Cảnh báo giọng nói APEX đã bật. Giới hạn ${convertSpeed(activeLimitKmh)} ki lô mét trên giờ.`,
+          0,
+          true
+        );
         showToast('Testing voice & radar beep...');
       });
 
@@ -1022,9 +1142,7 @@
       el.switchMapBtn.addEventListener('click', () => { tileSourceIdx = (tileSourceIdx + 1) % TILE_SOURCES.length; mountBaseTileLayer(); showToast(`Map: ${TILE_SOURCES[tileSourceIdx].name}`); });
 
       function getLookaheadPoint() {
-        if (!activeRoute || !Array.isArray(activeRoute.coords) || activeRoute.coords.length < 2) {
-          return null;
-        }
+        if (!activeRoute || !Array.isArray(activeRoute.coords) || activeRoute.coords.length < 2) return null;
         const rad = (currentHeading * Math.PI) / 180;
         const aheadLat = currentLat + (600 / 111320) * Math.cos(rad);
         const aheadLon = currentLon + (600 / (111320 * Math.cos((currentLat * Math.PI) / 180))) * Math.sin(rad);
@@ -1032,21 +1150,15 @@
         let bestScore = Infinity;
         for (let i = 0; i < activeRoute.coords.length; i += 4) {
           const [lat, lon] = activeRoute.coords[i];
-          const d = Math.abs(distanceMeters(aheadLat, aheadLon, lat, lon) - 0);
+          const d = distanceMeters(aheadLat, aheadLon, lat, lon);
           const fromCar = distanceMeters(currentLat, currentLon, lat, lon);
-          if (fromCar > 250 && d < bestScore) {
-            bestScore = d;
-            best = [lat, lon];
-          }
+          if (fromCar > 250 && d < bestScore) { bestScore = d; best = [lat, lon]; }
         }
         return best;
       }
 
       function applyTomtomTileLayer() {
-        if (tomtomTrafficLayer) {
-          map.removeLayer(tomtomTrafficLayer);
-          tomtomTrafficLayer = null;
-        }
+        if (tomtomTrafficLayer) { map.removeLayer(tomtomTrafficLayer); tomtomTrafficLayer = null; }
         const key = (state.tomtomKey || '').trim();
         if (!key || !trafficEnabled) {
           el.tomtomStatusPill.textContent = key ? 'Traffic Off' : 'OSM Free Mode';
@@ -1060,14 +1172,9 @@
         );
         tomtomTrafficLayer.on('tileerror', () => {
           el.tomtomStatusPill.textContent = 'Key/Quota Check';
-          if (!tomtomErrorNotified) {
-            tomtomErrorNotified = true;
-            showToast('TomTom flow tiles failed — check key or quota.');
-          }
+          if (!tomtomErrorNotified) { tomtomErrorNotified = true; showToast('TomTom flow tiles failed — check key or quota.'); }
         });
-        tomtomTrafficLayer.on('tileload', () => {
-          el.tomtomStatusPill.textContent = 'TomTom Live';
-        });
+        tomtomTrafficLayer.on('tileload', () => { el.tomtomStatusPill.textContent = 'TomTom Live'; });
         tomtomTrafficLayer.addTo(map);
         el.tomtomStatusPill.textContent = 'TomTom Live';
       }
@@ -1094,13 +1201,10 @@
           const ratio = here.currentSpeed / here.freeFlowSpeed;
           trafficIndex = ratio < 0.45 ? 2 : (ratio < 0.78 ? 1 : 0);
           renderTrafficWidget();
-
           const aheadPt = getLookaheadPoint();
           const ahead = aheadPt ? await fetchFlowAt(aheadPt[0], aheadPt[1], key) : null;
           const aheadRatio = ahead ? ahead.currentSpeed / ahead.freeFlowSpeed : 1;
-          const aheadNote = ahead && aheadRatio < 0.65
-            ? ` • Ahead: ${Math.round(ahead.currentSpeed)} km/h`
-            : '';
+          const aheadNote = ahead && aheadRatio < 0.65 ? ` • Ahead: ${Math.round(ahead.currentSpeed)} km/h` : '';
           el.engineStatusBar.textContent = `Flow ${Math.round(here.currentSpeed)}/${Math.round(here.freeFlowSpeed)} km/h${aheadNote}`;
         } catch (e) {}
       }
@@ -1135,10 +1239,7 @@
           m.bindPopup(`<strong>${p.name}</strong><br/><button onclick="window.__apexRouteTo(${p.lat},${p.lon},'${encodeURIComponent(p.name)}')" style="margin-top:4px;padding:2px 8px;background:#00b4ff;color:#030f26;font-weight:800;border:0;border-radius:6px;">Route Here</button>`);
         });
       }
-      window.__apexRouteTo = (lat, lon, enc) => {
-        buildRouteTo({ lat, lon, display_name: decodeURIComponent(enc) });
-        switchTab('drive');
-      };
+      window.__apexRouteTo = (lat, lon, enc) => { buildRouteTo({ lat, lon, display_name: decodeURIComponent(enc) }); switchTab('drive'); };
       document.querySelectorAll('.poi-filter-btn').forEach(b => b.addEventListener('click', () => {
         poiFilter = b.getAttribute('data-poi');
         document.querySelectorAll('.poi-filter-btn').forEach(x => {
@@ -1307,7 +1408,7 @@
           L.marker([s.lat, s.lon], { icon: L.divIcon({ className: '', html, iconSize: [28, 28], iconAnchor: [14, 14] }) }).bindPopup(`<strong>${s.label}</strong><br/>Limit: ${s.limitKmh || 60} km/h`).addTo(signMarkersLayer);
         });
         const filtered = all.map(s => Object.assign({}, s, { dist: Math.round(distanceMeters(currentLat, currentLon, s.lat, s.lon)) })).filter(s => listFilter === 'all' || s.type === 'camera').sort((a, b) => a.dist - b.dist);
-        el.nearbySignsList.innerHTML = filtered.slice(0, 50).map(s => `<div class="p-2.5 rounded-xl bg-black/30 border border-white/10 flex items-center justify-between gap-2 text-xs"><div class="min-w-0"><p class="font-bold text-white truncate">${s.type === 'camera' ? '📷' : '🛑'} ${s.label}</p><p class="text-[10px] text-sky-300">In ${s.dist} m • ${s.source || 'DB'}</p></div><span class="w-8 h-8 rounded-full bg-white text-black font-black text-xs border-3 border-red-600 flex items-center justify-center">${s.limitKmh || 60}</span></div>`).join('') || '<p class="text-xs text-sky-300/70">No cameras/signs yet.</p>';
+        el.nearbySignsList.innerHTML = filtered.slice(0, 50).map(s => `<div class="p-2.5 rounded-xl bg-black/30 border border-white/10 flex items-center justify-between gap-2 text-xs"><div class="min-w-0"><p class="font-bold text-white truncate">${s.type === 'camera' ? '📷' : '🛑'} ${s.label}</p><p class="text-[10px] text-sky-300">In ${s.dist} m • ${s.source || 'DB'}</p></div><span class="w-8 h-8 rounded-full bg-white text-black font-black text-xs border-[3px] border-red-600 flex items-center justify-center">${s.limitKmh || 60}</span></div>`).join('') || '<p class="text-xs text-sky-300/70">No cameras/signs yet.</p>';
       }
 
       fetch('./data/vn-signs.json').then(r => r.ok ? r.json() : []).then(list => { staticSigns = (Array.isArray(list) ? list : []).map(x => Object.assign({ source: 'APEX VN DB' }, x)); refreshMapAndSignList(); }).catch(() => {});
@@ -1472,7 +1573,7 @@
       el.scanRadarNowBtn.addEventListener('click', () => { showToast('Scanning cameras & POIs...'); pullRealtimeOverpassData(currentLat, currentLon, true); pullTomtomFlowData(currentLat, currentLon); });
 
       el.toggleGpsBtn.addEventListener('click', () => {
-        unlockCarAudio(); refreshVoices();
+        ensureAudioCtxForBeep(); refreshVoices();
         if (gpsWatchId !== null) { navigator.geolocation.clearWatch(gpsWatchId); gpsWatchId = null; el.gpsBtnLabel.textContent = 'Live GPS'; el.gpsStatusDot.className = 'w-2 h-2 rounded-full bg-amber-400'; el.gpsStatusLabel.textContent = 'STOP'; return; }
         if (!('geolocation' in navigator)) return showToast('GPS not supported.');
         el.gpsBtnLabel.textContent = 'Stop GPS'; el.gpsStatusDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse'; el.gpsStatusLabel.textContent = 'LIVE';
