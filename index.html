@@ -38,6 +38,9 @@
   </script>
 
   <style>
+    :root {
+      --hud-top-offset: 112px;
+    }
     html, body {
       margin: 0;
       padding: 0;
@@ -49,7 +52,7 @@
       -webkit-tap-highlight-color: transparent;
     }
     .hud-card {
-      background: rgba(8, 27, 62, 0.86);
+      background: rgba(8, 27, 62, 0.88);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
       border: 1px solid rgba(0, 180, 255, 0.25);
@@ -57,14 +60,14 @@
     }
     .speed-sign {
       background: #ffffff;
-      border: 6px solid #dc2626;
+      border: 5px solid #dc2626;
       border-radius: 9999px;
       color: #09090b;
       display: flex;
       align-items: center;
       justify-content: center;
       font-weight: 900;
-      box-shadow: 0 0 0 2px #ffffff, 0 6px 20px rgba(0, 0, 0, 0.6);
+      box-shadow: 0 0 0 2px #ffffff, 0 6px 20px rgba(0, 0, 0, 0.65);
       transition: transform 0.15s ease;
     }
     .speed-sign:active { transform: scale(0.93); }
@@ -123,6 +126,63 @@
     .leaflet-control-attribution { font-size: 9px !important; opacity: 0.65; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Dedicated non-overlapping HUD zones inside #tab-drive */
+    .hud-alerts-left {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 88px; /* leaves dedicated column for speed sign */
+      z-index: 25;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: none;
+    }
+    .hud-speed-anchor {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      z-index: 26;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      pointer-events: auto;
+    }
+    .hud-poi-row {
+      position: absolute;
+      top: var(--hud-top-offset);
+      left: 10px;
+      right: 10px;
+      z-index: 22;
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      pointer-events: auto;
+      transition: top 0.18s ease;
+    }
+    .hud-right-rail {
+      position: absolute;
+      top: 148px;
+      bottom: 112px; /* clears bottom HUD dock cleanly */
+      right: 10px;
+      z-index: 24;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      gap: 5px;
+      overflow-y: auto;
+      pointer-events: auto;
+    }
+    .hud-right-rail button {
+      padding: 5px 8px;
+      border-radius: 10px;
+      font-size: 10px;
+      font-weight: 900;
+      line-height: 1.1;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
   </style>
 </head>
 <body class="antialiased selection:bg-sky-500/30">
@@ -186,14 +246,14 @@
           <div class="hud-card rounded-3xl p-1.5 w-full h-full relative overflow-hidden">
             <div id="liveMap"></div>
 
-            <!-- Top inside map: Nav Banner + Camera/Speed-Sign Alert -->
-            <div class="absolute top-3 left-3 right-3 z-20 space-y-1.5 pointer-events-none">
-              <div id="navGuidanceBanner" class="hidden pointer-events-auto rounded-2xl px-3 py-2 bg-sky-950/90 border-2 border-sky-400 text-white shadow-lg flex items-center justify-between gap-2">
-                <div class="flex items-center gap-2 min-w-0">
-                  <span id="navManeuverIcon" class="text-xl shrink-0">↱</span>
+            <!-- Left Alert Column (Nav + Camera + Overspeed) -->
+            <div class="hud-alerts-left">
+              <div id="navGuidanceBanner" class="hidden pointer-events-auto rounded-2xl px-2.5 py-1.5 bg-sky-950/92 border-2 border-sky-400 text-white shadow-lg flex items-center justify-between gap-1.5">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <span id="navManeuverIcon" class="text-lg shrink-0">↱</span>
                   <div class="min-w-0">
-                    <p id="navInstructionText" class="text-xs font-black text-white truncate">Head toward destination</p>
-                    <p id="navMetaText" class="text-[10px] font-bold text-sky-200 truncate">0.0 km • ETA --:--</p>
+                    <p id="navInstructionText" class="text-[11px] font-black text-white truncate">Head toward destination</p>
+                    <p id="navMetaText" class="text-[9px] font-bold text-sky-200 truncate">0.0 km • ETA --:--</p>
                   </div>
                 </div>
                 <button id="stopNavBannerBtn" type="button" class="px-2 py-1 rounded-lg bg-red-500/30 border border-red-300/60 text-red-100 text-[10px] font-black shrink-0 cursor-pointer">
@@ -201,36 +261,34 @@
                 </button>
               </div>
 
-              <div class="flex items-start justify-between gap-2">
-                <div id="proximityBanner" class="hidden pointer-events-auto flex-1 min-w-0 rounded-2xl px-3 py-2 bg-amber-950/92 border-2 border-amber-400 text-amber-100 flex items-center justify-between gap-2 shadow-lg cam-radar-pulse">
-                  <div class="flex items-center gap-2 min-w-0">
-                    <span id="proximityIcon" class="text-xl shrink-0">📷</span>
-                    <div class="min-w-0">
-                      <p id="proximityTitle" class="text-xs font-black text-amber-300 truncate">Speed Camera Ahead</p>
-                      <p id="proximityDist" class="text-[10px] font-bold text-white truncate">In 300 m • Slow down</p>
-                    </div>
+              <div id="proximityBanner" class="hidden pointer-events-auto rounded-2xl px-2.5 py-1.5 bg-amber-950/92 border-2 border-amber-400 text-amber-100 flex items-center justify-between gap-1.5 shadow-lg cam-radar-pulse">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <span id="proximityIcon" class="text-lg shrink-0">📷</span>
+                  <div class="min-w-0">
+                    <p id="proximityTitle" class="text-[11px] font-black text-amber-300 truncate">Speed Camera Ahead</p>
+                    <p id="proximityDist" class="text-[9px] font-bold text-white truncate">In 300 m • Slow down</p>
                   </div>
-                  <span id="proximityLimitPill" class="shrink-0 w-9 h-9 rounded-full bg-white text-black font-black text-xs border-4 border-red-600 flex items-center justify-center">60</span>
                 </div>
-
-                <!-- Speed Limit Sign Recognition INSIDE Map -->
-                <button id="speedSignBtn" type="button"
-                  class="pointer-events-auto shrink-0 flex flex-col items-center cursor-pointer"
-                  title="Tap to cycle speed limit">
-                  <span class="speed-sign w-16 h-16 text-2xl"><span id="speedLimitNumber">60</span></span>
-                  <span id="signSourceTag" class="mt-0.5 px-1.5 py-0.5 rounded bg-slate-950/90 border border-white/15 text-[9px] font-extrabold text-amber-300">EST</span>
-                  <span id="nextSignCountdownLabel" class="text-[9px] font-bold text-white bg-black/70 px-1.5 rounded mt-0.5 whitespace-nowrap">Next: -- m</span>
-                </button>
+                <span id="proximityLimitPill" class="shrink-0 w-7 h-7 rounded-full bg-white text-black font-black text-[11px] border-2 border-red-600 flex items-center justify-center">60</span>
               </div>
 
-              <div id="overspeedBanner" class="hidden rounded-xl px-3 py-2 border-2 border-red-300 text-white flex items-center gap-2 overspeed-flash">
-                <span class="font-black text-base">⚠️</span>
-                <p id="overspeedText" class="text-xs font-black leading-tight">Speed Limit 60 km/h — Please Slow Down</p>
+              <div id="overspeedBanner" class="hidden pointer-events-auto rounded-xl px-2.5 py-1.5 border-2 border-red-300 text-white flex items-center gap-1.5 overspeed-flash">
+                <span class="font-black text-sm">⚠️</span>
+                <p id="overspeedText" class="text-[11px] font-black leading-tight truncate">Speed Limit 60 km/h — Slow Down</p>
               </div>
             </div>
 
-            <!-- POI Filter Chips inside map -->
-            <div class="absolute top-[116px] left-3 right-3 z-20 flex gap-1.5 overflow-x-auto no-scrollbar pointer-events-auto">
+            <!-- Dedicated Speed Limit Sign Anchor (never overlapped by banners or rail) -->
+            <button id="speedSignBtn" type="button"
+              class="hud-speed-anchor cursor-pointer"
+              title="Tap to cycle speed limit">
+              <span class="speed-sign w-14 h-14 text-xl"><span id="speedLimitNumber">60</span></span>
+              <span id="signSourceTag" class="mt-0.5 px-1.5 py-0.5 rounded bg-slate-950/95 border border-white/15 text-[9px] font-extrabold text-amber-300">EST</span>
+              <span id="nextSignCountdownLabel" class="text-[9px] font-bold text-white bg-black/80 px-1.5 rounded mt-0.5 whitespace-nowrap">Next: -- m</span>
+            </button>
+
+            <!-- POI Filter Chips below alert stack -->
+            <div class="hud-poi-row no-scrollbar">
               <button type="button" data-poi="all" class="poi-filter-btn px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-sky-500 text-white shrink-0 cursor-pointer">All POI</button>
               <button type="button" data-poi="parking" class="poi-filter-btn px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-slate-950/85 text-sky-200 border border-white/15 shrink-0 cursor-pointer">🅿️ Parking</button>
               <button type="button" data-poi="restaurant" class="poi-filter-btn px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-slate-950/85 text-sky-200 border border-white/15 shrink-0 cursor-pointer">🍽️ Food</button>
@@ -240,13 +298,13 @@
               <button type="button" data-poi="residential" class="poi-filter-btn px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-slate-950/85 text-sky-200 border border-white/15 shrink-0 cursor-pointer">🏠 Homes</button>
             </div>
 
-            <!-- Right-inside-map controls -->
-            <div class="absolute right-3 bottom-[104px] z-20 flex flex-col gap-1.5">
-              <button id="toggleTrafficBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-950/90 border border-emerald-400/50 text-emerald-200 text-[10px] font-black cursor-pointer">Traffic</button>
-              <button id="centerMapBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-emerald-950/90 border border-emerald-400/60 text-emerald-200 text-[10px] font-black cursor-pointer">Lock</button>
-              <button id="switchMapBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-950/90 border border-sky-400/50 text-sky-100 text-[10px] font-black cursor-pointer">Map</button>
-              <button id="scanRadarNowBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-950/90 border border-sky-400/50 text-sky-200 text-[10px] font-black cursor-pointer">Scan</button>
-              <button id="quickReportBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-amber-950/90 border border-amber-400/60 text-amber-200 text-[10px] font-black cursor-pointer">+ Pin</button>
+            <!-- Compact Right Action Rail -->
+            <div class="hud-right-rail no-scrollbar">
+              <button id="toggleTrafficBtn" type="button" class="bg-slate-950/92 border border-emerald-400/50 text-emerald-200 cursor-pointer">Traffic</button>
+              <button id="centerMapBtn" type="button" class="bg-emerald-950/92 border border-emerald-400/60 text-emerald-200 cursor-pointer">Lock</button>
+              <button id="switchMapBtn" type="button" class="bg-slate-950/92 border border-sky-400/50 text-sky-100 cursor-pointer">Map</button>
+              <button id="scanRadarNowBtn" type="button" class="bg-slate-950/92 border border-sky-400/50 text-sky-200 cursor-pointer">Scan</button>
+              <button id="quickReportBtn" type="button" class="bg-amber-950/92 border border-amber-400/60 text-amber-200 cursor-pointer">+ Pin</button>
             </div>
 
             <!-- Bottom-inside-map HUD Dock -->
@@ -301,7 +359,7 @@
             </div>
 
             <!-- Optional Sim Slider Popover -->
-            <div id="simSliderContainer" class="hidden absolute bottom-[106px] left-3 right-16 z-30 hud-card rounded-2xl p-2.5">
+            <div id="simSliderContainer" class="hidden absolute bottom-[112px] left-3 right-20 z-30 hud-card rounded-2xl p-2.5">
               <div class="flex items-center justify-between text-[10px] font-bold mb-1">
                 <span class="text-sky-200">Test Speed Slider</span>
                 <span id="simSliderReadout" class="text-apex-gold font-black">0 km/h</span>
@@ -762,6 +820,19 @@
         resetTrialBtn: document.getElementById('resetTrialBtn'),
       };
 
+      function syncHudOffsets() {
+        const alertBox = document.querySelector('.hud-alerts-left');
+        const speedBox = document.querySelector('.hud-speed-anchor');
+        const rightRail = document.querySelector('.hud-right-rail');
+        const alertH = alertBox ? alertBox.getBoundingClientRect().height : 0;
+        const speedH = speedBox ? speedBox.getBoundingClientRect().height : 96;
+        const topOffset = Math.max(106, Math.round(Math.max(alertH, speedH) + 20));
+        document.documentElement.style.setProperty('--hud-top-offset', `${topOffset}px`);
+        if (rightRail) {
+          rightRail.style.top = `${Math.max(speedH + 26, topOffset + 40)}px`;
+        }
+      }
+
       function showToast(msg) {
         el.toastMessage.textContent = msg;
         el.toastBox.classList.remove('hidden');
@@ -778,7 +849,9 @@
             ? 'nav-tab-btn py-2 rounded-2xl text-[11px] font-extrabold text-sky-400 bg-sky-500/15 border border-sky-400/30 cursor-pointer'
             : 'nav-tab-btn py-2 rounded-2xl text-[11px] font-extrabold text-sky-200/65 hover:text-white cursor-pointer';
         });
-        if (tabName === 'drive') setTimeout(() => map.invalidateSize(), 150);
+        if (tabName === 'drive') {
+          setTimeout(() => { map.invalidateSize(); syncHudOffsets(); }, 150);
+        }
         if (tabName === 'stats') { refreshMapAndSignList(); updateOfflineStats(); }
       }
       document.querySelectorAll('.nav-tab-btn').forEach(btn => btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab'))));
@@ -1035,8 +1108,8 @@
       el.toggleTrafficBtn.addEventListener('click', () => {
         trafficEnabled = !trafficEnabled;
         el.toggleTrafficBtn.className = trafficEnabled
-          ? 'px-2.5 py-1.5 rounded-xl bg-slate-950/90 border border-emerald-400/50 text-emerald-200 text-[10px] font-black cursor-pointer'
-          : 'px-2.5 py-1.5 rounded-xl bg-slate-950/90 border border-white/20 text-slate-300 text-[10px] font-black cursor-pointer';
+          ? 'bg-slate-950/92 border border-emerald-400/50 text-emerald-200 cursor-pointer'
+          : 'bg-slate-950/92 border border-white/20 text-slate-300 cursor-pointer';
         el.toggleTrafficBtn.textContent = trafficEnabled ? 'Traffic' : 'Traf: Off';
         applyTomtomTileLayer();
         showToast(trafficEnabled ? 'Traffic layer ON' : 'Traffic layer OFF');
@@ -1158,6 +1231,7 @@
         if (simRouteTimer) { clearInterval(simRouteTimer); simRouteTimer = null; }
         el.navGuidanceBanner.classList.add('hidden');
         el.startNavBtn.textContent = 'Start Navigation';
+        syncHudOffsets();
       }
 
       function updateNavigationGuidance(lat, lon) {
@@ -1176,6 +1250,7 @@
         el.navInstructionText.textContent = text;
         el.navMetaText.textContent = `${(remM / 1000).toFixed(1)} km left • ETA ~${etaMin} min`;
         el.navGuidanceBanner.classList.remove('hidden');
+        syncHudOffsets();
         if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: activeRoute.name, artist: 'APEX Navigation HUD' });
       }
 
@@ -1239,14 +1314,25 @@
 
       function renderProximityBanner(closest) {
         upcomingSign = closest || null;
-        if (!closest) { el.proximityBanner.classList.add('hidden'); el.nextSignCountdownLabel.textContent = 'Next: -- m'; lastAnnouncedSignId = ''; activeLimitKmh = state.roadSpeedLimitKmh || 60; updateMapStatusSubline(); return; }
+        if (!closest) {
+          el.proximityBanner.classList.add('hidden');
+          el.nextSignCountdownLabel.textContent = 'Next: -- m';
+          lastAnnouncedSignId = '';
+          activeLimitKmh = state.roadSpeedLimitKmh || 60;
+          updateMapStatusSubline();
+          syncHudOffsets();
+          return;
+        }
         const meters = Math.round(closest.dist), signLimit = Number(closest.limitKmh) || state.roadSpeedLimitKmh || 60;
         el.nextSignCountdownLabel.textContent = `Next: ${meters} m → ${convertSpeed(signLimit)}`;
-        el.proximityTitle.textContent = closest.label; el.proximityDist.textContent = `In ${meters} m • Limit ${convertSpeed(signLimit)} ${state.unit}`;
-        el.proximityLimitPill.textContent = convertSpeed(signLimit); el.proximityBanner.classList.remove('hidden');
+        el.proximityTitle.textContent = closest.label;
+        el.proximityDist.textContent = `In ${meters} m • Limit ${convertSpeed(signLimit)} ${state.unit}`;
+        el.proximityLimitPill.textContent = convertSpeed(signLimit);
+        el.proximityBanner.classList.remove('hidden');
         if (closest.type === 'camera') playRadarBeep();
         if (lastAnnouncedSignId !== closest.id) { lastAnnouncedSignId = closest.id; speakAlert(`${closest.label} in ${meters} meters`, `Phía trước còn ${meters} mét có ${closest.labelVi || closest.label}`, 3500); }
         updateMapStatusSubline();
+        syncHudOffsets();
       }
 
       function checkProximitySigns(lat, lon, heading, movedEnough) {
@@ -1351,8 +1437,14 @@
         el.simSliderReadout.textContent = `${displaySpeed} ${state.unit}`;
         el.gaugeProgressArc.style.strokeDashoffset = GAUGE_ARC_LENGTH - (Math.min(Math.max(currentSpeedKmh / 160, 0), 1) * GAUGE_ARC_LENGTH);
         el.gaugeProgressArc.setAttribute('stroke', isOverspeed ? 'url(#dangerGradient)' : 'url(#speedGradient)');
-        if (isOverspeed) { el.overspeedText.textContent = `Speed Limit ${displayLimit} ${state.unit} — Please Slow Down`; el.overspeedBanner.classList.remove('hidden'); speakAlert(`Speed limit ${displayLimit} ${state.unit}`, `Giới hạn ${displayLimit} km/h`); }
-        else el.overspeedBanner.classList.add('hidden');
+        if (isOverspeed) {
+          el.overspeedText.textContent = `Speed Limit ${displayLimit} ${state.unit} — Slow Down`;
+          el.overspeedBanner.classList.remove('hidden');
+          speakAlert(`Speed limit ${displayLimit} ${state.unit}`, `Giới hạn ${displayLimit} km/h`);
+        } else {
+          el.overspeedBanner.classList.add('hidden');
+        }
+        syncHudOffsets();
         if (currentSpeedKmh > maxSpeedKmh) maxSpeedKmh = currentSpeedKmh;
         if (currentSpeedKmh > 0) { speedSamples.push(currentSpeedKmh); if (speedSamples.length > 200) speedSamples.shift(); }
         const avgKmh = speedSamples.length ? speedSamples.reduce((a, b) => a + b, 0) / speedSamples.length : 0;
@@ -1436,9 +1528,12 @@
       window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstallPrompt = e; });
       el.installPwaBtn.addEventListener('click', async () => { if (!deferredInstallPrompt) return showToast('Open browser menu → Add to Home Screen.'); deferredInstallPrompt.prompt(); await deferredInstallPrompt.userChoice; deferredInstallPrompt = null; });
 
+      window.addEventListener('resize', syncHudOffsets);
+
       mountBaseTileLayer(); updateBtUi(false);
       enforceLicenceGate(true); renderLangButtons(); renderUnitButtons(); renderPresetButtons(); renderTrafficWidget(); renderSpeedHUD();
       renderSavedPlaces(); refreshMapAndSignList(); updateOfflineStats(); pullRealtimeOverpassData(currentLat, currentLon, true);
+      syncHudOffsets();
     })();
   </script>
 </body>
