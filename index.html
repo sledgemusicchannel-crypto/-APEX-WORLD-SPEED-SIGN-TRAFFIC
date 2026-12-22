@@ -127,6 +127,18 @@
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
+    .apex-vehicle-rotator {
+      width: 40px;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform-origin: 50% 50%;
+      transition: transform 0.22s linear;
+      will-change: transform;
+      filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.65));
+    }
+
     .hud-alerts-left {
       position: absolute;
       top: 10px;
@@ -490,7 +502,33 @@
 
         <!-- SETTINGS TAB -->
         <section id="tab-settings" class="tab-panel hidden h-full overflow-y-auto space-y-3.5 pb-2">
-          <h2 class="text-lg font-black text-white">Settings, Bluetooth &amp; API</h2>
+          <h2 class="text-lg font-black text-white">Settings, Icons &amp; Bluetooth</h2>
+
+          <!-- NAVIGATION VEHICLE ICON PICKER -->
+          <div class="hud-card rounded-3xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-black text-apex-gold">Navigation Vehicle Icon</h3>
+              <div id="navIconPreview" class="w-9 h-9 rounded-full bg-slate-900/90 border border-sky-400/40 flex items-center justify-center"></div>
+            </div>
+            <div id="vehicleTypeGrid" class="grid grid-cols-5 gap-1.5">
+              <button type="button" data-vtype="arrow" class="vtype-btn py-2 rounded-xl bg-sky-500 text-white text-[10px] font-extrabold cursor-pointer">Arrow</button>
+              <button type="button" data-vtype="sedan" class="vtype-btn py-2 rounded-xl bg-black/30 text-sky-200 border border-white/10 text-[10px] font-extrabold cursor-pointer">Sedan</button>
+              <button type="button" data-vtype="suv" class="vtype-btn py-2 rounded-xl bg-black/30 text-sky-200 border border-white/10 text-[10px] font-extrabold cursor-pointer">SUV</button>
+              <button type="button" data-vtype="truck" class="vtype-btn py-2 rounded-xl bg-black/30 text-sky-200 border border-white/10 text-[10px] font-extrabold cursor-pointer">Truck</button>
+              <button type="button" data-vtype="van" class="vtype-btn py-2 rounded-xl bg-black/30 text-sky-200 border border-white/10 text-[10px] font-extrabold cursor-pointer">Van</button>
+            </div>
+            <div class="flex items-center justify-between gap-2 pt-1">
+              <span class="text-xs font-bold text-sky-200">Vehicle Color</span>
+              <div id="vehicleColorRow" class="flex items-center gap-2">
+                <button type="button" data-vcolor="#00b4ff" class="vcolor-btn w-7 h-7 rounded-full border-2 border-white cursor-pointer" style="background:#00b4ff" title="Apex Blue"></button>
+                <button type="button" data-vcolor="#ef4444" class="vcolor-btn w-7 h-7 rounded-full border-2 border-white/30 cursor-pointer" style="background:#ef4444" title="Red"></button>
+                <button type="button" data-vcolor="#ffd700" class="vcolor-btn w-7 h-7 rounded-full border-2 border-white/30 cursor-pointer" style="background:#ffd700" title="Gold"></button>
+                <button type="button" data-vcolor="#10b981" class="vcolor-btn w-7 h-7 rounded-full border-2 border-white/30 cursor-pointer" style="background:#10b981" title="Emerald"></button>
+                <button type="button" data-vcolor="#111827" class="vcolor-btn w-7 h-7 rounded-full border-2 border-white/30 cursor-pointer" style="background:#111827" title="Black"></button>
+                <button type="button" data-vcolor="#f8fafc" class="vcolor-btn w-7 h-7 rounded-full border-2 border-white/30 cursor-pointer" style="background:#f8fafc" title="White"></button>
+              </div>
+            </div>
+          </div>
 
           <div class="hud-card rounded-3xl p-4 space-y-3">
             <div class="flex items-center justify-between">
@@ -661,6 +699,8 @@
         soundAlerts: true,
         simMode: false,
         tomtomKey: '',
+        vehicleType: 'arrow',
+        vehicleColor: '#00b4ff',
       }, JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'));
 
       function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} }
@@ -675,7 +715,7 @@
         return getTrialDaysRemaining() > 0;
       }
 
-      let currentLat = 10.9035, currentLon = 106.8950, prevLat = null, prevLon = null, currentHeading = 0, followGps = true;
+      let currentLat = 10.9035, currentLon = 106.8950, prevLat = null, prevLon = null, currentHeading = 0, continuousHeading = 0, followGps = true;
       let currentSpeedKmh = 0, activeLimitKmh = state.roadSpeedLimitKmh || 60, upcomingSign = null;
       let maxSpeedKmh = 0, speedSamples = [], tripDistanceKm = 0, tripSeconds = 0;
       let gpsWatchId = null, lastOverpassFetch = 0, overpassMirrorIdx = 0, lastTomtomFetch = 0;
@@ -705,6 +745,7 @@
         btDeviceLabel: document.getElementById('btDeviceLabel'),
         connectBtBtn: document.getElementById('connectBtBtn'),
         disconnectBtBtn: document.getElementById('disconnectBtBtn'),
+        navIconPreview: document.getElementById('navIconPreview'),
         licenceBadgeBtn: document.getElementById('licenceBadgeBtn'),
         licenceBadgeText: document.getElementById('licenceBadgeText'),
         modalActivePlanTitle: document.getElementById('modalActivePlanTitle'),
@@ -811,6 +852,83 @@
         simulateExpiredBtn: document.getElementById('simulateExpiredBtn'),
         resetTrialBtn: document.getElementById('resetTrialBtn'),
       };
+
+      // ==================== VEHICLE SVG ICONS & HEADING SMOOTHING ====================
+      function getVehicleSvg(type, color) {
+        const stroke = (color === '#111827') ? '#94a3b8' : '#ffffff';
+        switch (type) {
+          case 'sedan':
+            return `<svg viewBox="0 0 40 40" width="34" height="34">
+              <rect x="11" y="4" width="18" height="32" rx="6" fill="${color}" stroke="${stroke}" stroke-width="2"/>
+              <path d="M13 13 Q20 10 27 13 L26 20 L14 20 Z" fill="#0f172a"/>
+              <path d="M14 25 L26 25 L25 31 Q20 33 15 31 Z" fill="#0f172a"/>
+              <rect x="13" y="4.5" width="4" height="2" rx="1" fill="#fef08a"/>
+              <rect x="23" y="4.5" width="4" height="2" rx="1" fill="#fef08a"/>
+            </svg>`;
+          case 'suv':
+            return `<svg viewBox="0 0 40 40" width="36" height="36">
+              <rect x="9" y="3" width="22" height="34" rx="5" fill="${color}" stroke="${stroke}" stroke-width="2"/>
+              <path d="M11 11 L29 11 L28 18 L12 18 Z" fill="#0f172a"/>
+              <rect x="12" y="20" width="16" height="10" rx="2" fill="rgba(255,255,255,0.22)"/>
+              <line x1="12" y1="22" x2="28" y2="22" stroke="${stroke}" stroke-width="1"/>
+              <line x1="12" y1="28" x2="28" y2="28" stroke="${stroke}" stroke-width="1"/>
+              <rect x="11" y="3.5" width="5" height="2" rx="1" fill="#fef08a"/>
+              <rect x="24" y="3.5" width="5" height="2" rx="1" fill="#fef08a"/>
+            </svg>`;
+          case 'truck':
+            return `<svg viewBox="0 0 40 40" width="36" height="36">
+              <rect x="10" y="3" width="20" height="12" rx="3" fill="${color}" stroke="${stroke}" stroke-width="2"/>
+              <path d="M12 7 L28 7 L27 11 L13 11 Z" fill="#0f172a"/>
+              <rect x="9" y="16" width="22" height="21" rx="2" fill="#e2e8f0" stroke="${stroke}" stroke-width="1.8"/>
+              <rect x="12" y="3.5" width="4" height="2" rx="1" fill="#fef08a"/>
+              <rect x="24" y="3.5" width="4" height="2" rx="1" fill="#fef08a"/>
+            </svg>`;
+          case 'van':
+            return `<svg viewBox="0 0 40 40" width="36" height="36">
+              <rect x="10" y="3" width="20" height="34" rx="4" fill="${color}" stroke="${stroke}" stroke-width="2"/>
+              <path d="M12 7 Q20 5 28 7 L27 12 L13 12 Z" fill="#0f172a"/>
+              <line x1="11" y1="15" x2="29" y2="15" stroke="rgba(255,255,255,0.35)" stroke-width="1.5"/>
+              <rect x="12" y="3.5" width="4" height="2" rx="1" fill="#fef08a"/>
+              <rect x="24" y="3.5" width="4" height="2" rx="1" fill="#fef08a"/>
+            </svg>`;
+          default:
+            return `<svg viewBox="0 0 36 36" width="34" height="34">
+              <polygon points="18,3 31,30 18,23 5,30" fill="${color}" stroke="${stroke}" stroke-width="2.5" stroke-linejoin="round"/>
+            </svg>`;
+        }
+      }
+
+      function shortestAngleDelta(fromDeg, toDeg) {
+        let d = ((toDeg - fromDeg + 540) % 360) - 180;
+        return d;
+      }
+
+      function applyVehicleHeading(targetHeadingDeg, instant = false) {
+        const normalized = ((targetHeadingDeg % 360) + 360) % 360;
+        const delta = shortestAngleDelta(currentHeading, normalized);
+        const alpha = instant ? 1 : 0.45;
+        continuousHeading += delta * alpha;
+        currentHeading = ((continuousHeading % 360) + 360) % 360;
+        const node = document.getElementById('apexVehicleRotator');
+        if (node) {
+          node.style.transform = `rotate(${continuousHeading.toFixed(1)}deg)`;
+        }
+      }
+
+      function getRouteSnappedBearing(lat, lon) {
+        if (!navigating || !activeRoute || !Array.isArray(activeRoute.coords) || activeRoute.coords.length < 2) return null;
+        let bestIdx = -1, bestDist = Infinity;
+        for (let i = 0; i < activeRoute.coords.length - 1; i += 1) {
+          const [pLat, pLon] = activeRoute.coords[i];
+          const d = distanceMeters(lat, lon, pLat, pLon);
+          if (d < bestDist) { bestDist = d; bestIdx = i; }
+        }
+        if (bestIdx < 0 || bestDist > 35) return null;
+        const a = activeRoute.coords[bestIdx];
+        const b = activeRoute.coords[Math.min(bestIdx + 1, activeRoute.coords.length - 1)];
+        if (distanceMeters(a[0], a[1], b[0], b[1]) < 2) return null;
+        return bearingDeg(a[0], a[1], b[0], b[1]);
+      }
 
       function syncHudOffsets() {
         const alertBox = document.querySelector('.hud-alerts-left');
@@ -1168,11 +1286,44 @@
         showToast(trafficEnabled ? 'Traffic layer ON' : 'Traffic layer OFF');
       });
 
-      function makeCarIcon(headingDeg) {
-        return L.divIcon({ className: '', html: `<div style="width:30px;height:30px;display:flex;align-items:center;justify-content:center;transform:rotate(${Math.round(headingDeg)}deg);transition:transform 0.25s ease;"><svg viewBox="0 0 32 32" width="30" height="30"><polygon points="16,2 28,26 16,20 4,26" fill="#00b4ff" stroke="#ffffff" stroke-width="2.5" stroke-linejoin="round"/></svg></div>`, iconSize: [30, 30], iconAnchor: [15, 15] });
+      function makeCarIcon() {
+        return L.divIcon({
+          className: '',
+          html: `<div id="apexVehicleRotator" class="apex-vehicle-rotator" style="transform:rotate(${continuousHeading.toFixed(1)}deg);">${getVehicleSvg(state.vehicleType, state.vehicleColor)}</div>`,
+          iconSize: [40, 40],
+          iconAnchor: [20, 20]
+        });
       }
-      const carMarker = L.marker([currentLat, currentLon], { icon: makeCarIcon(0) }).addTo(map);
+      const carMarker = L.marker([currentLat, currentLon], { icon: makeCarIcon() }).addTo(map);
       const signMarkersLayer = L.layerGroup().addTo(map);
+
+      function renderVehiclePickerUi() {
+        const svg = getVehicleSvg(state.vehicleType, state.vehicleColor);
+        if (el.navIconPreview) el.navIconPreview.innerHTML = svg;
+        document.querySelectorAll('.vtype-btn').forEach(b => {
+          const act = b.getAttribute('data-vtype') === state.vehicleType;
+          b.className = act
+            ? 'vtype-btn py-2 rounded-xl bg-sky-500 text-white text-[10px] font-extrabold cursor-pointer'
+            : 'vtype-btn py-2 rounded-xl bg-black/30 text-sky-200 border border-white/10 text-[10px] font-extrabold cursor-pointer';
+        });
+        document.querySelectorAll('.vcolor-btn').forEach(b => {
+          const act = b.getAttribute('data-vcolor').toLowerCase() === String(state.vehicleColor).toLowerCase();
+          b.style.borderColor = act ? '#ffffff' : 'rgba(255,255,255,0.28)';
+          b.style.transform = act ? 'scale(1.12)' : 'scale(1)';
+        });
+        carMarker.setIcon(makeCarIcon());
+      }
+      document.querySelectorAll('.vtype-btn').forEach(b => b.addEventListener('click', () => {
+        state.vehicleType = b.getAttribute('data-vtype');
+        saveState();
+        renderVehiclePickerUi();
+        showToast(`Icon: ${state.vehicleType.toUpperCase()}`);
+      }));
+      document.querySelectorAll('.vcolor-btn').forEach(b => b.addEventListener('click', () => {
+        state.vehicleColor = b.getAttribute('data-vcolor');
+        saveState();
+        renderVehiclePickerUi();
+      }));
 
       function drawCleanRoute(coords) {
         routeLayer.clearLayers();
@@ -1200,7 +1351,7 @@
         renderPoiMarkers();
       }));
 
-      // ==================== SAVED PLACES, PARKING & SEARCH (FIXED) ====================
+      // ==================== SAVED PLACES, PARKING & SEARCH ====================
       function renderSavedPlaces() {
         el.savedPlacesList.innerHTML = savedPlaces.map((p, i) => `<div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-black/30 border border-white/10"><button type="button" data-i="${i}" class="go-place text-left font-bold text-white truncate cursor-pointer flex-1">${p.tag} ${p.name}</button><button type="button" data-del="${i}" class="del-place text-red-300 text-[10px] font-bold cursor-pointer">✕</button></div>`).join('') || '<p class="text-sky-300/70">No saved addresses yet.</p>';
         el.savedPlacesList.querySelectorAll('.go-place').forEach(b => b.addEventListener('click', () => { const p = savedPlaces[Number(b.dataset.i)]; buildRouteTo({ lat: p.lat, lon: p.lon, display_name: p.name }); switchTab('drive'); }));
@@ -1291,7 +1442,7 @@
           return ((data && data.results) || []).map(r => ({
             lat: r.position.lat,
             lon: r.position.lon,
-            display_name: (r.address && r.address.freeformAddress) || r.poi && r.poi.name || q
+            display_name: (r.address && r.address.freeformAddress) || (r.poi && r.poi.name) || q
           }));
         } catch (e) {
           return [];
@@ -1397,10 +1548,11 @@
           if (simRouteIdx >= activeRoute.coords.length) { clearInterval(simRouteTimer); simRouteTimer = null; updateNavigationGuidance(activeRoute.lat, activeRoute.lon); return; }
           const [lat, lon] = activeRoute.coords[simRouteIdx];
           simRouteIdx += Math.max(1, Math.floor(activeRoute.coords.length / 80));
-          currentHeading = bearingDeg(currentLat, currentLon, lat, lon);
+          const segBearing = bearingDeg(currentLat, currentLon, lat, lon);
           prevLat = currentLat; prevLon = currentLon; currentLat = lat; currentLon = lon;
           currentSpeedKmh = 52; el.simSpeedSlider.value = 52;
-          carMarker.setLatLng([currentLat, currentLon]); carMarker.setIcon(makeCarIcon(currentHeading));
+          carMarker.setLatLng([currentLat, currentLon]);
+          applyVehicleHeading(segBearing);
           drawOfflineRadarFallback(); drawCleanRoute(activeRoute.coords);
           map.panTo([currentLat, currentLon], { animate: true });
           renderSpeedHUD(); updateNavigationGuidance(currentLat, currentLon); checkProximitySigns(currentLat, currentLon, currentHeading, true);
@@ -1599,15 +1751,34 @@
         if (!('geolocation' in navigator)) return showToast('GPS not supported.');
         el.gpsBtnLabel.textContent = 'Stop GPS'; el.gpsStatusDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse'; el.gpsStatusLabel.textContent = 'LIVE';
         gpsWatchId = navigator.geolocation.watchPosition(pos => {
-          const newLat = pos.coords.latitude, newLon = pos.coords.longitude, moved = prevLat !== null ? distanceMeters(prevLat, prevLon, newLat, newLon) : 0;
-          currentHeading = (typeof pos.coords.heading === 'number' && !Number.isNaN(pos.coords.heading)) ? pos.coords.heading : (moved > 8 ? bearingDeg(prevLat, prevLon, newLat, newLon) : currentHeading);
+          const newLat = pos.coords.latitude, newLon = pos.coords.longitude;
+          const moved = prevLat !== null ? distanceMeters(prevLat, prevLon, newLat, newLon) : 0;
+          const speedKmh = (typeof pos.coords.speed === 'number' && !Number.isNaN(pos.coords.speed)) ? Math.max(0, pos.coords.speed * 3.6) : currentSpeedKmh;
+
+          // Google Maps-style stabilized heading: route-snap > GPS course when moving > coordinate bearing when moved > 5m
+          const snapped = getRouteSnappedBearing(newLat, newLon);
+          if (snapped !== null) {
+            applyVehicleHeading(snapped);
+          } else if (speedKmh >= 3 && typeof pos.coords.heading === 'number' && !Number.isNaN(pos.coords.heading)) {
+            applyVehicleHeading(pos.coords.heading);
+          } else if (moved > 5) {
+            applyVehicleHeading(bearingDeg(prevLat, prevLon, newLat, newLon));
+          }
+
           prevLat = currentLat; prevLon = currentLon; currentLat = newLat; currentLon = newLon;
-          carMarker.setLatLng([currentLat, currentLon]); carMarker.setIcon(makeCarIcon(currentHeading));
-          drawOfflineRadarFallback(); if (followGps) map.panTo([currentLat, currentLon], { animate: true });
+          carMarker.setLatLng([currentLat, currentLon]);
+          drawOfflineRadarFallback();
+          if (followGps) map.panTo([currentLat, currentLon], { animate: true });
           el.accuracyLabel.textContent = `±${pos.coords.accuracy ? Math.round(pos.coords.accuracy) : '--'}m`;
-          if (typeof pos.coords.speed === 'number' && !Number.isNaN(pos.coords.speed)) { currentSpeedKmh = Math.max(0, pos.coords.speed * 3.6); el.simSpeedSlider.value = Math.min(150, Math.round(currentSpeedKmh)); renderSpeedHUD(); }
-          updateNavigationGuidance(currentLat, currentLon); checkProximitySigns(currentLat, currentLon, currentHeading, moved > 8);
-          pullRealtimeOverpassData(currentLat, currentLon, false); pullTomtomFlowData(currentLat, currentLon);
+          if (typeof pos.coords.speed === 'number' && !Number.isNaN(pos.coords.speed)) {
+            currentSpeedKmh = speedKmh;
+            el.simSpeedSlider.value = Math.min(150, Math.round(currentSpeedKmh));
+            renderSpeedHUD();
+          }
+          updateNavigationGuidance(currentLat, currentLon);
+          checkProximitySigns(currentLat, currentLon, currentHeading, moved > 5);
+          pullRealtimeOverpassData(currentLat, currentLon, false);
+          pullTomtomFlowData(currentLat, currentLon);
         }, () => showToast('GPS unavailable.'), { enableHighAccuracy: true, maximumAge: 1000, timeout: 10000 });
       });
 
@@ -1652,7 +1823,7 @@
 
       window.addEventListener('resize', syncHudOffsets);
 
-      mountBaseTileLayer(); updateBtUi(false);
+      mountBaseTileLayer(); updateBtUi(false); renderVehiclePickerUi();
       enforceLicenceGate(true); renderLangButtons(); renderUnitButtons(); renderPresetButtons(); renderTrafficWidget(); renderSpeedHUD();
       renderSavedPlaces(); refreshMapAndSignList(); updateOfflineStats(); pullRealtimeOverpassData(currentLat, currentLon, true);
       syncHudOffsets();
