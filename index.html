@@ -171,14 +171,14 @@
     }
     .poi-dropdown-panel {
       margin-top: 6px;
-      width: 204px;
-      max-height: 280px;
+      width: min(310px, calc(100vw - 95px));
+      max-height: min(420px, calc(100dvh - 290px));
       overflow-y: auto;
       border-radius: 16px;
-      padding: 6px;
-      background: rgba(5, 19, 46, 0.96);
+      padding: 8px;
+      background: rgba(5, 19, 46, 0.97);
       border: 1px solid rgba(0, 180, 255, 0.35);
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.62);
       backdrop-filter: blur(12px);
     }
     .hud-right-rail {
@@ -210,12 +210,31 @@
       right: 10px;
       z-index: 20;
     }
+    .poi-detail-card {
+      position: absolute;
+      bottom: 116px;
+      left: 10px;
+      right: 76px;
+      z-index: 27;
+      border-radius: 20px;
+      padding: 12px;
+      background: rgba(5, 19, 46, 0.96);
+      border: 1px solid rgba(0, 180, 255, 0.45);
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(12px);
+    }
     @media (min-width: 1024px) {
       .hud-speed-dock {
         left: 14px;
         right: auto;
         width: 440px;
         max-width: calc(100vw - 110px);
+      }
+      .poi-detail-card {
+        left: 14px;
+        right: auto;
+        width: 440px;
+        bottom: 124px;
       }
       .hud-right-rail {
         bottom: 20px;
@@ -323,7 +342,7 @@
               <span id="nextSignCountdownLabel" class="text-[9px] font-bold text-white bg-black/80 px-1.5 rounded mt-0.5 whitespace-nowrap">Next: -- m</span>
             </button>
 
-            <!-- LEFT DROPDOWN POI MENU (NO SCREEN CLUTTER) -->
+            <!-- LEFT DROPDOWN POI MENU (CATEGORIES + CLICKABLE PLACES) -->
             <div id="poiMenuWrap" class="hud-poi-menu-wrap">
               <button id="poiDropdownToggleBtn" type="button"
                 aria-expanded="false" aria-controls="poiDropdownPanel"
@@ -332,31 +351,52 @@
                 <span id="poiDropdownCaret" class="text-[9px]">▾</span>
               </button>
 
-              <div id="poiDropdownPanel" class="poi-dropdown-panel hidden space-y-1">
-                <button type="button" data-poi="all" class="poi-filter-btn w-full text-left px-3 py-2 rounded-xl text-[11px] font-extrabold bg-sky-500 text-white flex items-center justify-between cursor-pointer">
-                  <span>📍 All POI</span><span class="text-[9px] opacity-80">All</span>
-                </button>
-                <button type="button" data-poi="charging_station" class="poi-filter-btn w-full text-left px-3 py-2 rounded-xl text-[11px] font-extrabold bg-black/35 text-emerald-200 border border-white/10 flex items-center justify-between cursor-pointer">
-                  <span>⚡ EV Charging</span><span class="text-[9px] opacity-75">EV</span>
-                </button>
-                <button type="button" data-poi="parking" class="poi-filter-btn w-full text-left px-3 py-2 rounded-xl text-[11px] font-extrabold bg-black/35 text-sky-200 border border-white/10 flex items-center justify-between cursor-pointer">
-                  <span>🅿️ Parking</span><span class="text-[9px] opacity-75">P</span>
-                </button>
-                <button type="button" data-poi="restaurant" class="poi-filter-btn w-full text-left px-3 py-2 rounded-xl text-[11px] font-extrabold bg-black/35 text-sky-200 border border-white/10 flex items-center justify-between cursor-pointer">
-                  <span>🍽️ Food</span><span class="text-[9px] opacity-75">POI</span>
-                </button>
-                <button type="button" data-poi="hotel" class="poi-filter-btn w-full text-left px-3 py-2 rounded-xl text-[11px] font-extrabold bg-black/35 text-sky-200 border border-white/10 flex items-center justify-between cursor-pointer">
-                  <span>🏨 Hotels</span><span class="text-[9px] opacity-75">Stay</span>
-                </button>
-                <button type="button" data-poi="car_wash" class="poi-filter-btn w-full text-left px-3 py-2 rounded-xl text-[11px] font-extrabold bg-black/35 text-sky-200 border border-white/10 flex items-center justify-between cursor-pointer">
-                  <span>🚿 Wash</span><span class="text-[9px] opacity-75">Car</span>
-                </button>
-                <button type="button" data-poi="park" class="poi-filter-btn w-full text-left px-3 py-2 rounded-xl text-[11px] font-extrabold bg-black/35 text-sky-200 border border-white/10 flex items-center justify-between cursor-pointer">
-                  <span>🌳 Parks</span><span class="text-[9px] opacity-75">Area</span>
-                </button>
-                <button type="button" data-poi="residential" class="poi-filter-btn w-full text-left px-3 py-2 rounded-xl text-[11px] font-extrabold bg-black/35 text-sky-200 border border-white/10 flex items-center justify-between cursor-pointer">
-                  <span>🏠 Homes</span><span class="text-[9px] opacity-75">Zone</span>
-                </button>
+              <div id="poiDropdownPanel" class="poi-dropdown-panel hidden space-y-2">
+                <div class="grid grid-cols-2 gap-1">
+                  <button type="button" data-poi="all" class="poi-filter-btn px-2 py-1.5 rounded-lg text-[10px] font-extrabold bg-sky-500 text-white text-left cursor-pointer">📍 All POI</button>
+                  <button type="button" data-poi="charging_station" class="poi-filter-btn px-2 py-1.5 rounded-lg text-[10px] font-extrabold bg-black/35 text-emerald-200 border border-white/10 text-left cursor-pointer">⚡ EV Charge</button>
+                  <button type="button" data-poi="fuel" class="poi-filter-btn px-2 py-1.5 rounded-lg text-[10px] font-extrabold bg-black/35 text-sky-200 border border-white/10 text-left cursor-pointer">⛽ Fuel</button>
+                  <button type="button" data-poi="parking" class="poi-filter-btn px-2 py-1.5 rounded-lg text-[10px] font-extrabold bg-black/35 text-sky-200 border border-white/10 text-left cursor-pointer">🅿️ Parking</button>
+                  <button type="button" data-poi="restaurant" class="poi-filter-btn px-2 py-1.5 rounded-lg text-[10px] font-extrabold bg-black/35 text-sky-200 border border-white/10 text-left cursor-pointer">🍽️ Food</button>
+                  <button type="button" data-poi="cafe" class="poi-filter-btn px-2 py-1.5 rounded-lg text-[10px] font-extrabold bg-black/35 text-sky-200 border border-white/10 text-left cursor-pointer">☕ Cafes</button>
+                  <button type="button" data-poi="hotel" class="poi-filter-btn px-2 py-1.5 rounded-lg text-[10px] font-extrabold bg-black/35 text-sky-200 border border-white/10 text-left cursor-pointer">🏨 Hotels</button>
+                  <button type="button" data-poi="hospital" class="poi-filter-btn px-2 py-1.5 rounded-lg text-[10px] font-extrabold bg-black/35 text-sky-200 border border-white/10 text-left cursor-pointer">🏥 Hospitals</button>
+                  <button type="button" data-poi="pharmacy" class="poi-filter-btn px-2 py-1.5 rounded-lg text-[10px] font-extrabold bg-black/35 text-sky-200 border border-white/10 text-left cursor-pointer">💊 Pharmacy</button>
+                  <button type="button" data-poi="bank" class="poi-filter-btn px-2 py-1.5 rounded-lg text-[10px] font-extrabold bg-black/35 text-sky-200 border border-white/10 text-left cursor-pointer">🏦 Banks/ATM</button>
+                  <button type="button" data-poi="shopping" class="poi-filter-btn px-2 py-1.5 rounded-lg text-[10px] font-extrabold bg-black/35 text-sky-200 border border-white/10 text-left cursor-pointer">🛍️ Shopping</button>
+                  <button type="button" data-poi="transit" class="poi-filter-btn px-2 py-1.5 rounded-lg text-[10px] font-extrabold bg-black/35 text-sky-200 border border-white/10 text-left cursor-pointer">🚉 Transit</button>
+                  <button type="button" data-poi="school" class="poi-filter-btn px-2 py-1.5 rounded-lg text-[10px] font-extrabold bg-black/35 text-sky-200 border border-white/10 text-left cursor-pointer">🎓 Schools</button>
+                  <button type="button" data-poi="car_wash" class="poi-filter-btn px-2 py-1.5 rounded-lg text-[10px] font-extrabold bg-black/35 text-sky-200 border border-white/10 text-left cursor-pointer">🚿 Wash</button>
+                  <button type="button" data-poi="park" class="poi-filter-btn px-2 py-1.5 rounded-lg text-[10px] font-extrabold bg-black/35 text-sky-200 border border-white/10 text-left cursor-pointer">🌳 Parks</button>
+                  <button type="button" data-poi="residential" class="poi-filter-btn px-2 py-1.5 rounded-lg text-[10px] font-extrabold bg-black/35 text-sky-200 border border-white/10 text-left cursor-pointer">🏠 Homes</button>
+                </div>
+
+                <div class="border-t border-white/10 pt-1.5">
+                  <div class="flex items-center justify-between px-1 mb-1">
+                    <span class="text-[10px] font-black uppercase tracking-wider text-sky-300">Nearby Places</span>
+                    <button id="poiRefreshListBtn" type="button" class="text-[10px] font-bold text-emerald-300 cursor-pointer">Refresh</button>
+                  </div>
+                  <div id="poiDropdownPlacesList" class="space-y-1">
+                    <p class="text-[10px] text-sky-300/70 px-1 py-2">Scanning nearby places...</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- GOOGLE MAPS–STYLE SELECTED POI CARD (ADDRESS + ROUTE + SEARCH) -->
+            <div id="poiDetailCard" class="poi-detail-card hidden space-y-2">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <p id="poiDetailCategory" class="text-[9px] font-extrabold uppercase tracking-wider text-emerald-300">POI</p>
+                  <p id="poiDetailName" class="text-sm font-black text-white truncate">Place Name</p>
+                  <p id="poiDetailAddress" class="text-[10px] text-sky-200/90 leading-snug mt-0.5">Resolving address...</p>
+                  <p id="poiDetailDist" class="text-[9px] font-bold text-amber-300 mt-0.5">-- m away</p>
+                </div>
+                <button id="closePoiDetailBtn" type="button" class="w-7 h-7 rounded-full bg-white/10 text-white text-xs font-bold shrink-0 cursor-pointer">✕</button>
+              </div>
+              <div class="grid grid-cols-2 gap-1.5">
+                <button id="poiDetailRouteBtn" type="button" class="py-2 rounded-xl bg-emerald-500 text-slate-950 text-[11px] font-black cursor-pointer">Route &amp; Visit</button>
+                <button id="poiDetailSearchBtn" type="button" class="py-2 rounded-xl bg-sky-500/25 border border-sky-400/50 text-sky-100 text-[11px] font-extrabold cursor-pointer">Search Place</button>
               </div>
             </div>
 
@@ -462,6 +502,7 @@
               <div class="min-w-0">
                 <p class="text-[10px] font-bold uppercase tracking-wider text-emerald-300">Selected Destination</p>
                 <p id="selectedDestName" class="text-sm font-black text-white truncate">--</p>
+                <p id="selectedDestAddress" class="text-[11px] text-sky-300/90 truncate">--</p>
                 <p id="selectedRouteSummary" class="text-xs font-bold text-sky-200 mt-0.5">Distance: -- • ETA: --</p>
               </div>
               <button id="clearRouteBtn" type="button" class="px-2.5 py-1 rounded-lg bg-white/10 text-sky-200 text-[11px] font-bold cursor-pointer">
@@ -760,6 +801,25 @@
         'https://maps.mail.ru/osm/tools/overpass/api/interpreter'
       ];
 
+      const POI_META = {
+        all: { icon: '📍', label: 'All POI' },
+        charging_station: { icon: '⚡', label: 'EV Charging' },
+        fuel: { icon: '⛽', label: 'Fuel / Gas' },
+        parking: { icon: '🅿️', label: 'Parking' },
+        restaurant: { icon: '🍽️', label: 'Food' },
+        cafe: { icon: '☕', label: 'Cafe' },
+        hotel: { icon: '🏨', label: 'Hotel' },
+        hospital: { icon: '🏥', label: 'Hospital' },
+        pharmacy: { icon: '💊', label: 'Pharmacy' },
+        bank: { icon: '🏦', label: 'Bank / ATM' },
+        shopping: { icon: '🛍️', label: 'Shopping' },
+        transit: { icon: '🚉', label: 'Transit' },
+        school: { icon: '🎓', label: 'School' },
+        car_wash: { icon: '🚿', label: 'Car Wash' },
+        park: { icon: '🌳', label: 'Park' },
+        residential: { icon: '🏠', label: 'Residential' }
+      };
+
       const state = Object.assign({
         licenceMode: 'trial',
         trialDaysLeft: 30,
@@ -796,7 +856,7 @@
       let maxSpeedKmh = 0, speedSamples = [], tripDistanceKm = 0, tripSeconds = 0;
       let gpsWatchId = null, lastOverpassFetch = 0, overpassMirrorIdx = 0, lastTomtomFetch = 0;
       let lastVoiceTime = 0, lastBeepTime = 0, lastAnnouncedSignId = '', listFilter = 'all', poiFilter = 'all';
-      let staticSigns = [], liveOsmSigns = [], livePois = [];
+      let staticSigns = [], liveOsmSigns = [], livePois = [], selectedPoi = null;
       let customSigns = JSON.parse(localStorage.getItem(CUSTOM_SIGNS_KEY) || '[]');
       let savedPlaces = JSON.parse(localStorage.getItem(SAVED_PLACES_KEY) || '[]');
       let savedRegions = JSON.parse(localStorage.getItem(REGIONS_KEY) || '[]');
@@ -852,6 +912,16 @@
         poiDropdownPanel: document.getElementById('poiDropdownPanel'),
         poiActiveLabel: document.getElementById('poiActiveLabel'),
         poiDropdownCaret: document.getElementById('poiDropdownCaret'),
+        poiDropdownPlacesList: document.getElementById('poiDropdownPlacesList'),
+        poiRefreshListBtn: document.getElementById('poiRefreshListBtn'),
+        poiDetailCard: document.getElementById('poiDetailCard'),
+        poiDetailCategory: document.getElementById('poiDetailCategory'),
+        poiDetailName: document.getElementById('poiDetailName'),
+        poiDetailAddress: document.getElementById('poiDetailAddress'),
+        poiDetailDist: document.getElementById('poiDetailDist'),
+        closePoiDetailBtn: document.getElementById('closePoiDetailBtn'),
+        poiDetailRouteBtn: document.getElementById('poiDetailRouteBtn'),
+        poiDetailSearchBtn: document.getElementById('poiDetailSearchBtn'),
         gpsStatusDot: document.getElementById('gpsStatusDot'),
         gpsStatusLabel: document.getElementById('gpsStatusLabel'),
         testVoiceBtn: document.getElementById('testVoiceBtn'),
@@ -894,6 +964,7 @@
         routeStatusBadge: document.getElementById('routeStatusBadge'),
         selectedRouteCard: document.getElementById('selectedRouteCard'),
         selectedDestName: document.getElementById('selectedDestName'),
+        selectedDestAddress: document.getElementById('selectedDestAddress'),
         selectedRouteSummary: document.getElementById('selectedRouteSummary'),
         clearRouteBtn: document.getElementById('clearRouteBtn'),
         startNavBtn: document.getElementById('startNavBtn'),
@@ -1061,17 +1132,24 @@
       }
       document.querySelectorAll('.nav-tab-btn').forEach(btn => btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab'))));
 
-      // ==================== POI DROPDOWN MENU ====================
+      // ==================== POI DROPDOWN MENU & REVERSE ADDRESS ====================
       function setPoiDropdownOpen(open) {
         el.poiDropdownPanel.classList.toggle('hidden', !open);
         el.poiDropdownToggleBtn.setAttribute('aria-expanded', String(open));
         el.poiDropdownCaret.textContent = open ? '▴' : '▾';
+        if (open) renderPoiDropdownPlaces();
       }
 
       el.poiDropdownToggleBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         const isOpen = !el.poiDropdownPanel.classList.contains('hidden');
         setPoiDropdownOpen(!isOpen);
+      });
+
+      el.poiRefreshListBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        showToast('Refreshing nearby POIs...');
+        pullRealtimeOverpassData(currentLat, currentLon, true);
       });
 
       document.addEventListener('click', (e) => {
@@ -1081,8 +1159,99 @@
       });
 
       document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') setPoiDropdownOpen(false);
+        if (e.key === 'Escape') {
+          setPoiDropdownOpen(false);
+          el.poiDetailCard.classList.add('hidden');
+        }
       });
+
+      async function resolvePoiAddress(poi) {
+        if (poi.address) return poi.address;
+        try {
+          const u = `https://nominatim.openstreetmap.org/reverse?format=json&zoom=18&addressdetails=1&lat=${poi.lat}&lon=${poi.lon}`;
+          const res = await fetchWithTimeout(u, { headers: { Accept: 'application/json' } }, 5000);
+          if (res.ok) {
+            const d = await res.json();
+            if (d && d.display_name) {
+              poi.address = d.display_name.split(',').slice(0, 4).join(', ');
+              return poi.address;
+            }
+          }
+        } catch (e) {}
+        poi.address = `${poi.lat.toFixed(5)}, ${poi.lon.toFixed(5)}`;
+        return poi.address;
+      }
+
+      async function openPoiCard(poi) {
+        selectedPoi = poi;
+        const meta = POI_META[poi.kind] || { icon: '📍', label: 'Place' };
+        const dist = Math.round(distanceMeters(currentLat, currentLon, poi.lat, poi.lon));
+        followGps = false;
+        el.centerMapBtn.textContent = 'Free';
+        map.setView([poi.lat, poi.lon], Math.max(map.getZoom(), 17), { animate: true });
+
+        el.poiDetailCategory.textContent = `${meta.icon} ${meta.label}`;
+        el.poiDetailName.textContent = poi.name;
+        el.poiDetailAddress.textContent = poi.address || 'Resolving address...';
+        el.poiDetailDist.textContent = `${dist} m away`;
+        el.poiDetailCard.classList.remove('hidden');
+
+        const addr = await resolvePoiAddress(poi);
+        if (selectedPoi === poi) {
+          el.poiDetailAddress.textContent = addr;
+        }
+      }
+
+      el.closePoiDetailBtn.addEventListener('click', () => el.poiDetailCard.classList.add('hidden'));
+      el.poiDetailRouteBtn.addEventListener('click', () => {
+        if (!selectedPoi) return;
+        const addr = selectedPoi.address || selectedPoi.name;
+        upsertPlace('🕒', selectedPoi.name, selectedPoi.lat, selectedPoi.lon);
+        el.poiDetailCard.classList.add('hidden');
+        buildRouteTo({ lat: selectedPoi.lat, lon: selectedPoi.lon, display_name: `${selectedPoi.name}, ${addr}` });
+      });
+      el.poiDetailSearchBtn.addEventListener('click', () => {
+        if (!selectedPoi) return;
+        const query = `${selectedPoi.name} ${selectedPoi.address || ''}`.trim();
+        el.poiDetailCard.classList.add('hidden');
+        el.addressSearchInput.value = query;
+        switchTab('search');
+        searchAddresses(query);
+      });
+
+      function renderPoiDropdownPlaces() {
+        const list = livePois
+          .filter(p => poiFilter === 'all' || p.kind === poiFilter)
+          .map(p => Object.assign({}, p, { dist: Math.round(distanceMeters(currentLat, currentLon, p.lat, p.lon)) }))
+          .sort((a, b) => a.dist - b.dist)
+          .slice(0, 35);
+
+        if (!list.length) {
+          el.poiDropdownPlacesList.innerHTML = '<p class="text-[10px] text-sky-300/70 px-1 py-2">No places in this category yet. Tap Refresh or Scan.</p>';
+          return;
+        }
+
+        el.poiDropdownPlacesList.innerHTML = list.map((p, idx) => {
+          const meta = POI_META[p.kind] || { icon: '📍', label: 'POI' };
+          return `<button type="button" data-poi-idx="${idx}" class="poi-place-item w-full text-left px-2.5 py-2 rounded-xl bg-black/35 hover:bg-sky-500/20 border border-white/10 cursor-pointer">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-extrabold text-white truncate">${meta.icon} ${p.name}</span>
+              <span class="text-[9px] font-bold text-emerald-300 shrink-0">${p.dist} m</span>
+            </div>
+            <p class="text-[9px] text-sky-300/80 truncate mt-0.5">${p.address || meta.label}</p>
+          </button>`;
+        }).join('');
+
+        el.poiDropdownPlacesList.querySelectorAll('.poi-place-item').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const chosen = list[Number(btn.dataset.poiIdx)];
+            const realPoi = livePois.find(x => x.id === chosen.id) || chosen;
+            setPoiDropdownOpen(false);
+            openPoiCard(realPoi);
+          });
+        });
+      }
 
       // ==================== PRO GATE ====================
       function requirePro(fn) {
@@ -1471,54 +1640,38 @@
         L.polyline(coords, { color: '#00b4ff', weight: 6, opacity: 0.9 }).addTo(routeLayer);
       }
 
-      const POI_LABELS = {
-        all: 'All POI',
-        charging_station: '⚡ EV Charging',
-        parking: '🅿️ Parking',
-        restaurant: '🍽️ Food',
-        hotel: '🏨 Hotels',
-        car_wash: '🚿 Wash',
-        park: '🌳 Parks',
-        residential: '🏠 Homes'
-      };
-
       function renderPoiMarkers() {
         poiMarkersLayer.clearLayers();
-        const icons = {
-          charging_station: '⚡',
-          parking: '🅿️',
-          restaurant: '🍽️',
-          hotel: '🏨',
-          car_wash: '🚿',
-          park: '🌳',
-          residential: '🏠'
-        };
         livePois.filter(p => poiFilter === 'all' || p.kind === poiFilter).forEach(p => {
+          const meta = POI_META[p.kind] || { icon: '📍', label: 'POI' };
           const borderColor = p.kind === 'charging_station' ? '#10b981' : '#00b4ff';
           const m = L.marker([p.lat, p.lon], {
             icon: L.divIcon({
               className: '',
-              html: `<div style="background:#081b3e;color:#fff;padding:2px 6px;border-radius:999px;border:1.5px solid ${borderColor};font-size:11px;white-space:nowrap;">${icons[p.kind] || '📍'}</div>`,
+              html: `<div style="background:#081b3e;color:#fff;padding:2px 6px;border-radius:999px;border:1.5px solid ${borderColor};font-size:11px;white-space:nowrap;">${meta.icon}</div>`,
               iconSize: [26, 26],
               iconAnchor: [13, 13]
             })
           }).addTo(poiMarkersLayer);
-          m.bindPopup(`<strong>${p.name}</strong><br/><button onclick="window.__apexRouteTo(${p.lat},${p.lon},'${encodeURIComponent(p.name)}')" style="margin-top:4px;padding:2px 8px;background:#00b4ff;color:#030f26;font-weight:800;border:0;border-radius:6px;">Route Here</button>`);
+          m.on('click', () => openPoiCard(p));
         });
       }
+
       window.__apexRouteTo = (lat, lon, enc) => { buildRouteTo({ lat, lon, display_name: decodeURIComponent(enc) }); switchTab('drive'); };
 
-      document.querySelectorAll('.poi-filter-btn').forEach(b => b.addEventListener('click', () => {
+      document.querySelectorAll('.poi-filter-btn').forEach(b => b.addEventListener('click', (e) => {
+        e.stopPropagation();
         poiFilter = b.getAttribute('data-poi');
-        el.poiActiveLabel.textContent = POI_LABELS[poiFilter] || 'All POI';
+        const meta = POI_META[poiFilter] || { icon: '📍', label: 'All POI' };
+        el.poiActiveLabel.textContent = poiFilter === 'all' ? 'All POI' : `${meta.icon} ${meta.label}`;
         document.querySelectorAll('.poi-filter-btn').forEach(x => {
           const act = x.getAttribute('data-poi') === poiFilter;
           x.className = act
-            ? 'poi-filter-btn w-full text-left px-3 py-2 rounded-xl text-[11px] font-extrabold bg-sky-500 text-white flex items-center justify-between cursor-pointer'
-            : 'poi-filter-btn w-full text-left px-3 py-2 rounded-xl text-[11px] font-extrabold bg-black/35 text-sky-200 border border-white/10 flex items-center justify-between cursor-pointer';
+            ? 'poi-filter-btn px-2 py-1.5 rounded-lg text-[10px] font-extrabold bg-sky-500 text-white text-left cursor-pointer'
+            : 'poi-filter-btn px-2 py-1.5 rounded-lg text-[10px] font-extrabold bg-black/35 text-sky-200 border border-white/10 text-left cursor-pointer';
         });
         renderPoiMarkers();
-        setPoiDropdownOpen(false);
+        renderPoiDropdownPlaces();
       }));
 
       // ==================== SAVED PLACES, PARKING & DUAL-REGION SEARCH ====================
@@ -1680,7 +1833,9 @@
 
       async function buildRouteTo(destItem) {
         const destLat = Number(destItem.lat), destLon = Number(destItem.lon);
-        const destName = destItem.display_name.split(',').slice(0, 3).join(', ');
+        const parts = destItem.display_name.split(',').map(s => s.trim()).filter(Boolean);
+        const destName = parts.slice(0, 2).join(', ') || 'Destination';
+        const destAddress = parts.join(', ');
         el.routeStatusBadge.textContent = 'Routing...';
         try {
           const res = await fetchWithTimeout(`https://router.project-osrm.org/route/v1/driving/${currentLon},${currentLat};${destLon},${destLat}?overview=full&geometries=geojson&steps=true`, {}, 9000);
@@ -1691,11 +1846,12 @@
           }
           const coords = route.geometry.coordinates.map(([lon, lat]) => [lat, lon]);
           const steps = (route.legs[0] && route.legs[0].steps) || [];
-          activeRoute = { name: destName, lat: destLat, lon: destLon, coords, distanceM: route.distance, durationS: route.duration, steps };
+          activeRoute = { name: destName, address: destAddress, lat: destLat, lon: destLon, coords, distanceM: route.distance, durationS: route.duration, steps };
           drawCleanRoute(coords);
-          L.marker([destLat, destLon], { icon: L.divIcon({ className: '', html: `<div style="background:#ffd700;color:#030f26;font-weight:900;font-size:11px;padding:3px 7px;border-radius:999px;border:2px solid #fff;">🏁</div>`, iconSize: [28, 28], iconAnchor: [14, 14] }) }).bindPopup(destName).addTo(routeLayer);
+          L.marker([destLat, destLon], { icon: L.divIcon({ className: '', html: `<div style="background:#ffd700;color:#030f26;font-weight:900;font-size:11px;padding:3px 7px;border-radius:999px;border:2px solid #fff;">🏁</div>`, iconSize: [28, 28], iconAnchor: [14, 14] }) }).bindPopup(`<strong>${destName}</strong><br/>${destAddress}`).addTo(routeLayer);
           map.fitBounds(L.latLngBounds(coords), { padding: [24, 24] });
           el.selectedDestName.textContent = destName;
+          el.selectedDestAddress.textContent = destAddress;
           el.selectedRouteSummary.textContent = `Distance: ${(route.distance / 1000).toFixed(1)} km • ETA: ${Math.max(1, Math.round(route.duration / 60))} min`;
           el.routeStepsList.innerHTML = steps.slice(0, 12).map(s => `<div class="p-2 rounded-xl bg-black/30 border border-white/10 flex items-center justify-between gap-2 text-[11px]"><span class="text-white font-semibold truncate">${maneuverIcon(s.maneuver && s.maneuver.type, s.maneuver && s.maneuver.modifier)} ${formatManeuverText(s)}</span><span class="text-sky-300 font-bold shrink-0">${Math.round(s.distance)} m</span></div>`).join('');
           el.selectedRouteCard.classList.remove('hidden');
@@ -1840,9 +1996,16 @@
         return 50;
       }
 
+      function formatOsmAddress(tags) {
+        if (!tags) return '';
+        const street = [tags['addr:housenumber'], tags['addr:street']].filter(Boolean).join(' ');
+        const area = tags['addr:suburb'] || tags['addr:district'] || tags['addr:city'] || '';
+        return [street, area].filter(Boolean).join(', ');
+      }
+
       async function pullRealtimeOverpassData(lat, lon, force = false) {
         const now = Date.now(); if (!force && now - lastOverpassFetch < 16000) return; lastOverpassFetch = now;
-        const q = `[out:json][timeout:16];(way(around:45,${lat},${lon})["highway"];node(around:4000,${lat},${lon})["highway"="speed_camera"];node(around:4000,${lat},${lon})["enforcement"="maxspeed"];node(around:4000,${lat},${lon})["traffic_sign"~"maxspeed|speed|city_limit",i];nwr(around:2200,${lat},${lon})["amenity"~"charging_station|parking|restaurant|fast_food|car_wash"];nwr(around:2200,${lat},${lon})["tourism"="hotel"];nwr(around:2200,${lat},${lon})["leisure"="park"];nwr(around:2200,${lat},${lon})["landuse"="residential"];);out center 140;`;
+        const q = `[out:json][timeout:18];(way(around:45,${lat},${lon})["highway"];node(around:4000,${lat},${lon})["highway"="speed_camera"];node(around:4000,${lat},${lon})["enforcement"="maxspeed"];node(around:4000,${lat},${lon})["traffic_sign"~"maxspeed|speed|city_limit",i];nwr(around:2600,${lat},${lon})["amenity"~"charging_station|fuel|parking|restaurant|fast_food|cafe|hospital|clinic|pharmacy|bank|atm|car_wash|school"];nwr(around:2600,${lat},${lon})["shop"~"mall|supermarket|convenience|department_store"];nwr(around:2600,${lat},${lon})["public_transport"="station"];nwr(around:2600,${lat},${lon})["railway"="station"];nwr(around:2600,${lat},${lon})["tourism"="hotel"];nwr(around:2600,${lat},${lon})["leisure"="park"];nwr(around:2600,${lat},${lon})["landuse"="residential"];);out center 180;`;
         for (let attempt = 0; attempt < OVERPASS_MIRRORS.length; attempt += 1) {
           try {
             const res = await fetch(`${OVERPASS_MIRRORS[(overpassMirrorIdx + attempt) % OVERPASS_MIRRORS.length]}?data=${encodeURIComponent(q)}`);
@@ -1864,17 +2027,36 @@
             livePois = els.map(e => {
               const latP = e.lat || (e.center && e.center.lat), lonP = e.lon || (e.center && e.center.lon), t = e.tags || {};
               if (!latP || !lonP) return null;
-              const name = t.name || t.amenity || t.tourism || t.leisure || t.landuse;
-              if (t.amenity === 'charging_station') return { lat: latP, lon: lonP, kind: 'charging_station', name: name || 'EV Charging Station' };
-              if (t.amenity === 'parking') return { lat: latP, lon: lonP, kind: 'parking', name: name || 'Parking' };
-              if (t.amenity === 'restaurant' || t.amenity === 'fast_food') return { lat: latP, lon: lonP, kind: 'restaurant', name: name || 'Restaurant' };
-              if (t.tourism === 'hotel') return { lat: latP, lon: lonP, kind: 'hotel', name: name || 'Hotel' };
-              if (t.amenity === 'car_wash') return { lat: latP, lon: lonP, kind: 'car_wash', name: name || 'Car Wash' };
-              if (t.leisure === 'park') return { lat: latP, lon: lonP, kind: 'park', name: name || 'Park' };
-              if (t.landuse === 'residential') return { lat: latP, lon: lonP, kind: 'residential', name: name || 'Residential' };
-              return null;
+              let kind = null, fallbackName = null;
+              if (t.amenity === 'charging_station') { kind = 'charging_station'; fallbackName = 'EV Charging Station'; }
+              else if (t.amenity === 'fuel') { kind = 'fuel'; fallbackName = 'Fuel Station'; }
+              else if (t.amenity === 'parking') { kind = 'parking'; fallbackName = 'Parking'; }
+              else if (t.amenity === 'restaurant' || t.amenity === 'fast_food') { kind = 'restaurant'; fallbackName = 'Restaurant'; }
+              else if (t.amenity === 'cafe') { kind = 'cafe'; fallbackName = 'Cafe'; }
+              else if (t.amenity === 'hospital' || t.amenity === 'clinic') { kind = 'hospital'; fallbackName = 'Hospital / Clinic'; }
+              else if (t.amenity === 'pharmacy') { kind = 'pharmacy'; fallbackName = 'Pharmacy'; }
+              else if (t.amenity === 'bank' || t.amenity === 'atm') { kind = 'bank'; fallbackName = t.amenity === 'atm' ? 'ATM' : 'Bank'; }
+              else if (t.amenity === 'school') { kind = 'school'; fallbackName = 'School'; }
+              else if (t.amenity === 'car_wash') { kind = 'car_wash'; fallbackName = 'Car Wash'; }
+              else if (t.shop) { kind = 'shopping'; fallbackName = 'Shop / Mall'; }
+              else if (t.public_transport === 'station' || t.railway === 'station') { kind = 'transit'; fallbackName = 'Transit Station'; }
+              else if (t.tourism === 'hotel') { kind = 'hotel'; fallbackName = 'Hotel'; }
+              else if (t.leisure === 'park') { kind = 'park'; fallbackName = 'Park'; }
+              else if (t.landuse === 'residential') { kind = 'residential'; fallbackName = 'Residential'; }
+              if (!kind) return null;
+              return {
+                id: `${e.type}-${e.id}`,
+                lat: latP,
+                lon: lonP,
+                kind,
+                name: t.name || fallbackName,
+                address: formatOsmAddress(t)
+              };
             }).filter(Boolean);
-            renderPoiMarkers(); refreshMapAndSignList(); checkProximitySigns(currentLat, currentLon, currentHeading, prevLat !== null);
+            renderPoiMarkers();
+            if (!el.poiDropdownPanel.classList.contains('hidden')) renderPoiDropdownPlaces();
+            refreshMapAndSignList();
+            checkProximitySigns(currentLat, currentLon, currentHeading, prevLat !== null);
             return;
           } catch (e) {}
         }
