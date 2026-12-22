@@ -245,7 +245,6 @@
           <div class="hud-card rounded-3xl p-1.5 w-full h-full relative overflow-hidden">
             <div id="liveMap"></div>
 
-            <!-- Left Alert Column -->
             <div class="hud-alerts-left">
               <div id="navGuidanceBanner" class="hidden pointer-events-auto rounded-2xl px-2.5 py-1.5 bg-sky-950/92 border-2 border-sky-400 text-white shadow-lg flex items-center justify-between gap-1.5">
                 <div class="flex items-center gap-1.5 min-w-0">
@@ -277,7 +276,6 @@
               </div>
             </div>
 
-            <!-- Dedicated Speed Limit Sign Anchor -->
             <button id="speedSignBtn" type="button"
               class="hud-speed-anchor cursor-pointer"
               title="Tap to cycle speed limit">
@@ -286,7 +284,6 @@
               <span id="nextSignCountdownLabel" class="text-[9px] font-bold text-white bg-black/80 px-1.5 rounded mt-0.5 whitespace-nowrap">Next: -- m</span>
             </button>
 
-            <!-- POI Filter Chips -->
             <div class="hud-poi-row no-scrollbar">
               <button type="button" data-poi="all" class="poi-filter-btn px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-sky-500 text-white shrink-0 cursor-pointer">All POI</button>
               <button type="button" data-poi="parking" class="poi-filter-btn px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-slate-950/85 text-sky-200 border border-white/15 shrink-0 cursor-pointer">🅿️ Parking</button>
@@ -297,7 +294,6 @@
               <button type="button" data-poi="residential" class="poi-filter-btn px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-slate-950/85 text-sky-200 border border-white/15 shrink-0 cursor-pointer">🏠 Homes</button>
             </div>
 
-            <!-- Compact Right Action Rail -->
             <div class="hud-right-rail no-scrollbar">
               <button id="toggleTrafficBtn" type="button" class="bg-slate-950/92 border border-emerald-400/50 text-emerald-200 cursor-pointer">Traffic</button>
               <button id="centerMapBtn" type="button" class="bg-emerald-950/92 border border-emerald-400/60 text-emerald-200 cursor-pointer">Lock</button>
@@ -306,7 +302,6 @@
               <button id="quickReportBtn" type="button" class="bg-amber-950/92 border border-amber-400/60 text-amber-200 cursor-pointer">+ Pin</button>
             </div>
 
-            <!-- Bottom-inside-map HUD Dock -->
             <div class="absolute bottom-2.5 left-2.5 right-2.5 z-20 hud-card rounded-2xl px-3 py-2 space-y-1.5">
               <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2 min-w-0">
@@ -867,7 +862,7 @@
         if (!active && autoOpen) el.licenceModal.classList.remove('hidden');
       }
 
-      // ==================== BLUETOOTH LE CAR LINK (FIXED) ====================
+      // ==================== BLUETOOTH LE CAR LINK ====================
       function updateBtUi(connected, name) {
         el.headerBtBtn.textContent = connected ? 'BT: On' : 'BT: Off';
         el.headerBtBtn.className = connected
@@ -936,11 +931,8 @@
 
       el.connectBtBtn.addEventListener('click', connectCarBluetooth);
       el.headerBtBtn.addEventListener('click', () => {
-        if (btDevice && btDevice.gatt && btDevice.gatt.connected) {
-          showToast(`Connected: ${btDevice.name || 'Car BT'}`);
-        } else {
-          connectCarBluetooth();
-        }
+        if (btDevice && btDevice.gatt && btDevice.gatt.connected) showToast(`Connected: ${btDevice.name || 'Car BT'}`);
+        else connectCarBluetooth();
       });
       el.disconnectBtBtn.addEventListener('click', () => {
         try { if (btDevice && btDevice.gatt && btDevice.gatt.connected) btDevice.gatt.disconnect(); } catch (e) {}
@@ -957,17 +949,13 @@
           if (!audioCtx || audioCtx.state === 'closed') audioCtx = new Ctx();
           if (audioCtx.state === 'suspended') await audioCtx.resume();
           return audioCtx;
-        } catch (e) {
-          return null;
-        }
+        } catch (e) { return null; }
       }
 
       function scheduleAudioCtxSuspend() {
         clearTimeout(audioSuspendTimer);
         audioSuspendTimer = setTimeout(() => {
-          if (audioCtx && audioCtx.state === 'running') {
-            audioCtx.suspend().catch(() => {});
-          }
+          if (audioCtx && audioCtx.state === 'running') audioCtx.suspend().catch(() => {});
         }, 2500);
       }
 
@@ -979,10 +967,7 @@
           ? `${cachedVoices.length} voices ready${hasVi ? ' (VI + EN)' : ' (EN fallback)'}`
           : 'Tap Voice to unlock audio';
       }
-      if ('speechSynthesis' in window) {
-        refreshVoices();
-        window.speechSynthesis.onvoiceschanged = refreshVoices;
-      }
+      if ('speechSynthesis' in window) { refreshVoices(); window.speechSynthesis.onvoiceschanged = refreshVoices; }
 
       async function playRadarBeep(force = false) {
         if (!force && !state.soundAlerts) return;
@@ -992,27 +977,21 @@
         try {
           const ctx = await ensureAudioCtxForBeep();
           if (!ctx) return;
-          const osc = ctx.createOscillator();
-          const g = ctx.createGain();
+          const osc = ctx.createOscillator(), g = ctx.createGain();
           osc.type = 'triangle';
           osc.frequency.value = 1180;
           g.gain.setValueAtTime(0.001, ctx.currentTime);
           g.gain.exponentialRampToValueAtTime(0.14, ctx.currentTime + 0.02);
           g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.18);
-          osc.connect(g);
-          g.connect(ctx.destination);
-          osc.start();
-          osc.stop(ctx.currentTime + 0.19);
+          osc.connect(g); g.connect(ctx.destination);
+          osc.start(); osc.stop(ctx.currentTime + 0.19);
           scheduleAudioCtxSuspend();
         } catch (e) {}
       }
 
       function resetHungSpeechSynthesis() {
         if (!('speechSynthesis' in window)) return;
-        try {
-          window.speechSynthesis.resume();
-          window.speechSynthesis.cancel();
-        } catch (e) {}
+        try { window.speechSynthesis.resume(); window.speechSynthesis.cancel(); } catch (e) {}
       }
 
       function speakAlert(enText, viText, minGapMs = 6500, force = false) {
@@ -1020,77 +999,51 @@
         const now = Date.now();
         if (!force && now - lastVoiceTime < minGapMs) return;
         lastVoiceTime = now;
-
         playRadarBeep(force);
         const text = state.lang === 'vi' ? viText : enText;
-
         if (window.ApexNative && typeof window.ApexNative.speak === 'function') {
           try { window.ApexNative.speak(text, state.lang); return; } catch (e) {}
         }
         if (!('speechSynthesis' in window)) return;
-
         try {
           if (cachedVoices.length === 0) refreshVoices();
           const wantVi = state.lang === 'vi';
           const viVoice = cachedVoices.find(v => /vi/i.test(v.lang));
           const enVoice = cachedVoices.find(v => /en/i.test(v.lang));
-
-          // Recover if an earlier in-car / Android Auto session got stuck
-          if (window.speechSynthesis.speaking && (now - lastUtteranceStartedAt > 5000)) {
-            resetHungSpeechSynthesis();
-          } else if (window.speechSynthesis.paused) {
-            window.speechSynthesis.resume();
-          }
-
+          if (window.speechSynthesis.speaking && (now - lastUtteranceStartedAt > 5000)) resetHungSpeechSynthesis();
+          else if (window.speechSynthesis.paused) window.speechSynthesis.resume();
           const utter = new SpeechSynthesisUtterance(text);
           if (wantVi && viVoice) { utter.voice = viVoice; utter.lang = viVoice.lang; }
           else if (enVoice) { utter.voice = enVoice; utter.lang = enVoice.lang; }
           else { utter.lang = wantVi ? 'vi-VN' : 'en-US'; }
-          utter.rate = 1.02;
-          utter.volume = 1.0;
-
+          utter.rate = 1.02; utter.volume = 1.0;
           utter.onstart = () => { lastUtteranceStartedAt = Date.now(); };
           utter.onend = () => { clearTimeout(ttsWatchdogTimer); };
           utter.onerror = () => { clearTimeout(ttsWatchdogTimer); resetHungSpeechSynthesis(); };
-
           if (force) {
             window.speechSynthesis.cancel();
-            setTimeout(() => {
-              try { window.speechSynthesis.speak(utter); } catch (e) {}
-            }, 90);
+            setTimeout(() => { try { window.speechSynthesis.speak(utter); } catch (e) {} }, 90);
           } else {
             window.speechSynthesis.speak(utter);
           }
-
           clearTimeout(ttsWatchdogTimer);
-          ttsWatchdogTimer = setTimeout(() => {
-            if (window.speechSynthesis.speaking) resetHungSpeechSynthesis();
-          }, 7000);
-        } catch (e) {
-          resetHungSpeechSynthesis();
-        }
+          ttsWatchdogTimer = setTimeout(() => { if (window.speechSynthesis.speaking) resetHungSpeechSynthesis(); }, 7000);
+        } catch (e) { resetHungSpeechSynthesis(); }
       }
 
-      // Re-sync audio & TTS when returning from Android Auto / BT switch
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') {
-          refreshVoices();
-          resetHungSpeechSynthesis();
-          if (btDevice && btDevice.gatt && !btDevice.gatt.connected) {
-            cleanupBtHandles();
-          }
+          refreshVoices(); resetHungSpeechSynthesis();
+          if (btDevice && btDevice.gatt && !btDevice.gatt.connected) cleanupBtHandles();
         }
       });
 
       el.testVoiceBtn.addEventListener('click', () => {
-        ensureAudioCtxForBeep();
-        refreshVoices();
-        resetHungSpeechSynthesis();
+        ensureAudioCtxForBeep(); refreshVoices(); resetHungSpeechSynthesis();
         speakAlert(
           `APEX voice guidance active. Speed limit ${convertSpeed(activeLimitKmh)} ${state.unit}.`,
           `Cảnh báo giọng nói APEX đã bật. Giới hạn ${convertSpeed(activeLimitKmh)} ki lô mét trên giờ.`,
-          0,
-          true
+          0, true
         );
         showToast('Testing voice & radar beep...');
       });
@@ -1146,8 +1099,7 @@
         const rad = (currentHeading * Math.PI) / 180;
         const aheadLat = currentLat + (600 / 111320) * Math.cos(rad);
         const aheadLon = currentLon + (600 / (111320 * Math.cos((currentLat * Math.PI) / 180))) * Math.sin(rad);
-        let best = activeRoute.coords[activeRoute.coords.length - 1];
-        let bestScore = Infinity;
+        let best = activeRoute.coords[activeRoute.coords.length - 1], bestScore = Infinity;
         for (let i = 0; i < activeRoute.coords.length; i += 4) {
           const [lat, lon] = activeRoute.coords[i];
           const d = distanceMeters(aheadLat, aheadLon, lat, lon);
@@ -1160,10 +1112,7 @@
       function applyTomtomTileLayer() {
         if (tomtomTrafficLayer) { map.removeLayer(tomtomTrafficLayer); tomtomTrafficLayer = null; }
         const key = (state.tomtomKey || '').trim();
-        if (!key || !trafficEnabled) {
-          el.tomtomStatusPill.textContent = key ? 'Traffic Off' : 'OSM Free Mode';
-          return;
-        }
+        if (!key || !trafficEnabled) { el.tomtomStatusPill.textContent = key ? 'Traffic Off' : 'OSM Free Mode'; return; }
         tomtomErrorNotified = false;
         const style = TILE_SOURCES[tileSourceIdx % TILE_SOURCES.length].darkFilter ? 'relative0-dark' : 'relative0';
         tomtomTrafficLayer = L.tileLayer(
@@ -1251,7 +1200,7 @@
         renderPoiMarkers();
       }));
 
-      // ==================== SAVED PLACES, PARKING & SEARCH ====================
+      // ==================== SAVED PLACES, PARKING & SEARCH (FIXED) ====================
       function renderSavedPlaces() {
         el.savedPlacesList.innerHTML = savedPlaces.map((p, i) => `<div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-black/30 border border-white/10"><button type="button" data-i="${i}" class="go-place text-left font-bold text-white truncate cursor-pointer flex-1">${p.tag} ${p.name}</button><button type="button" data-del="${i}" class="del-place text-red-300 text-[10px] font-bold cursor-pointer">✕</button></div>`).join('') || '<p class="text-sky-300/70">No saved addresses yet.</p>';
         el.savedPlacesList.querySelectorAll('.go-place').forEach(b => b.addEventListener('click', () => { const p = savedPlaces[Number(b.dataset.i)]; buildRouteTo({ lat: p.lat, lon: p.lon, display_name: p.name }); switchTab('drive'); }));
@@ -1285,22 +1234,95 @@
         return `Continue straight${road}`;
       }
 
-      async function searchAddresses(query) {
-        const q = query.trim(); if (!q) return showToast('Enter an address to search.');
-        el.routeStatusBadge.textContent = 'Searching...';
-        const viewbox = `${currentLon - 0.6},${currentLat - 0.6},${currentLon + 0.6},${currentLat + 0.6}`;
+      async function fetchWithTimeout(url, opts = {}, ms = 7000) {
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), ms);
         try {
-          const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=6&addressdetails=1&viewbox=${encodeURIComponent(viewbox)}&q=${encodeURIComponent(q)}`, { headers: { Accept: 'application/json' } });
-          const items = res.ok ? await res.json() : [];
-          el.routeStatusBadge.textContent = `${items.length} found`;
-          if (!items.length) return (el.searchResultsList.innerHTML = '<p class="text-xs text-amber-300">No matching addresses found.</p>');
-          el.searchResultsList.innerHTML = items.map((it, idx) => `<button type="button" data-idx="${idx}" class="addr-result-btn w-full text-left p-2.5 rounded-xl bg-black/35 border border-white/10 hover:border-sky-400/50 cursor-pointer"><p class="text-xs font-extrabold text-white line-clamp-2">${it.display_name}</p></button>`).join('');
-          el.searchResultsList.querySelectorAll('.addr-result-btn').forEach(btn => btn.addEventListener('click', () => {
-            const chosen = items[Number(btn.getAttribute('data-idx'))];
-            upsertPlace('🕒', chosen.display_name.split(',').slice(0, 2).join(', '), chosen.lat, chosen.lon);
-            buildRouteTo(chosen);
+          return await fetch(url, Object.assign({}, opts, { signal: ctrl.signal }));
+        } finally {
+          clearTimeout(t);
+        }
+      }
+
+      async function searchNominatim(q) {
+        const urls = [
+          `https://nominatim.openstreetmap.org/search?format=json&limit=6&addressdetails=1&countrycodes=vn&q=${encodeURIComponent(q)}`,
+          `https://nominatim.openstreetmap.org/search?format=json&limit=6&addressdetails=1&q=${encodeURIComponent(q)}`
+        ];
+        for (const u of urls) {
+          try {
+            const res = await fetchWithTimeout(u, { headers: { Accept: 'application/json' } });
+            if (!res.ok) continue;
+            const data = await res.json();
+            if (Array.isArray(data) && data.length) {
+              return data.map(it => ({ lat: Number(it.lat), lon: Number(it.lon), display_name: it.display_name }));
+            }
+          } catch (e) {}
+        }
+        return [];
+      }
+
+      async function searchPhoton(q) {
+        try {
+          const u = `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6&lat=${currentLat}&lon=${currentLon}`;
+          const res = await fetchWithTimeout(u);
+          if (!res.ok) return [];
+          const data = await res.json();
+          const feats = (data && data.features) || [];
+          return feats.map(f => {
+            const [lon, lat] = (f.geometry && f.geometry.coordinates) || [];
+            const p = f.properties || {};
+            const label = [p.name, p.street, p.city || p.district || p.state, p.country].filter(Boolean).join(', ');
+            return (typeof lat === 'number' && typeof lon === 'number') ? { lat, lon, display_name: label || q } : null;
+          }).filter(Boolean);
+        } catch (e) {
+          return [];
+        }
+      }
+
+      async function searchTomtom(q) {
+        const key = (state.tomtomKey || '').trim();
+        if (!key) return [];
+        try {
+          const u = `https://api.tomtom.com/search/2/search/${encodeURIComponent(q)}.json?key=${encodeURIComponent(key)}&limit=6&lat=${currentLat}&lon=${currentLon}`;
+          const res = await fetchWithTimeout(u);
+          if (!res.ok) return [];
+          const data = await res.json();
+          return ((data && data.results) || []).map(r => ({
+            lat: r.position.lat,
+            lon: r.position.lon,
+            display_name: (r.address && r.address.freeformAddress) || r.poi && r.poi.name || q
           }));
-        } catch (e) { el.routeStatusBadge.textContent = 'Error'; }
+        } catch (e) {
+          return [];
+        }
+      }
+
+      async function searchAddresses(query) {
+        const q = query.trim();
+        if (!q) return showToast('Enter an address to search.');
+        el.routeStatusBadge.textContent = 'Searching...';
+        el.routeStatusBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/20 text-sky-300';
+
+        let items = await searchNominatim(q);
+        if (!items.length) items = await searchPhoton(q);
+        if (!items.length) items = await searchTomtom(q);
+
+        if (!items.length) {
+          el.routeStatusBadge.textContent = 'No match';
+          el.routeStatusBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300';
+          el.searchResultsList.innerHTML = '<p class="text-xs text-amber-300">No results or search providers timed out. Check connection and retry.</p>';
+          return;
+        }
+
+        el.routeStatusBadge.textContent = `${items.length} found`;
+        el.routeStatusBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300';
+        el.searchResultsList.innerHTML = items.map((it, idx) => `<button type="button" data-idx="${idx}" class="addr-result-btn w-full text-left p-2.5 rounded-xl bg-black/35 border border-white/10 hover:border-sky-400/50 cursor-pointer"><p class="text-xs font-extrabold text-white line-clamp-2">${it.display_name}</p></button>`).join('');
+        el.searchResultsList.querySelectorAll('.addr-result-btn').forEach(btn => btn.addEventListener('click', () => {
+          const chosen = items[Number(btn.getAttribute('data-idx'))];
+          upsertPlace('🕒', chosen.display_name.split(',').slice(0, 2).join(', '), chosen.lat, chosen.lon);
+          buildRouteTo(chosen);
+        }));
       }
 
       async function buildRouteTo(destItem) {
@@ -1308,9 +1330,12 @@
         const destName = destItem.display_name.split(',').slice(0, 3).join(', ');
         el.routeStatusBadge.textContent = 'Routing...';
         try {
-          const res = await fetch(`https://router.project-osrm.org/route/v1/driving/${currentLon},${currentLat};${destLon},${destLat}?overview=full&geometries=geojson&steps=true`);
+          const res = await fetchWithTimeout(`https://router.project-osrm.org/route/v1/driving/${currentLon},${currentLat};${destLon},${destLat}?overview=full&geometries=geojson&steps=true`, {}, 9000);
           const route = res.ok ? ((await res.json()).routes || [])[0] : null;
-          if (!route) return showToast('Could not calculate driving route.');
+          if (!route) {
+            el.routeStatusBadge.textContent = 'Route Error';
+            return showToast('Could not calculate driving route.');
+          }
           const coords = route.geometry.coordinates.map(([lon, lat]) => [lat, lon]);
           const steps = (route.legs[0] && route.legs[0].steps) || [];
           activeRoute = { name: destName, lat: destLat, lon: destLon, coords, distanceM: route.distance, durationS: route.duration, steps };
@@ -1324,7 +1349,10 @@
           el.routeStatusBadge.textContent = 'Route Ready';
           pullRealtimeOverpassData(currentLat, currentLon, true);
           pullTomtomFlowData(currentLat, currentLon);
-        } catch (e) { el.routeStatusBadge.textContent = 'Route Error'; }
+        } catch (e) {
+          el.routeStatusBadge.textContent = 'Route Error';
+          showToast('Routing timed out. Try again.');
+        }
       }
 
       function stopNavigation() {
@@ -1420,9 +1448,7 @@
           el.nextSignCountdownLabel.textContent = 'Next: -- m';
           lastAnnouncedSignId = '';
           activeLimitKmh = state.roadSpeedLimitKmh || 60;
-          updateMapStatusSubline();
-          syncHudOffsets();
-          return;
+          updateMapStatusSubline(); syncHudOffsets(); return;
         }
         const meters = Math.round(closest.dist), signLimit = Number(closest.limitKmh) || state.roadSpeedLimitKmh || 60;
         el.nextSignCountdownLabel.textContent = `Next: ${meters} m → ${convertSpeed(signLimit)}`;
@@ -1432,8 +1458,7 @@
         el.proximityBanner.classList.remove('hidden');
         if (closest.type === 'camera') playRadarBeep();
         if (lastAnnouncedSignId !== closest.id) { lastAnnouncedSignId = closest.id; speakAlert(`${closest.label} in ${meters} meters`, `Phía trước còn ${meters} mét có ${closest.labelVi || closest.label}`, 3500); }
-        updateMapStatusSubline();
-        syncHudOffsets();
+        updateMapStatusSubline(); syncHudOffsets();
       }
 
       function checkProximitySigns(lat, lon, heading, movedEnough) {
@@ -1473,12 +1498,8 @@
             if (road) {
               el.roadNameLabel.textContent = `Road: ${road.tags.name || road.tags.ref || road.tags.highway}`;
               const parsed = parseMaxspeedTag(road.tags['maxspeed:forward'] || road.tags.maxspeed);
-              if (parsed) {
-                state.roadSpeedLimitKmh = parsed; activeLimitKmh = parsed; el.signSourceTag.textContent = 'OSM';
-              } else {
-                const est = inferVnRoadLimit(road.tags);
-                state.roadSpeedLimitKmh = est; activeLimitKmh = est; el.signSourceTag.textContent = 'EST';
-              }
+              if (parsed) { state.roadSpeedLimitKmh = parsed; activeLimitKmh = parsed; el.signSourceTag.textContent = 'OSM'; }
+              else { const est = inferVnRoadLimit(road.tags); state.roadSpeedLimitKmh = est; activeLimitKmh = est; el.signSourceTag.textContent = 'EST'; }
               saveState(); renderPresetButtons(); renderSpeedHUD();
             }
             liveOsmSigns = els.filter(e => e.type === 'node' && e.tags && (e.tags.highway === 'speed_camera' || e.tags.enforcement === 'maxspeed' || e.tags.traffic_sign)).map(n => {
