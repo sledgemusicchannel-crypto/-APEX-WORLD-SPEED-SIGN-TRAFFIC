@@ -95,17 +95,17 @@
     input[type="range"].hud-slider {
       -webkit-appearance: none;
       appearance: none;
-      height: 8px;
+      height: 6px;
       border-radius: 9999px;
-      background: rgba(255, 255, 255, 0.15);
+      background: rgba(255, 255, 255, 0.16);
     }
     input[type="range"].hud-slider::-webkit-slider-thumb {
       -webkit-appearance: none;
-      width: 24px;
-      height: 24px;
+      width: 18px;
+      height: 18px;
       border-radius: 50%;
       background: #00b4ff;
-      border: 3px solid #ffffff;
+      border: 2px solid #ffffff;
       cursor: pointer;
     }
     .modal-backdrop {
@@ -138,6 +138,30 @@
       transition: transform 0.22s linear;
       will-change: transform;
       filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.72));
+    }
+
+    /* Realtime Route Traffic Ribbon */
+    .route-traffic-track {
+      position: relative;
+      height: 12px;
+      border-radius: 9999px;
+      overflow: hidden;
+      display: flex;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+    .route-traffic-seg {
+      height: 100%;
+      transition: width 0.35s ease, background-color 0.35s ease;
+    }
+    .route-arrow-marker {
+      position: absolute;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      transition: left 0.25s linear;
+      z-index: 4;
+      filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.85));
+      pointer-events: none;
     }
 
     .hud-alerts-left {
@@ -212,7 +236,7 @@
     }
     .poi-detail-card {
       position: absolute;
-      bottom: 116px;
+      bottom: 122px;
       left: 10px;
       right: 76px;
       z-index: 27;
@@ -234,7 +258,7 @@
         left: 14px;
         right: auto;
         width: 440px;
-        bottom: 124px;
+        bottom: 132px;
       }
       .hud-right-rail {
         bottom: 20px;
@@ -286,7 +310,7 @@
           </div>
         </div>
         <div class="mt-1 flex items-center justify-between text-[10px] text-sky-200/75 gap-2">
-          <span id="engineStatusBar" class="truncate">🟢 Clear • 🔷 Light • 🟡 Delay • 🔴 Heavy</span>
+          <span id="engineStatusBar" class="truncate">🟢 Clear • 🔷 Light • 🔶 Delay • 🔴 Heavy</span>
           <span id="cameraCountBadge" class="shrink-0 px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-amber-300 font-bold">0 Cams • 0 POI</span>
         </div>
       </header>
@@ -408,6 +432,35 @@
               <button id="quickReportBtn" type="button" class="bg-amber-950/92 border border-amber-400/60 text-amber-200 cursor-pointer">+ Pin</button>
             </div>
 
+            <!-- REALTIME ROUTE TRAFFIC & TRAVEL BAR (replaces static Test Speed Slider when routing) -->
+            <div id="routeTrafficBar" class="hidden absolute bottom-[112px] left-3 right-20 lg:left-4 lg:right-auto lg:w-[440px] z-30 hud-card rounded-2xl px-3 py-2 space-y-1.5 border border-sky-400/40">
+              <div class="flex items-center justify-between gap-2 text-[10px]">
+                <span id="routeFlowTitle" class="font-black text-white truncate">Route Traffic • 🟢 Clear</span>
+                <span id="routeFlowMetrics" class="font-extrabold text-sky-300 shrink-0">-- km • ETA --</span>
+              </div>
+              <div class="relative py-1">
+                <div id="routeTrafficTrack" class="route-traffic-track">
+                  <div class="route-traffic-seg" style="width:100%;background:#10b981;"></div>
+                </div>
+                <div id="routeArrowMarker" class="route-arrow-marker" style="left:0%;">
+                  <svg viewBox="0 0 24 24" width="18" height="18">
+                    <path d="M5 12 L19 5 L15.5 12 L19 19 Z" transform="rotate(180 12 12)" fill="#00b4ff" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/>
+                  </svg>
+                </div>
+              </div>
+              <div class="flex items-center justify-between text-[9px] text-sky-200/80 font-bold">
+                <span id="routeFlowRemaining">Remaining: -- km</span>
+                <span id="routeFlowUpdated">Live flow</span>
+              </div>
+              <div id="simSliderContainer" class="hidden pt-1 border-t border-white/10">
+                <div class="flex items-center justify-between text-[10px] font-bold mb-0.5">
+                  <span class="text-sky-200">Test Speed Slider</span>
+                  <span id="simSliderReadout" class="text-apex-gold font-black">0 km/h</span>
+                </div>
+                <input id="simSpeedSlider" type="range" min="0" max="150" value="0" class="w-full hud-slider" />
+              </div>
+            </div>
+
             <div class="hud-speed-dock hud-card rounded-2xl px-3 py-2 space-y-1.5">
               <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2 min-w-0">
@@ -457,18 +510,10 @@
                 <button id="cycleTrafficBtn" type="button" class="cursor-pointer">Traffic: <strong id="trafficStatusText" class="text-amber-400">Moderate</strong></button>
               </div>
             </div>
-
-            <div id="simSliderContainer" class="hidden absolute bottom-[112px] left-3 right-20 lg:left-4 lg:right-auto lg:w-[440px] z-30 hud-card rounded-2xl p-2.5">
-              <div class="flex items-center justify-between text-[10px] font-bold mb-1">
-                <span class="text-sky-200">Test Speed Slider</span>
-                <span id="simSliderReadout" class="text-apex-gold font-black">0 km/h</span>
-              </div>
-              <input id="simSpeedSlider" type="range" min="0" max="150" value="0" class="w-full hud-slider" />
-            </div>
           </div>
         </section>
 
-        <!-- SEARCH & SAVED PLACES TAB (EDITABLE HOME, WORK & SAVED) -->
+        <!-- SEARCH & SAVED PLACES TAB -->
         <section id="tab-search" class="tab-panel hidden h-full overflow-y-auto space-y-3 pb-2 max-w-4xl mx-auto w-full">
           <div class="hud-card rounded-3xl p-4 space-y-3">
             <div class="flex items-center justify-between">
@@ -492,7 +537,6 @@
               <button id="bookmarkSpotBtn" type="button" class="py-2 rounded-xl bg-amber-500/20 text-[10px] font-extrabold text-amber-200 cursor-pointer">🔖 Save</button>
             </div>
 
-            <!-- Editable Home & Work Cards -->
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <div class="p-2.5 rounded-2xl bg-black/30 border border-white/10 flex items-center justify-between gap-2">
                 <button id="homeCardRouteBtn" type="button" class="min-w-0 flex-1 text-left cursor-pointer">
@@ -633,7 +677,6 @@
             <button id="saveProfileNameBtn" type="button" class="px-3 py-2 rounded-xl btn-electric text-[11px] font-extrabold text-white shrink-0 cursor-pointer">Save</button>
           </div>
 
-          <!-- Businesses -->
           <div class="hud-card rounded-3xl p-4 space-y-3">
             <div class="flex items-center justify-between">
               <h3 class="text-sm font-black text-apex-gold">Your Businesses</h3>
@@ -642,7 +685,6 @@
             <div id="businessList" class="space-y-2 text-xs"></div>
           </div>
 
-          <!-- Personalization -->
           <div class="hud-card rounded-3xl p-4 space-y-3">
             <h3 class="text-sm font-black text-white">Map Personalization</h3>
             <label class="flex items-center justify-between text-xs font-bold text-sky-100 cursor-pointer">
@@ -659,7 +701,6 @@
             </label>
           </div>
 
-          <!-- Timeline -->
           <div class="hud-card rounded-3xl p-4 space-y-2.5">
             <div class="flex items-center justify-between">
               <h3 class="text-sm font-black text-white">Timeline (Trips &amp; Visits)</h3>
@@ -671,7 +712,6 @@
             <div id="timelineList" class="space-y-1.5 max-h-56 overflow-y-auto text-xs"></div>
           </div>
 
-          <!-- Map History -->
           <div class="hud-card rounded-3xl p-4 space-y-2.5">
             <div class="flex items-center justify-between">
               <h3 class="text-sm font-black text-white">Map History</h3>
@@ -939,6 +979,14 @@
         'https://maps.mail.ru/osm/tools/overpass/api/interpreter'
       ];
 
+      // Traffic flow color codes: green=clear, blue=light, gold/diamond=delay, red=heavy
+      const FLOW_COLORS = {
+        clear:  { hex: '#10b981', icon: '🟢', label: 'Clear' },
+        light:  { hex: '#00b4ff', icon: '🔷', label: 'Light' },
+        delay:  { hex: '#f59e0b', icon: '🔶', label: 'Delay' },
+        heavy:  { hex: '#ef4444', icon: '🔴', label: 'Heavy' }
+      };
+
       const POI_META = {
         all: { icon: '📍', label: 'All POI' },
         charging_station: { icon: '⚡', label: 'EV Charging' },
@@ -1014,7 +1062,7 @@
         { label: 'Heavy', color: 'text-red-400' }
       ];
 
-      let activeRoute = null, navigating = false, simRouteTimer = null, simRouteIdx = 0, navStartLat = null, navStartLon = null, navStartedAt = 0;
+      let activeRoute = null, routeSegments = [], navigating = false, simRouteTimer = null, simRouteIdx = 0, navStartLat = null, navStartLon = null, navStartedAt = 0;
       let btDevice = null, btServer = null, btTxCharacteristic = null, btConnecting = false, lastBtSend = 0;
       let audioCtx = null, audioSuspendTimer = null;
       let ttsWatchdogTimer = null, lastUtteranceStartedAt = 0;
@@ -1091,6 +1139,13 @@
         gpsBtnLabel: document.getElementById('gpsBtnLabel'),
         toggleSimBtn: document.getElementById('toggleSimBtn'),
         simBtnLabel: document.getElementById('simBtnLabel'),
+        routeTrafficBar: document.getElementById('routeTrafficBar'),
+        routeFlowTitle: document.getElementById('routeFlowTitle'),
+        routeFlowMetrics: document.getElementById('routeFlowMetrics'),
+        routeTrafficTrack: document.getElementById('routeTrafficTrack'),
+        routeArrowMarker: document.getElementById('routeArrowMarker'),
+        routeFlowRemaining: document.getElementById('routeFlowRemaining'),
+        routeFlowUpdated: document.getElementById('routeFlowUpdated'),
         simSliderContainer: document.getElementById('simSliderContainer'),
         simSpeedSlider: document.getElementById('simSpeedSlider'),
         simSliderReadout: document.getElementById('simSliderReadout'),
@@ -1342,7 +1397,7 @@
             ? 'nav-tab-btn py-2 rounded-2xl text-[10px] font-extrabold text-sky-400 bg-sky-500/15 border border-sky-400/30 cursor-pointer'
             : 'nav-tab-btn py-2 rounded-2xl text-[10px] font-extrabold text-sky-200/65 hover:text-white cursor-pointer';
         });
-        if (tabName === 'drive') setTimeout(() => { map.invalidateSize(); syncHudOffsets(); }, 150);
+        if (tabName === 'drive') setTimeout(() => { map.invalidateSize(); syncHudOffsets(); updateRouteTrafficBar(); }, 150);
         if (tabName === 'stats') { refreshMapAndSignList(); updateOfflineStats(); }
         if (tabName === 'profile') { renderBusinesses(); renderTimeline(); renderHistory(); }
       }
@@ -1369,9 +1424,7 @@
       });
 
       document.addEventListener('click', (e) => {
-        if (el.poiMenuWrap && !el.poiMenuWrap.contains(e.target)) {
-          setPoiDropdownOpen(false);
-        }
+        if (el.poiMenuWrap && !el.poiMenuWrap.contains(e.target)) setPoiDropdownOpen(false);
       });
 
       document.addEventListener('keydown', (e) => {
@@ -1415,9 +1468,7 @@
         el.poiDetailCard.classList.remove('hidden');
 
         const addr = await resolvePoiAddress(poi);
-        if (selectedPoi === poi) {
-          el.poiDetailAddress.textContent = addr;
-        }
+        if (selectedPoi === poi) el.poiDetailAddress.textContent = addr;
       }
 
       el.closePoiDetailBtn.addEventListener('click', () => el.poiDetailCard.classList.add('hidden'));
@@ -1501,11 +1552,7 @@
         el.btDeviceLabel.textContent = `Device: ${connected ? (name || 'BLE Car Bridge') : 'None'}`;
       }
 
-      function cleanupBtHandles() {
-        btTxCharacteristic = null;
-        btServer = null;
-        updateBtUi(false);
-      }
+      function cleanupBtHandles() { btTxCharacteristic = null; btServer = null; updateBtUi(false); }
 
       async function connectCarBluetooth() {
         if (btConnecting) return;
@@ -1523,25 +1570,18 @@
           });
           btDevice = device;
           device.removeEventListener('gattserverdisconnected', cleanupBtHandles);
-          device.addEventListener('gattserverdisconnected', () => {
-            cleanupBtHandles();
-            showToast('Car Bluetooth disconnected.');
-          });
+          device.addEventListener('gattserverdisconnected', () => { cleanupBtHandles(); showToast('Car Bluetooth disconnected.'); });
           btServer = await device.gatt.connect();
           try {
             const svc = await btServer.getPrimaryService('0000ffe0-0000-1000-8000-00805f9b34fb');
             btTxCharacteristic = await svc.getCharacteristic('0000ffe1-0000-1000-8000-00805f9b34fb');
-          } catch (e) {
-            btTxCharacteristic = null;
-          }
+          } catch (e) { btTxCharacteristic = null; }
           updateBtUi(true, device.name);
           showToast(`Connected to ${device.name || 'Bluetooth device'}`);
         } catch (err) {
           cleanupBtHandles();
           showToast('BLE cancelled. Pair car audio in phone Bluetooth settings.');
-        } finally {
-          btConnecting = false;
-        }
+        } finally { btConnecting = false; }
       }
 
       function sendTelemetryOverBt() {
@@ -1569,7 +1609,6 @@
 
       // ==================== VOICE GUIDANCE + CAR A2DP FOCUS SAFE ====================
       let cachedVoices = [];
-
       async function ensureAudioCtxForBeep() {
         try {
           const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -1579,21 +1618,15 @@
           return audioCtx;
         } catch (e) { return null; }
       }
-
       function scheduleAudioCtxSuspend() {
         clearTimeout(audioSuspendTimer);
-        audioSuspendTimer = setTimeout(() => {
-          if (audioCtx && audioCtx.state === 'running') audioCtx.suspend().catch(() => {});
-        }, 2500);
+        audioSuspendTimer = setTimeout(() => { if (audioCtx && audioCtx.state === 'running') audioCtx.suspend().catch(() => {}); }, 2500);
       }
-
       function refreshVoices() {
         if (!('speechSynthesis' in window)) return (el.voiceEngineStatus.textContent = 'Voice API not supported');
         cachedVoices = window.speechSynthesis.getVoices() || [];
         const hasVi = cachedVoices.some(v => /vi/i.test(v.lang));
-        el.voiceEngineStatus.textContent = cachedVoices.length
-          ? `${cachedVoices.length} voices ready${hasVi ? ' (VI + EN)' : ' (EN fallback)'}`
-          : 'Tap Voice to unlock audio';
+        el.voiceEngineStatus.textContent = cachedVoices.length ? `${cachedVoices.length} voices ready${hasVi ? ' (VI + EN)' : ' (EN fallback)'}` : 'Tap Voice to unlock audio';
       }
       if ('speechSynthesis' in window) { refreshVoices(); window.speechSynthesis.onvoiceschanged = refreshVoices; }
 
@@ -1606,8 +1639,7 @@
           const ctx = await ensureAudioCtxForBeep();
           if (!ctx) return;
           const osc = ctx.createOscillator(), g = ctx.createGain();
-          osc.type = 'triangle';
-          osc.frequency.value = 1180;
+          osc.type = 'triangle'; osc.frequency.value = 1180;
           g.gain.setValueAtTime(0.001, ctx.currentTime);
           g.gain.exponentialRampToValueAtTime(0.14, ctx.currentTime + 0.02);
           g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.18);
@@ -1616,12 +1648,10 @@
           scheduleAudioCtxSuspend();
         } catch (e) {}
       }
-
       function resetHungSpeechSynthesis() {
         if (!('speechSynthesis' in window)) return;
         try { window.speechSynthesis.resume(); window.speechSynthesis.cancel(); } catch (e) {}
       }
-
       function speakAlert(enText, viText, minGapMs = 6500, force = false) {
         if (!force && !state.soundAlerts) return;
         const now = Date.now();
@@ -1648,12 +1678,8 @@
           utter.onstart = () => { lastUtteranceStartedAt = Date.now(); };
           utter.onend = () => { clearTimeout(ttsWatchdogTimer); };
           utter.onerror = () => { clearTimeout(ttsWatchdogTimer); resetHungSpeechSynthesis(); };
-          if (force) {
-            window.speechSynthesis.cancel();
-            setTimeout(() => { try { window.speechSynthesis.speak(utter); } catch (e) {} }, 90);
-          } else {
-            window.speechSynthesis.speak(utter);
-          }
+          if (force) { window.speechSynthesis.cancel(); setTimeout(() => { try { window.speechSynthesis.speak(utter); } catch (e) {} }, 90); }
+          else { window.speechSynthesis.speak(utter); }
           clearTimeout(ttsWatchdogTimer);
           ttsWatchdogTimer = setTimeout(() => { if (window.speechSynthesis.speaking) resetHungSpeechSynthesis(); }, 7000);
         } catch (e) { resetHungSpeechSynthesis(); }
@@ -1668,11 +1694,7 @@
 
       el.testVoiceBtn.addEventListener('click', () => {
         ensureAudioCtxForBeep(); refreshVoices(); resetHungSpeechSynthesis();
-        speakAlert(
-          `APEX voice guidance active. Speed limit ${convertSpeed(activeLimitKmh)} ${state.unit}.`,
-          `Cảnh báo giọng nói APEX đã bật. Giới hạn ${convertSpeed(activeLimitKmh)} ki lô mét trên giờ.`,
-          0, true
-        );
+        speakAlert(`APEX voice guidance active. Speed limit ${convertSpeed(activeLimitKmh)} ${state.unit}.`, `Cảnh báo giọng nói APEX đã bật. Giới hạn ${convertSpeed(activeLimitKmh)} ki lô mét trên giờ.`, 0, true);
         showToast('Testing voice & radar beep...');
       });
 
@@ -1756,6 +1778,91 @@
         return best;
       }
 
+      function classifyFlow(ratio) {
+        if (ratio >= 0.85) return 'clear';
+        if (ratio >= 0.65) return 'light';
+        if (ratio >= 0.42) return 'delay';
+        return 'heavy';
+      }
+
+      function buildRouteSegments(coords, baseStateKey) {
+        const segCount = Math.min(8, Math.max(3, Math.floor(coords.length / 12)));
+        const chunk = Math.max(1, Math.floor(coords.length / segCount));
+        const keys = ['clear', 'light', 'delay', 'heavy'];
+        const segs = [];
+        for (let i = 0; i < segCount; i += 1) {
+          const startIdx = i * chunk;
+          const endIdx = i === segCount - 1 ? coords.length - 1 : Math.min(coords.length - 1, (i + 1) * chunk);
+          const pts = coords.slice(startIdx, endIdx + 1);
+          if (pts.length < 2) continue;
+          let lenM = 0;
+          for (let j = 1; j < pts.length; j += 1) lenM += distanceMeters(pts[j - 1][0], pts[j - 1][1], pts[j][0], pts[j][1]);
+          const shifted = keys[(keys.indexOf(baseStateKey) + (i % 2 === 0 ? 0 : (i % 3 === 0 ? 1 : 0))) % keys.length];
+          const stateKey = i === 0 ? baseStateKey : shifted;
+          segs.push({ pts, lenM, stateKey });
+        }
+        return segs;
+      }
+
+      function drawColoredRoute(coords, baseStateKey) {
+        routeLayer.clearLayers();
+        if (!coords || coords.length < 2) return;
+        const key = baseStateKey || (trafficIndex === 0 ? 'clear' : (trafficIndex === 2 ? 'heavy' : 'light'));
+        routeSegments = buildRouteSegments(coords, key);
+        routeSegments.forEach(seg => {
+          const info = FLOW_COLORS[seg.stateKey] || FLOW_COLORS.light;
+          L.polyline(seg.pts, { color: info.hex, weight: 7, opacity: 0.94, lineCap: 'round', lineJoin: 'round' }).addTo(routeLayer);
+        });
+      }
+
+      function updateRouteTrafficBar() {
+        const show = Boolean(activeRoute) || state.simMode;
+        el.routeTrafficBar.classList.toggle('hidden', !show);
+        el.simSliderContainer.classList.toggle('hidden', !state.simMode);
+        if (!show) return;
+
+        if (!activeRoute) {
+          const st = trafficIndex === 0 ? 'clear' : (trafficIndex === 2 ? 'heavy' : 'light');
+          const info = FLOW_COLORS[st];
+          el.routeFlowTitle.textContent = `Free Drive • ${info.icon} ${info.label}`;
+          el.routeFlowMetrics.textContent = `${convertSpeed(currentSpeedKmh)} ${state.unit}`;
+          el.routeTrafficTrack.innerHTML = `<div class="route-traffic-seg" style="width:100%;background:${info.hex};"></div>`;
+          el.routeArrowMarker.style.left = `${Math.min(96, Math.max(4, (currentSpeedKmh / 140) * 100))}%`;
+          el.routeFlowRemaining.textContent = 'Select a destination for route flow';
+          el.routeFlowUpdated.textContent = 'Sim / Live';
+          return;
+        }
+
+        // Compute remaining distance along route from current position
+        let bestIdx = 0, bestDist = Infinity;
+        for (let i = 0; i < activeRoute.coords.length; i += 1) {
+          const d = distanceMeters(currentLat, currentLon, activeRoute.coords[i][0], activeRoute.coords[i][1]);
+          if (d < bestDist) { bestDist = d; bestIdx = i; }
+        }
+        const progressPct = Math.min(100, Math.max(0, (bestIdx / Math.max(1, activeRoute.coords.length - 1)) * 100));
+        const remKm = Math.max(0, (activeRoute.distanceM / 1000) * (1 - progressPct / 100));
+
+        const segs = routeSegments.length ? routeSegments : buildRouteSegments(activeRoute.coords, 'light');
+        const totalLen = Math.max(1, segs.reduce((a, s) => a + s.lenM, 0));
+        el.routeTrafficTrack.innerHTML = segs.map(s => {
+          const w = Math.max(6, (s.lenM / totalLen) * 100);
+          const info = FLOW_COLORS[s.stateKey] || FLOW_COLORS.light;
+          return `<div class="route-traffic-seg" style="width:${w.toFixed(1)}%;background:${info.hex};"></div>`;
+        }).join('');
+
+        const activeSeg = segs[Math.min(segs.length - 1, Math.floor((progressPct / 100) * segs.length))] || segs[0];
+        const flowInfo = FLOW_COLORS[(activeSeg && activeSeg.stateKey) || 'light'];
+        const speedFactor = activeSeg && activeSeg.stateKey === 'heavy' ? 0.45 : (activeSeg && activeSeg.stateKey === 'delay' ? 0.68 : 1.0);
+        const effSpeed = Math.max(20, (currentSpeedKmh || (activeLimitKmh * 0.85)) * speedFactor);
+        const etaMin = Math.max(1, Math.round((remKm / effSpeed) * 60));
+
+        el.routeFlowTitle.textContent = `${activeRoute.name} • ${flowInfo.icon} ${flowInfo.label}`;
+        el.routeFlowMetrics.textContent = `${convertDist(remKm)} ${state.unit === 'mph' ? 'mi' : 'km'} • ETA ${etaMin}m`;
+        el.routeArrowMarker.style.left = `${progressPct.toFixed(1)}%`;
+        el.routeFlowRemaining.textContent = `Traveled ${Math.round(progressPct)}% • ${flowInfo.stateKey === 'delay' ? '🔶 Delay' : flowInfo.label}`;
+        el.routeFlowUpdated.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      }
+
       function applyTomtomTileLayer() {
         if (tomtomTrafficLayer) { map.removeLayer(tomtomTrafficLayer); tomtomTrafficLayer = null; }
         const key = (state.tomtomKey || '').trim();
@@ -1788,21 +1895,28 @@
 
       async function pullTomtomFlowData(lat, lon) {
         const key = (state.tomtomKey || '').trim();
-        if (!key || !trafficEnabled) return;
+        if (!key || !trafficEnabled) { updateRouteTrafficBar(); return; }
         const now = Date.now();
-        if (now - lastTomtomFetch < 20000) return;
+        if (now - lastTomtomFetch < 15000) { updateRouteTrafficBar(); return; }
         lastTomtomFetch = now;
         try {
           const here = await fetchFlowAt(lat, lon, key);
           if (!here) return;
           const ratio = here.currentSpeed / here.freeFlowSpeed;
-          trafficIndex = ratio < 0.45 ? 2 : (ratio < 0.78 ? 1 : 0);
+          const flowKey = classifyFlow(ratio);
+          trafficIndex = flowKey === 'heavy' ? 2 : (flowKey === 'clear' ? 0 : 1);
           renderTrafficWidget();
           const aheadPt = getLookaheadPoint();
           const ahead = aheadPt ? await fetchFlowAt(aheadPt[0], aheadPt[1], key) : null;
-          const aheadRatio = ahead ? ahead.currentSpeed / ahead.freeFlowSpeed : 1;
-          const aheadNote = ahead && aheadRatio < 0.65 ? ` • Ahead: ${Math.round(ahead.currentSpeed)} km/h` : '';
-          el.engineStatusBar.textContent = `Flow ${Math.round(here.currentSpeed)}/${Math.round(here.freeFlowSpeed)} km/h${aheadNote}`;
+          const aheadRatio = ahead ? ahead.currentSpeed / ahead.freeFlowSpeed : ratio;
+          if (activeRoute && activeRoute.coords) {
+            drawColoredRoute(activeRoute.coords, flowKey);
+            if (routeSegments.length && ahead) {
+              routeSegments[routeSegments.length - 1].stateKey = classifyFlow(aheadRatio);
+            }
+          }
+          updateRouteTrafficBar();
+          el.engineStatusBar.textContent = `Flow ${Math.round(here.currentSpeed)}/${Math.round(here.freeFlowSpeed)} km/h • ${FLOW_COLORS[flowKey].icon} ${FLOW_COLORS[flowKey].label}`;
         } catch (e) {}
       }
 
@@ -1813,6 +1927,7 @@
           : 'bg-slate-950/92 border border-white/20 text-slate-300 cursor-pointer';
         el.toggleTrafficBtn.textContent = trafficEnabled ? 'Traffic' : 'Traf: Off';
         applyTomtomTileLayer();
+        updateRouteTrafficBar();
         showToast(trafficEnabled ? 'Traffic layer ON' : 'Traffic layer OFF');
       });
 
@@ -1832,9 +1947,7 @@
         if (el.navIconPreview) el.navIconPreview.innerHTML = svg;
         document.querySelectorAll('.vtype-btn').forEach(b => {
           const act = b.getAttribute('data-vtype') === state.vehicleType;
-          b.className = act
-            ? 'vtype-btn py-2 rounded-xl bg-sky-500 text-white text-[10px] font-extrabold cursor-pointer'
-            : 'vtype-btn py-2 rounded-xl bg-black/30 text-sky-200 border border-white/10 text-[10px] font-extrabold cursor-pointer';
+          b.className = act ? 'vtype-btn py-2 rounded-xl bg-sky-500 text-white text-[10px] font-extrabold cursor-pointer' : 'vtype-btn py-2 rounded-xl bg-black/30 text-sky-200 border border-white/10 text-[10px] font-extrabold cursor-pointer';
         });
         document.querySelectorAll('.vcolor-btn').forEach(b => {
           const act = b.getAttribute('data-vcolor').toLowerCase() === String(state.vehicleColor).toLowerCase();
@@ -1843,20 +1956,8 @@
         });
         carMarker.setIcon(makeCarIcon());
       }
-      document.querySelectorAll('.vtype-btn').forEach(b => b.addEventListener('click', () => {
-        state.vehicleType = b.getAttribute('data-vtype');
-        saveState(); renderVehiclePickerUi(); showToast(`Icon: ${state.vehicleType.toUpperCase()}`);
-      }));
-      document.querySelectorAll('.vcolor-btn').forEach(b => b.addEventListener('click', () => {
-        state.vehicleColor = b.getAttribute('data-vcolor');
-        saveState(); renderVehiclePickerUi();
-      }));
-
-      function drawCleanRoute(coords) {
-        routeLayer.clearLayers();
-        if (!coords || coords.length < 2) return;
-        L.polyline(coords, { color: '#00b4ff', weight: 6, opacity: 0.9 }).addTo(routeLayer);
-      }
+      document.querySelectorAll('.vtype-btn').forEach(b => b.addEventListener('click', () => { state.vehicleType = b.getAttribute('data-vtype'); saveState(); renderVehiclePickerUi(); showToast(`Icon: ${state.vehicleType.toUpperCase()}`); }));
+      document.querySelectorAll('.vcolor-btn').forEach(b => b.addEventListener('click', () => { state.vehicleColor = b.getAttribute('data-vcolor'); saveState(); renderVehiclePickerUi(); }));
 
       function renderPoiMarkers() {
         poiMarkersLayer.clearLayers();
@@ -1875,8 +1976,6 @@
         });
       }
 
-      window.__apexRouteTo = (lat, lon, enc) => { buildRouteTo({ lat, lon, display_name: decodeURIComponent(enc) }); switchTab('drive'); };
-
       document.querySelectorAll('.poi-filter-btn').forEach(b => b.addEventListener('click', (e) => {
         e.stopPropagation();
         poiFilter = b.getAttribute('data-poi');
@@ -1884,9 +1983,7 @@
         el.poiActiveLabel.textContent = poiFilter === 'all' ? 'All POI' : `${meta.icon} ${meta.label}`;
         document.querySelectorAll('.poi-filter-btn').forEach(x => {
           const act = x.getAttribute('data-poi') === poiFilter;
-          x.className = act
-            ? 'poi-filter-btn px-2 py-1.5 rounded-lg text-[10px] font-extrabold bg-sky-500 text-white text-left cursor-pointer'
-            : 'poi-filter-btn px-2 py-1.5 rounded-lg text-[10px] font-extrabold bg-black/35 text-sky-200 border border-white/10 text-left cursor-pointer';
+          x.className = act ? 'poi-filter-btn px-2 py-1.5 rounded-lg text-[10px] font-extrabold bg-sky-500 text-white text-left cursor-pointer' : 'poi-filter-btn px-2 py-1.5 rounded-lg text-[10px] font-extrabold bg-black/35 text-sky-200 border border-white/10 text-left cursor-pointer';
         });
         renderPoiMarkers();
         renderPoiDropdownPlaces();
@@ -1900,14 +1997,12 @@
         try { localStorage.setItem(HISTORY_KEY, JSON.stringify(mapHistory)); } catch (e) {}
         renderHistory();
       }
-
       function renderHomeWorkCards() {
         const home = savedPlaces.find(x => x.tag === '🏠');
         const work = savedPlaces.find(x => x.tag === '💼');
         el.homeCardLabel.textContent = home ? home.name : 'Not set — tap Edit';
         el.workCardLabel.textContent = work ? work.name : 'Not set — tap Edit';
       }
-
       function openEditPlaceModal(index, defaultTag) {
         editPlaceIndex = index;
         if (index >= 0 && savedPlaces[index]) {
@@ -1926,7 +2021,6 @@
         }
         el.editPlaceModal.classList.remove('hidden');
       }
-
       el.closeEditPlaceBtn.addEventListener('click', () => el.editPlaceModal.classList.add('hidden'));
       el.useGpsForEditPlaceBtn.addEventListener('click', () => {
         el.editPlaceLat.value = currentLat.toFixed(6);
@@ -1934,14 +2028,9 @@
         if (!el.editPlaceName.value.trim()) el.editPlaceName.value = `GPS (${currentLat.toFixed(4)}, ${currentLon.toFixed(4)})`;
       });
       el.saveEditPlaceBtn.addEventListener('click', () => {
-        const tag = el.editPlaceTag.value;
-        const name = el.editPlaceName.value.trim() || 'Saved Place';
-        const lat = Number(el.editPlaceLat.value);
-        const lon = Number(el.editPlaceLon.value);
+        const tag = el.editPlaceTag.value, name = el.editPlaceName.value.trim() || 'Saved Place', lat = Number(el.editPlaceLat.value), lon = Number(el.editPlaceLon.value);
         if (Number.isNaN(lat) || Number.isNaN(lon)) return showToast('Enter valid latitude and longitude.');
-        if (tag === '🏠' || tag === '💼' || tag === '🅿️') {
-          savedPlaces = savedPlaces.filter((x, idx) => x.tag !== tag || idx === editPlaceIndex);
-        }
+        if (tag === '🏠' || tag === '💼' || tag === '🅿️') savedPlaces = savedPlaces.filter((x, idx) => x.tag !== tag || idx === editPlaceIndex);
         const entry = { tag, name, lat, lon };
         if (editPlaceIndex >= 0 && editPlaceIndex < savedPlaces.length) savedPlaces[editPlaceIndex] = entry;
         else savedPlaces.unshift(entry);
@@ -1950,7 +2039,6 @@
         renderSavedPlaces();
         showToast(`Saved ${tag} ${name}`);
       });
-
       function renderSavedPlaces() {
         renderHomeWorkCards();
         el.savedPlacesList.innerHTML = savedPlaces.map((p, i) => `
@@ -1960,38 +2048,21 @@
             <button type="button" data-del="${i}" class="del-place px-1.5 py-0.5 text-red-300 text-[10px] font-bold cursor-pointer shrink-0">✕</button>
           </div>
         `).join('') || '<p class="text-sky-300/70">No saved addresses yet.</p>';
-        el.savedPlacesList.querySelectorAll('.go-place').forEach(b => b.addEventListener('click', () => {
-          const p = savedPlaces[Number(b.dataset.i)];
-          buildRouteTo({ lat: p.lat, lon: p.lon, display_name: p.name });
-          switchTab('drive');
-        }));
+        el.savedPlacesList.querySelectorAll('.go-place').forEach(b => b.addEventListener('click', () => { const p = savedPlaces[Number(b.dataset.i)]; buildRouteTo({ lat: p.lat, lon: p.lon, display_name: p.name }); switchTab('drive'); }));
         el.savedPlacesList.querySelectorAll('.edit-place').forEach(b => b.addEventListener('click', () => openEditPlaceModal(Number(b.dataset.edit))));
-        el.savedPlacesList.querySelectorAll('.del-place').forEach(b => b.addEventListener('click', () => {
-          savedPlaces.splice(Number(b.dataset.del), 1);
-          localStorage.setItem(SAVED_PLACES_KEY, JSON.stringify(savedPlaces));
-          renderSavedPlaces();
-        }));
+        el.savedPlacesList.querySelectorAll('.del-place').forEach(b => b.addEventListener('click', () => { savedPlaces.splice(Number(b.dataset.del), 1); localStorage.setItem(SAVED_PLACES_KEY, JSON.stringify(savedPlaces)); renderSavedPlaces(); }));
       }
-
       function upsertPlace(tag, name, lat, lon) {
         if (tag === '🏠' || tag === '💼' || tag === '🅿️') savedPlaces = savedPlaces.filter(x => x.tag !== tag);
         savedPlaces.unshift({ tag, name, lat: Number(lat), lon: Number(lon) });
         localStorage.setItem(SAVED_PLACES_KEY, JSON.stringify(savedPlaces.slice(0, 60)));
         renderSavedPlaces();
       }
-
-      el.editHomeBtn.addEventListener('click', () => {
-        const idx = savedPlaces.findIndex(x => x.tag === '🏠');
-        openEditPlaceModal(idx, '🏠');
-      });
-      el.editWorkBtn.addEventListener('click', () => {
-        const idx = savedPlaces.findIndex(x => x.tag === '💼');
-        openEditPlaceModal(idx, '💼');
-      });
+      el.editHomeBtn.addEventListener('click', () => openEditPlaceModal(savedPlaces.findIndex(x => x.tag === '🏠'), '🏠'));
+      el.editWorkBtn.addEventListener('click', () => openEditPlaceModal(savedPlaces.findIndex(x => x.tag === '💼'), '💼'));
       el.addCustomPlaceBtn.addEventListener('click', () => openEditPlaceModal(-1, '🔖'));
       el.homeCardRouteBtn.addEventListener('click', () => el.goHomeBtn.click());
       el.workCardRouteBtn.addEventListener('click', () => el.goWorkBtn.click());
-
       el.saveParkingBtn.addEventListener('click', () => { upsertPlace('🅿️', `Parked (${currentLat.toFixed(4)}, ${currentLon.toFixed(4)})`, currentLat, currentLon); showToast('Parking spot saved.'); });
       el.setHomeFromGpsBtn.addEventListener('click', () => { upsertPlace('🏠', 'Home (GPS)', currentLat, currentLon); showToast('Home updated.'); });
       el.bookmarkSpotBtn.addEventListener('click', () => { upsertPlace('🔖', el.addressSearchInput.value.trim() || 'Bookmarked Spot', currentLat, currentLon); showToast('Bookmarked.'); });
@@ -2014,262 +2085,111 @@
             </div>
           </div>
         `).join('') || '<p class="text-sky-300/70">No businesses added yet. Tap + Add Business.</p>';
-        el.businessList.querySelectorAll('[data-route-biz]').forEach(btn => btn.addEventListener('click', () => {
-          const b = businesses[Number(btn.dataset.routeBiz)];
-          buildRouteTo({ lat: b.lat, lon: b.lon, display_name: `${b.name}, ${b.address || ''}` });
-          switchTab('drive');
-        }));
+        el.businessList.querySelectorAll('[data-route-biz]').forEach(btn => btn.addEventListener('click', () => { const b = businesses[Number(btn.dataset.routeBiz)]; buildRouteTo({ lat: b.lat, lon: b.lon, display_name: `${b.name}, ${b.address || ''}` }); switchTab('drive'); }));
         el.businessList.querySelectorAll('[data-edit-biz]').forEach(btn => btn.addEventListener('click', () => openBusinessModal(Number(btn.dataset.editBiz))));
-        el.businessList.querySelectorAll('[data-del-biz]').forEach(btn => btn.addEventListener('click', () => {
-          businesses.splice(Number(btn.dataset.delBiz), 1);
-          localStorage.setItem(BUSINESSES_KEY, JSON.stringify(businesses));
-          renderBusinesses();
-        }));
+        el.businessList.querySelectorAll('[data-del-biz]').forEach(btn => btn.addEventListener('click', () => { businesses.splice(Number(btn.dataset.delBiz), 1); localStorage.setItem(BUSINESSES_KEY, JSON.stringify(businesses)); renderBusinesses(); }));
       }
-
       function openBusinessModal(idx) {
         editBizIndex = idx;
         if (idx >= 0 && businesses[idx]) {
           const b = businesses[idx];
-          el.businessModalTitle.textContent = 'Edit Business';
-          el.bizNameInput.value = b.name || '';
-          el.bizCategoryInput.value = b.category || '';
-          el.bizAddressInput.value = b.address || '';
-          el.bizPhoneInput.value = b.phone || '';
-          el.bizLatInput.value = b.lat || currentLat;
-          el.bizLonInput.value = b.lon || currentLon;
+          el.businessModalTitle.textContent = 'Edit Business'; el.bizNameInput.value = b.name || ''; el.bizCategoryInput.value = b.category || '';
+          el.bizAddressInput.value = b.address || ''; el.bizPhoneInput.value = b.phone || ''; el.bizLatInput.value = b.lat || currentLat; el.bizLonInput.value = b.lon || currentLon;
         } else {
-          el.businessModalTitle.textContent = 'Add Business';
-          el.bizNameInput.value = '';
-          el.bizCategoryInput.value = '';
-          el.bizAddressInput.value = '';
-          el.bizPhoneInput.value = '';
-          el.bizLatInput.value = currentLat.toFixed(6);
-          el.bizLonInput.value = currentLon.toFixed(6);
+          el.businessModalTitle.textContent = 'Add Business'; el.bizNameInput.value = ''; el.bizCategoryInput.value = '';
+          el.bizAddressInput.value = ''; el.bizPhoneInput.value = ''; el.bizLatInput.value = currentLat.toFixed(6); el.bizLonInput.value = currentLon.toFixed(6);
         }
         el.businessModal.classList.remove('hidden');
       }
-
       el.openAddBusinessBtn.addEventListener('click', () => openBusinessModal(-1));
       el.closeBusinessModalBtn.addEventListener('click', () => el.businessModal.classList.add('hidden'));
-      el.useGpsForBizBtn.addEventListener('click', () => {
-        el.bizLatInput.value = currentLat.toFixed(6);
-        el.bizLonInput.value = currentLon.toFixed(6);
-      });
+      el.useGpsForBizBtn.addEventListener('click', () => { el.bizLatInput.value = currentLat.toFixed(6); el.bizLonInput.value = currentLon.toFixed(6); });
       el.saveBusinessBtn.addEventListener('click', () => {
-        const name = el.bizNameInput.value.trim();
-        if (!name) return showToast('Enter a business name.');
-        const entry = {
-          name,
-          category: el.bizCategoryInput.value.trim() || 'Business',
-          address: el.bizAddressInput.value.trim(),
-          phone: el.bizPhoneInput.value.trim(),
-          lat: Number(el.bizLatInput.value) || currentLat,
-          lon: Number(el.bizLonInput.value) || currentLon
-        };
-        if (editBizIndex >= 0 && editBizIndex < businesses.length) businesses[editBizIndex] = entry;
-        else businesses.unshift(entry);
-        localStorage.setItem(BUSINESSES_KEY, JSON.stringify(businesses));
-        el.businessModal.classList.add('hidden');
-        renderBusinesses();
-        showToast('Business saved.');
+        const name = el.bizNameInput.value.trim(); if (!name) return showToast('Enter a business name.');
+        const entry = { name, category: el.bizCategoryInput.value.trim() || 'Business', address: el.bizAddressInput.value.trim(), phone: el.bizPhoneInput.value.trim(), lat: Number(el.bizLatInput.value) || currentLat, lon: Number(el.bizLonInput.value) || currentLon };
+        if (editBizIndex >= 0 && editBizIndex < businesses.length) businesses[editBizIndex] = entry; else businesses.unshift(entry);
+        localStorage.setItem(BUSINESSES_KEY, JSON.stringify(businesses)); el.businessModal.classList.add('hidden'); renderBusinesses(); showToast('Business saved.');
       });
-
       function addTimelineEntry(title, distKm, durMin) {
         if (!state.prefRecordTimeline) return;
-        timelineLogs.unshift({
-          title,
-          distKm: Number(distKm || 0).toFixed(1),
-          durMin: Math.max(1, Math.round(durMin || 1)),
-          at: new Date().toLocaleString()
-        });
+        timelineLogs.unshift({ title, distKm: Number(distKm || 0).toFixed(1), durMin: Math.max(1, Math.round(durMin || 1)), at: new Date().toLocaleString() });
         timelineLogs = timelineLogs.slice(0, 50);
         try { localStorage.setItem(TIMELINE_KEY, JSON.stringify(timelineLogs)); } catch (e) {}
         renderTimeline();
       }
       function renderTimeline() {
-        el.timelineList.innerHTML = timelineLogs.map(t => `
-          <div class="p-2 rounded-xl bg-black/30 border border-white/10 flex items-center justify-between gap-2">
-            <div class="min-w-0">
-              <p class="font-bold text-white truncate">🛣️ ${t.title}</p>
-              <p class="text-[10px] text-sky-300/80">${t.at}</p>
-            </div>
-            <span class="text-[10px] font-extrabold text-emerald-300 shrink-0">${t.distKm} km • ${t.durMin}m</span>
-          </div>
-        `).join('') || '<p class="text-sky-300/70">No trips recorded yet.</p>';
+        el.timelineList.innerHTML = timelineLogs.map(t => `<div class="p-2 rounded-xl bg-black/30 border border-white/10 flex items-center justify-between gap-2"><div class="min-w-0"><p class="font-bold text-white truncate">🛣️ ${t.title}</p><p class="text-[10px] text-sky-300/80">${t.at}</p></div><span class="text-[10px] font-extrabold text-emerald-300 shrink-0">${t.distKm} km • ${t.durMin}m</span></div>`).join('') || '<p class="text-sky-300/70">No trips recorded yet.</p>';
       }
-      el.logCurrentTripBtn.addEventListener('click', () => {
-        const dest = activeRoute ? activeRoute.name : `GPS (${currentLat.toFixed(4)}, ${currentLon.toFixed(4)})`;
-        addTimelineEntry(`Drive to ${dest}`, tripDistanceKm || 0.5, tripSeconds / 60 || 2);
-        showToast('Trip added to Timeline.');
-      });
+      el.logCurrentTripBtn.addEventListener('click', () => { addTimelineEntry(`Drive to ${activeRoute ? activeRoute.name : 'GPS'}`, tripDistanceKm || 0.5, tripSeconds / 60 || 2); showToast('Trip added to Timeline.'); });
       el.clearTimelineBtn.addEventListener('click', () => { timelineLogs = []; localStorage.setItem(TIMELINE_KEY, '[]'); renderTimeline(); });
-
       function renderHistory() {
-        el.mapHistoryList.innerHTML = mapHistory.map((h, i) => `
-          <div class="p-2 rounded-xl bg-black/30 border border-white/10 flex items-center justify-between gap-2">
-            <button type="button" data-hist="${i}" class="go-hist text-left font-bold text-white truncate flex-1 cursor-pointer">🕒 ${h.name}</button>
-            <span class="text-[9px] text-sky-300/70 shrink-0">${h.at}</span>
-          </div>
-        `).join('') || '<p class="text-sky-300/70">No map history yet.</p>';
-        el.mapHistoryList.querySelectorAll('.go-hist').forEach(btn => btn.addEventListener('click', () => {
-          const h = mapHistory[Number(btn.dataset.hist)];
-          buildRouteTo({ lat: h.lat, lon: h.lon, display_name: h.name });
-          switchTab('drive');
-        }));
+        el.mapHistoryList.innerHTML = mapHistory.map((h, i) => `<div class="p-2 rounded-xl bg-black/30 border border-white/10 flex items-center justify-between gap-2"><button type="button" data-hist="${i}" class="go-hist text-left font-bold text-white truncate flex-1 cursor-pointer">🕒 ${h.name}</button><span class="text-[9px] text-sky-300/70 shrink-0">${h.at}</span></div>`).join('') || '<p class="text-sky-300/70">No map history yet.</p>';
+        el.mapHistoryList.querySelectorAll('.go-hist').forEach(btn => btn.addEventListener('click', () => { const h = mapHistory[Number(btn.dataset.hist)]; buildRouteTo({ lat: h.lat, lon: h.lon, display_name: h.name }); switchTab('drive'); }));
       }
       el.clearHistoryBtn.addEventListener('click', () => { mapHistory = []; localStorage.setItem(HISTORY_KEY, '[]'); renderHistory(); });
-
       el.profileNameInput.value = state.profileName || 'APEX Driver';
-      el.saveProfileNameBtn.addEventListener('click', () => {
-        state.profileName = el.profileNameInput.value.trim() || 'APEX Driver';
-        saveState();
-        showToast('Profile saved.');
-      });
-      el.prefAutoFollow.checked = state.prefAutoFollow !== false;
-      el.prefTrafficDefault.checked = state.prefTrafficDefault !== false;
-      el.prefRecordTimeline.checked = state.prefRecordTimeline !== false;
+      el.saveProfileNameBtn.addEventListener('click', () => { state.profileName = el.profileNameInput.value.trim() || 'APEX Driver'; saveState(); showToast('Profile saved.'); });
+      el.prefAutoFollow.checked = state.prefAutoFollow !== false; el.prefTrafficDefault.checked = state.prefTrafficDefault !== false; el.prefRecordTimeline.checked = state.prefRecordTimeline !== false;
       el.prefAutoFollow.addEventListener('change', () => { state.prefAutoFollow = el.prefAutoFollow.checked; followGps = state.prefAutoFollow; saveState(); });
       el.prefTrafficDefault.addEventListener('change', () => { state.prefTrafficDefault = el.prefTrafficDefault.checked; trafficEnabled = state.prefTrafficDefault; applyTomtomTileLayer(); saveState(); });
       el.prefRecordTimeline.addEventListener('change', () => { state.prefRecordTimeline = el.prefRecordTimeline.checked; saveState(); });
 
       // ==================== ROUTING & DUAL-REGION SEARCH ====================
-      function maneuverIcon(type, modifier) {
-        if (type === 'arrive') return '🏁';
-        if (modifier && /left/i.test(modifier)) return '↰';
-        if (modifier && /right/i.test(modifier)) return '↱';
-        return '⬆';
-      }
-      function formatManeuverText(step) {
-        const road = step.name ? ` onto ${step.name}` : '';
-        if (step.maneuver && step.maneuver.type === 'arrive') return 'Arrive at destination';
-        const mod = (step.maneuver && step.maneuver.modifier) || '';
-        if (/left/i.test(mod)) return `Turn left${road}`;
-        if (/right/i.test(mod)) return `Turn right${road}`;
-        return `Continue straight${road}`;
-      }
-
-      async function fetchWithTimeout(url, opts = {}, ms = 7000) {
-        const ctrl = new AbortController();
-        const t = setTimeout(() => ctrl.abort(), ms);
-        try { return await fetch(url, Object.assign({}, opts, { signal: ctrl.signal })); }
-        finally { clearTimeout(t); }
-      }
+      function maneuverIcon(type, modifier) { if (type === 'arrive') return '🏁'; if (modifier && /left/i.test(modifier)) return '↰'; if (modifier && /right/i.test(modifier)) return '↱'; return '⬆'; }
+      function formatManeuverText(step) { const road = step.name ? ` onto ${step.name}` : ''; if (step.maneuver && step.maneuver.type === 'arrive') return 'Arrive at destination'; const mod = (step.maneuver && step.maneuver.modifier) || ''; if (/left/i.test(mod)) return `Turn left${road}`; if (/right/i.test(mod)) return `Turn right${road}`; return `Continue straight${road}`; }
+      async function fetchWithTimeout(url, opts = {}, ms = 7000) { const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), ms); try { return await fetch(url, Object.assign({}, opts, { signal: ctrl.signal })); } finally { clearTimeout(t); } }
 
       async function searchVietmap(q) {
-        const key = (state.vietmapKey || '').trim();
-        if (!key) return [];
+        const key = (state.vietmapKey || '').trim(); if (!key) return [];
         try {
-          const u = `https://maps.vietmap.vn/api/search/v3?apikey=${encodeURIComponent(key)}&text=${encodeURIComponent(q)}&focus=${currentLat},${currentLon}`;
-          const res = await fetchWithTimeout(u);
+          const res = await fetchWithTimeout(`https://maps.vietmap.vn/api/search/v3?apikey=${encodeURIComponent(key)}&text=${encodeURIComponent(q)}&focus=${currentLat},${currentLon}`);
           if (!res.ok) return [];
-          const data = await res.json();
-          if (!Array.isArray(data) || !data.length) return [];
+          const data = await res.json(); if (!Array.isArray(data) || !data.length) return [];
           const out = [];
           for (const it of data.slice(0, 5)) {
             if (it.ref_id) {
               try {
                 const pr = await fetchWithTimeout(`https://maps.vietmap.vn/api/place/v3?apikey=${encodeURIComponent(key)}&refid=${encodeURIComponent(it.ref_id)}`, {}, 5000);
-                if (pr.ok) {
-                  const p = await pr.json();
-                  if (typeof p.lat === 'number' && typeof p.lng === 'number') {
-                    out.push({ lat: p.lat, lon: p.lng, display_name: p.display || it.display || it.name || q, source: 'VIETMAP' });
-                    continue;
-                  }
-                }
+                if (pr.ok) { const p = await pr.json(); if (typeof p.lat === 'number' && typeof p.lng === 'number') { out.push({ lat: p.lat, lon: p.lng, display_name: p.display || it.display || it.name || q, source: 'VIETMAP' }); continue; } }
               } catch (e) {}
             }
           }
           return out;
         } catch (e) { return []; }
       }
-
       async function searchTomtom(q) {
-        const key = (state.tomtomKey || '').trim();
-        if (!key) return [];
+        const key = (state.tomtomKey || '').trim(); if (!key) return [];
         try {
-          const u = `https://api.tomtom.com/search/2/search/${encodeURIComponent(q)}.json?key=${encodeURIComponent(key)}&limit=6&lat=${currentLat}&lon=${currentLon}`;
-          const res = await fetchWithTimeout(u);
+          const res = await fetchWithTimeout(`https://api.tomtom.com/search/2/search/${encodeURIComponent(q)}.json?key=${encodeURIComponent(key)}&limit=6&lat=${currentLat}&lon=${currentLon}`);
           if (!res.ok) return [];
           const data = await res.json();
-          return ((data && data.results) || []).map(r => ({
-            lat: r.position.lat,
-            lon: r.position.lon,
-            display_name: (r.address && r.address.freeformAddress) || (r.poi && r.poi.name) || q,
-            source: 'TomTom'
-          }));
+          return ((data && data.results) || []).map(r => ({ lat: r.position.lat, lon: r.position.lon, display_name: (r.address && r.address.freeformAddress) || (r.poi && r.poi.name) || q, source: 'TomTom' }));
         } catch (e) { return []; }
       }
-
       async function searchNominatim(q) {
-        const urls = isInVietnam(currentLat, currentLon)
-          ? [
-              `https://nominatim.openstreetmap.org/search?format=json&limit=6&addressdetails=1&countrycodes=vn&q=${encodeURIComponent(q)}`,
-              `https://nominatim.openstreetmap.org/search?format=json&limit=6&addressdetails=1&q=${encodeURIComponent(q)}`
-            ]
-          : [`https://nominatim.openstreetmap.org/search?format=json&limit=6&addressdetails=1&q=${encodeURIComponent(q)}`];
-        for (const u of urls) {
-          try {
-            const res = await fetchWithTimeout(u, { headers: { Accept: 'application/json' } });
-            if (!res.ok) continue;
-            const data = await res.json();
-            if (Array.isArray(data) && data.length) {
-              return data.map(it => ({ lat: Number(it.lat), lon: Number(it.lon), display_name: it.display_name, source: 'OSM' }));
-            }
-          } catch (e) {}
-        }
+        const urls = isInVietnam(currentLat, currentLon) ? [`https://nominatim.openstreetmap.org/search?format=json&limit=6&addressdetails=1&countrycodes=vn&q=${encodeURIComponent(q)}`, `https://nominatim.openstreetmap.org/search?format=json&limit=6&addressdetails=1&q=${encodeURIComponent(q)}`] : [`https://nominatim.openstreetmap.org/search?format=json&limit=6&addressdetails=1&q=${encodeURIComponent(q)}`];
+        for (const u of urls) { try { const res = await fetchWithTimeout(u, { headers: { Accept: 'application/json' } }); if (!res.ok) continue; const data = await res.json(); if (Array.isArray(data) && data.length) return data.map(it => ({ lat: Number(it.lat), lon: Number(it.lon), display_name: it.display_name, source: 'OSM' })); } catch (e) {} }
         return [];
       }
-
       async function searchPhoton(q) {
         try {
-          const u = `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6&lat=${currentLat}&lon=${currentLon}`;
-          const res = await fetchWithTimeout(u);
+          const res = await fetchWithTimeout(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6&lat=${currentLat}&lon=${currentLon}`);
           if (!res.ok) return [];
-          const data = await res.json();
-          const feats = (data && data.features) || [];
-          return feats.map(f => {
-            const [lon, lat] = (f.geometry && f.geometry.coordinates) || [];
-            const p = f.properties || {};
-            const label = [p.name, p.street, p.city || p.district || p.state, p.country].filter(Boolean).join(', ');
-            return (typeof lat === 'number' && typeof lon === 'number') ? { lat, lon, display_name: label || q, source: 'Photon' } : null;
-          }).filter(Boolean);
+          const feats = ((await res.json()).features) || [];
+          return feats.map(f => { const [lon, lat] = (f.geometry && f.geometry.coordinates) || []; const p = f.properties || {}; const label = [p.name, p.street, p.city || p.district || p.state, p.country].filter(Boolean).join(', '); return (typeof lat === 'number' && typeof lon === 'number') ? { lat, lon, display_name: label || q, source: 'Photon' } : null; }).filter(Boolean);
         } catch (e) { return []; }
       }
-
       async function searchAddresses(query) {
-        const q = query.trim();
-        if (!q) return showToast('Enter an address to search.');
+        const q = query.trim(); if (!q) return showToast('Enter an address to search.');
         el.routeStatusBadge.textContent = 'Searching...';
-        el.routeStatusBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/20 text-sky-300';
-
-        const inVn = isInVietnam(currentLat, currentLon);
-        const pipeline = inVn
-          ? [searchVietmap, searchTomtom, searchNominatim, searchPhoton]
-          : [searchTomtom, searchNominatim, searchPhoton, searchVietmap];
-
+        const pipeline = isInVietnam(currentLat, currentLon) ? [searchVietmap, searchTomtom, searchNominatim, searchPhoton] : [searchTomtom, searchNominatim, searchPhoton, searchVietmap];
         let items = [];
-        for (const fn of pipeline) {
-          items = await fn(q);
-          if (items.length) break;
-        }
-
-        if (!items.length) {
-          el.routeStatusBadge.textContent = 'No match';
-          el.routeStatusBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300';
-          el.searchResultsList.innerHTML = '<p class="text-xs text-amber-300">No results or search providers timed out. Check connection and retry.</p>';
-          return;
-        }
-
-        const srcTag = items[0].source || 'Found';
-        el.routeStatusBadge.textContent = `${srcTag}: ${items.length}`;
-        el.routeStatusBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300';
+        for (const fn of pipeline) { items = await fn(q); if (items.length) break; }
+        if (!items.length) { el.routeStatusBadge.textContent = 'No match'; el.searchResultsList.innerHTML = '<p class="text-xs text-amber-300">No results or search providers timed out.</p>'; return; }
+        el.routeStatusBadge.textContent = `${items[0].source || 'Found'}: ${items.length}`;
         el.searchResultsList.innerHTML = items.map((it, idx) => `
           <div class="p-2.5 rounded-xl bg-black/35 border border-white/10 space-y-2">
-            <button type="button" data-route-idx="${idx}" class="w-full text-left cursor-pointer">
-              <p class="text-xs font-extrabold text-white line-clamp-2">${it.display_name}</p>
-              <p class="text-[9px] text-sky-300/75 mt-0.5">${it.source || 'Search'}</p>
-            </button>
+            <button type="button" data-route-idx="${idx}" class="w-full text-left cursor-pointer"><p class="text-xs font-extrabold text-white line-clamp-2">${it.display_name}</p><p class="text-[9px] text-sky-300/75 mt-0.5">${it.source || 'Search'}</p></button>
             <div class="flex gap-1.5">
               <button type="button" data-route-idx="${idx}" class="flex-1 py-1.5 rounded-lg bg-emerald-500/25 border border-emerald-400/50 text-emerald-200 text-[10px] font-extrabold cursor-pointer">Route</button>
               <button type="button" data-home-idx="${idx}" class="px-2.5 py-1.5 rounded-lg bg-sky-500/20 border border-sky-400/40 text-sky-100 text-[10px] font-bold cursor-pointer">Set Home</button>
@@ -2277,24 +2197,9 @@
             </div>
           </div>
         `).join('');
-
-        el.searchResultsList.querySelectorAll('[data-route-idx]').forEach(btn => btn.addEventListener('click', () => {
-          const chosen = items[Number(btn.dataset.routeIdx)];
-          upsertPlace('🕒', chosen.display_name.split(',').slice(0, 2).join(', '), chosen.lat, chosen.lon);
-          buildRouteTo(chosen);
-        }));
-        el.searchResultsList.querySelectorAll('[data-home-idx]').forEach(btn => btn.addEventListener('click', () => {
-          const chosen = items[Number(btn.dataset.homeIdx)];
-          const shortName = chosen.display_name.split(',').slice(0, 2).join(', ');
-          upsertPlace('🏠', shortName, chosen.lat, chosen.lon);
-          showToast(`Home set: ${shortName}`);
-        }));
-        el.searchResultsList.querySelectorAll('[data-work-idx]').forEach(btn => btn.addEventListener('click', () => {
-          const chosen = items[Number(btn.dataset.workIdx)];
-          const shortName = chosen.display_name.split(',').slice(0, 2).join(', ');
-          upsertPlace('💼', shortName, chosen.lat, chosen.lon);
-          showToast(`Work set: ${shortName}`);
-        }));
+        el.searchResultsList.querySelectorAll('[data-route-idx]').forEach(btn => btn.addEventListener('click', () => { const c = items[Number(btn.dataset.routeIdx)]; upsertPlace('🕒', c.display_name.split(',').slice(0, 2).join(', '), c.lat, c.lon); buildRouteTo(c); }));
+        el.searchResultsList.querySelectorAll('[data-home-idx]').forEach(btn => btn.addEventListener('click', () => { const c = items[Number(btn.dataset.homeIdx)]; const n = c.display_name.split(',').slice(0, 2).join(', '); upsertPlace('🏠', n, c.lat, c.lon); showToast(`Home set: ${n}`); }));
+        el.searchResultsList.querySelectorAll('[data-work-idx]').forEach(btn => btn.addEventListener('click', () => { const c = items[Number(btn.dataset.workIdx)]; const n = c.display_name.split(',').slice(0, 2).join(', '); upsertPlace('💼', n, c.lat, c.lon); showToast(`Work set: ${n}`); }));
       }
 
       async function buildRouteTo(destItem) {
@@ -2307,14 +2212,11 @@
         try {
           const res = await fetchWithTimeout(`https://router.project-osrm.org/route/v1/driving/${currentLon},${currentLat};${destLon},${destLat}?overview=full&geometries=geojson&steps=true`, {}, 9000);
           const route = res.ok ? ((await res.json()).routes || [])[0] : null;
-          if (!route) {
-            el.routeStatusBadge.textContent = 'Route Error';
-            return showToast('Could not calculate driving route.');
-          }
+          if (!route) { el.routeStatusBadge.textContent = 'Route Error'; return showToast('Could not calculate driving route.'); }
           const coords = route.geometry.coordinates.map(([lon, lat]) => [lat, lon]);
           const steps = (route.legs[0] && route.legs[0].steps) || [];
           activeRoute = { name: destName, address: destAddress, lat: destLat, lon: destLon, coords, distanceM: route.distance, durationS: route.duration, steps };
-          drawCleanRoute(coords);
+          drawColoredRoute(coords, trafficIndex === 0 ? 'clear' : (trafficIndex === 2 ? 'heavy' : 'light'));
           L.marker([destLat, destLon], { icon: L.divIcon({ className: '', html: `<div style="background:#ffd700;color:#030f26;font-weight:900;font-size:11px;padding:3px 7px;border-radius:999px;border:2px solid #fff;">🏁</div>`, iconSize: [28, 28], iconAnchor: [14, 14] }) }).bindPopup(`<strong>${destName}</strong><br/>${destAddress}`).addTo(routeLayer);
           map.fitBounds(L.latLngBounds(coords), { padding: [24, 24] });
           el.selectedDestName.textContent = destName;
@@ -2323,12 +2225,10 @@
           el.routeStepsList.innerHTML = steps.slice(0, 12).map(s => `<div class="p-2 rounded-xl bg-black/30 border border-white/10 flex items-center justify-between gap-2 text-[11px]"><span class="text-white font-semibold truncate">${maneuverIcon(s.maneuver && s.maneuver.type, s.maneuver && s.maneuver.modifier)} ${formatManeuverText(s)}</span><span class="text-sky-300 font-bold shrink-0">${Math.round(s.distance)} m</span></div>`).join('');
           el.selectedRouteCard.classList.remove('hidden');
           el.routeStatusBadge.textContent = 'Route Ready';
+          updateRouteTrafficBar();
           pullRealtimeOverpassData(currentLat, currentLon, true);
           pullTomtomFlowData(currentLat, currentLon);
-        } catch (e) {
-          el.routeStatusBadge.textContent = 'Route Error';
-          showToast('Routing timed out. Try again.');
-        }
+        } catch (e) { el.routeStatusBadge.textContent = 'Route Error'; showToast('Routing timed out. Try again.'); }
       }
 
       function stopNavigation() {
@@ -2340,6 +2240,7 @@
       }
 
       function updateNavigationGuidance(lat, lon) {
+        updateRouteTrafficBar();
         if (!navigating || !activeRoute) return;
         const remM = distanceMeters(lat, lon, activeRoute.lat, activeRoute.lon);
         if (remM < 45) {
@@ -2358,12 +2259,11 @@
         el.navMetaText.textContent = `${(remM / 1000).toFixed(1)} km left • ETA ~${etaMin} min`;
         el.navGuidanceBanner.classList.remove('hidden');
         syncHudOffsets();
-        if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: activeRoute.name, artist: 'APEX Navigation HUD' });
       }
 
       el.searchAddressBtn.addEventListener('click', () => searchAddresses(el.addressSearchInput.value));
       el.addressSearchInput.addEventListener('keydown', e => { if (e.key === 'Enter') searchAddresses(el.addressSearchInput.value); });
-      el.clearRouteBtn.addEventListener('click', () => { stopNavigation(); activeRoute = null; routeLayer.clearLayers(); el.selectedRouteCard.classList.add('hidden'); });
+      el.clearRouteBtn.addEventListener('click', () => { stopNavigation(); activeRoute = null; routeSegments = []; routeLayer.clearLayers(); el.selectedRouteCard.classList.add('hidden'); updateRouteTrafficBar(); });
       el.startNavBtn.addEventListener('click', () => {
         if (!activeRoute) return;
         if (navigating) { stopNavigation(); return; }
@@ -2390,7 +2290,7 @@
           currentSpeedKmh = 52; el.simSpeedSlider.value = 52;
           carMarker.setLatLng([currentLat, currentLon]);
           applyVehicleHeading(segBearing);
-          drawOfflineRadarFallback(); drawCleanRoute(activeRoute.coords);
+          drawOfflineRadarFallback();
           map.panTo([currentLat, currentLon], { animate: true });
           renderSpeedHUD(); updateNavigationGuidance(currentLat, currentLon); checkProximitySigns(currentLat, currentLon, currentHeading, true);
           pullTomtomFlowData(currentLat, currentLon);
@@ -2398,20 +2298,9 @@
       });
 
       // ==================== RADAR, DEDUPLICATION & POI SCAN ====================
-      function getAllSigns() {
-        const merged = [...staticSigns, ...customSigns, ...liveOsmSigns], deduped = [];
-        for (const s of merged) { if (!deduped.some(x => x.type === s.type && distanceMeters(x.lat, x.lon, s.lat, s.lon) < 35)) deduped.push(s); }
-        return deduped;
-      }
-      function distanceMeters(lat1, lon1, lat2, lon2) {
-        const R = 6371000, toRad = d => d * Math.PI / 180;
-        const a = Math.sin(toRad(lat2 - lat1) / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(toRad(lon2 - lon1) / 2) ** 2;
-        return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-      }
-      function bearingDeg(lat1, lon1, lat2, lon2) {
-        const toRad = d => d * Math.PI / 180;
-        return (Math.atan2(Math.sin(toRad(lon2 - lon1)) * Math.cos(toRad(lat2)), Math.cos(toRad(lat1)) * Math.sin(toRad(lat2)) - Math.sin(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.cos(toRad(lon2 - lon1))) * 180 / Math.PI + 360) % 360;
-      }
+      function getAllSigns() { const merged = [...staticSigns, ...customSigns, ...liveOsmSigns], deduped = []; for (const s of merged) { if (!deduped.some(x => x.type === s.type && distanceMeters(x.lat, x.lon, s.lat, s.lon) < 35)) deduped.push(s); } return deduped; }
+      function distanceMeters(lat1, lon1, lat2, lon2) { const R = 6371000, toRad = d => d * Math.PI / 180; const a = Math.sin(toRad(lat2 - lat1) / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(toRad(lon2 - lon1) / 2) ** 2; return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)); }
+      function bearingDeg(lat1, lon1, lat2, lon2) { const toRad = d => d * Math.PI / 180; return (Math.atan2(Math.sin(toRad(lon2 - lon1)) * Math.cos(toRad(lat2)), Math.cos(toRad(lat1)) * Math.sin(toRad(lat2)) - Math.sin(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.cos(toRad(lon2 - lon1))) * 180 / Math.PI + 360) % 360; }
       function angleDiff(a, b) { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; }
 
       function refreshMapAndSignList() {
@@ -2419,9 +2308,7 @@
         signMarkersLayer.clearLayers();
         el.cameraCountBadge.textContent = `${camCount} Cams • ${livePois.length} POI`;
         all.forEach(s => {
-          const html = s.type === 'camera'
-            ? `<div style="background:#f59e0b;color:#000;font-weight:900;font-size:10px;padding:2px 6px;border-radius:999px;border:2px solid #fff;">📷${s.limitKmh || ''}</div>`
-            : `<div style="background:#fff;color:#000;font-weight:900;font-size:10px;width:24px;height:24px;border-radius:50%;border:3px solid #dc2626;display:flex;align-items:center;justify-content:center;">${s.limitKmh || 60}</div>`;
+          const html = s.type === 'camera' ? `<div style="background:#f59e0b;color:#000;font-weight:900;font-size:10px;padding:2px 6px;border-radius:999px;border:2px solid #fff;">📷${s.limitKmh || ''}</div>` : `<div style="background:#fff;color:#000;font-weight:900;font-size:10px;width:24px;height:24px;border-radius:50%;border:3px solid #dc2626;display:flex;align-items:center;justify-content:center;">${s.limitKmh || 60}</div>`;
           L.marker([s.lat, s.lon], { icon: L.divIcon({ className: '', html, iconSize: [28, 28], iconAnchor: [14, 14] }) }).bindPopup(`<strong>${s.label}</strong><br/>Limit: ${s.limitKmh || 60} km/h`).addTo(signMarkersLayer);
         });
         const filtered = all.map(s => Object.assign({}, s, { dist: Math.round(distanceMeters(currentLat, currentLon, s.lat, s.lon)) })).filter(s => listFilter === 'all' || s.type === 'camera').sort((a, b) => a.dist - b.dist);
@@ -2432,55 +2319,28 @@
 
       function renderProximityBanner(closest) {
         upcomingSign = closest || null;
-        if (!closest) {
-          el.proximityBanner.classList.add('hidden');
-          el.nextSignCountdownLabel.textContent = 'Next: -- m';
-          lastAnnouncedSignId = '';
-          activeLimitKmh = state.roadSpeedLimitKmh || 60;
-          updateMapStatusSubline(); syncHudOffsets(); return;
-        }
+        if (!closest) { el.proximityBanner.classList.add('hidden'); el.nextSignCountdownLabel.textContent = 'Next: -- m'; lastAnnouncedSignId = ''; activeLimitKmh = state.roadSpeedLimitKmh || 60; updateMapStatusSubline(); syncHudOffsets(); return; }
         const meters = Math.round(closest.dist), signLimit = Number(closest.limitKmh) || state.roadSpeedLimitKmh || 60;
         el.nextSignCountdownLabel.textContent = `Next: ${meters} m → ${convertSpeed(signLimit)}`;
-        el.proximityTitle.textContent = closest.label;
-        el.proximityDist.textContent = `In ${meters} m • Limit ${convertSpeed(signLimit)} ${state.unit}`;
-        el.proximityLimitPill.textContent = convertSpeed(signLimit);
+        el.proximityTitle.textContent = closest.label; el.proximityDist.textContent = `In ${meters} m • Limit ${convertSpeed(signLimit)} ${state.unit}`; el.proximityLimitPill.textContent = convertSpeed(signLimit);
         el.proximityBanner.classList.remove('hidden');
         if (closest.type === 'camera') playRadarBeep();
         if (lastAnnouncedSignId !== closest.id) { lastAnnouncedSignId = closest.id; speakAlert(`${closest.label} in ${meters} meters`, `Phía trước còn ${meters} mét có ${closest.labelVi || closest.label}`, 3500); }
         updateMapStatusSubline(); syncHudOffsets();
       }
-
       function checkProximitySigns(lat, lon, heading, movedEnough) {
         let closest = null;
         for (const s of getAllSigns()) {
           const dist = distanceMeters(lat, lon, s.lat, s.lon), radius = s.alertRadiusM || (s.type === 'camera' ? 750 : 500);
           if (dist > radius) continue;
-          const hasCourse = movedEnough && typeof heading === 'number' && !Number.isNaN(heading);
-          if (hasCourse && angleDiff(heading, bearingDeg(lat, lon, s.lat, s.lon)) > 85) continue;
+          if (movedEnough && typeof heading === 'number' && !Number.isNaN(heading) && angleDiff(heading, bearingDeg(lat, lon, s.lat, s.lon)) > 85) continue;
           if (!closest || dist < closest.dist) closest = Object.assign({}, s, { dist });
         }
         renderProximityBanner(closest);
       }
-
-      function parseMaxspeedTag(rawTag) {
-        if (!rawTag) return null;
-        const parsed = parseInt(String(rawTag), 10);
-        return (Number.isNaN(parsed) || parsed < 10 || parsed > 200) ? null : parsed;
-      }
-      function inferVnRoadLimit(tags) {
-        const hw = (tags && tags.highway) || '';
-        if (hw === 'motorway') return 120;
-        if (hw === 'trunk' || hw === 'primary') return 80;
-        if (hw === 'secondary' || hw === 'tertiary') return 60;
-        return 50;
-      }
-
-      function formatOsmAddress(tags) {
-        if (!tags) return '';
-        const street = [tags['addr:housenumber'], tags['addr:street']].filter(Boolean).join(' ');
-        const area = tags['addr:suburb'] || tags['addr:district'] || tags['addr:city'] || '';
-        return [street, area].filter(Boolean).join(', ');
-      }
+      function parseMaxspeedTag(rawTag) { if (!rawTag) return null; const parsed = parseInt(String(rawTag), 10); return (Number.isNaN(parsed) || parsed < 10 || parsed > 200) ? null : parsed; }
+      function inferVnRoadLimit(tags) { const hw = (tags && tags.highway) || ''; if (hw === 'motorway') return 120; if (hw === 'trunk' || hw === 'primary') return 80; if (hw === 'secondary' || hw === 'tertiary') return 60; return 50; }
+      function formatOsmAddress(tags) { if (!tags) return ''; const street = [tags['addr:housenumber'], tags['addr:street']].filter(Boolean).join(' '); const area = tags['addr:suburb'] || tags['addr:district'] || tags['addr:city'] || ''; return [street, area].filter(Boolean).join(', '); }
 
       async function pullRealtimeOverpassData(lat, lon, force = false) {
         const now = Date.now(); if (!force && now - lastOverpassFetch < 16000) return; lastOverpassFetch = now;
@@ -2575,6 +2435,7 @@
         } else {
           el.overspeedBanner.classList.add('hidden');
         }
+        updateRouteTrafficBar();
         syncHudOffsets();
         if (currentSpeedKmh > maxSpeedKmh) maxSpeedKmh = currentSpeedKmh;
         if (currentSpeedKmh > 0) { speedSamples.push(currentSpeedKmh); if (speedSamples.length > 200) speedSamples.shift(); }
@@ -2596,9 +2457,14 @@
         });
       }
 
-      el.cycleTrafficBtn.addEventListener('click', () => { trafficIndex = (trafficIndex + 1) % trafficStates.length; renderTrafficWidget(); });
+      el.cycleTrafficBtn.addEventListener('click', () => {
+        trafficIndex = (trafficIndex + 1) % trafficStates.length;
+        renderTrafficWidget();
+        if (activeRoute && activeRoute.coords) drawColoredRoute(activeRoute.coords, trafficIndex === 0 ? 'clear' : (trafficIndex === 2 ? 'heavy' : 'light'));
+        updateRouteTrafficBar();
+      });
       el.speedSignBtn.addEventListener('click', () => { const nextLimit = SPEED_PRESETS[(SPEED_PRESETS.indexOf(activeLimitKmh) + 1) % SPEED_PRESETS.length]; state.roadSpeedLimitKmh = nextLimit; activeLimitKmh = nextLimit; el.signSourceTag.textContent = 'MAN'; saveState(); renderPresetButtons(); renderSpeedHUD(); });
-      el.toggleSimBtn.addEventListener('click', () => { state.simMode = !state.simMode; saveState(); el.simBtnLabel.textContent = state.simMode ? 'Sim ON' : 'Sim'; el.simSliderContainer.classList.toggle('hidden', !state.simMode); });
+      el.toggleSimBtn.addEventListener('click', () => { state.simMode = !state.simMode; saveState(); el.simBtnLabel.textContent = state.simMode ? 'Sim ON' : 'Sim'; updateRouteTrafficBar(); });
       el.simSpeedSlider.addEventListener('input', e => { currentSpeedKmh = Number(e.target.value); renderSpeedHUD(); });
       el.scanRadarNowBtn.addEventListener('click', () => { showToast('Scanning cameras, EV chargers & POIs...'); pullRealtimeOverpassData(currentLat, currentLon, true); pullTomtomFlowData(currentLat, currentLon); });
 
@@ -2622,16 +2488,9 @@
           drawOfflineRadarFallback();
           if (followGps) map.panTo([currentLat, currentLon], { animate: true });
           el.accuracyLabel.textContent = `±${pos.coords.accuracy ? Math.round(pos.coords.accuracy) : '--'}m`;
-          if (typeof pos.coords.speed === 'number' && !Number.isNaN(pos.coords.speed)) {
-            currentSpeedKmh = speedKmh;
-            el.simSpeedSlider.value = Math.min(150, Math.round(currentSpeedKmh));
-            renderSpeedHUD();
-          }
-          updateRegionApiBadge();
-          updateNavigationGuidance(currentLat, currentLon);
-          checkProximitySigns(currentLat, currentLon, currentHeading, moved > 5);
-          pullRealtimeOverpassData(currentLat, currentLon, false);
-          pullTomtomFlowData(currentLat, currentLon);
+          if (typeof pos.coords.speed === 'number' && !Number.isNaN(pos.coords.speed)) { currentSpeedKmh = speedKmh; el.simSpeedSlider.value = Math.min(150, Math.round(currentSpeedKmh)); renderSpeedHUD(); }
+          updateRegionApiBadge(); updateNavigationGuidance(currentLat, currentLon); checkProximitySigns(currentLat, currentLon, currentHeading, moved > 5);
+          pullRealtimeOverpassData(currentLat, currentLon, false); pullTomtomFlowData(currentLat, currentLon);
         }, () => showToast('GPS unavailable.'), { enableHighAccuracy: true, maximumAge: 1000, timeout: 10000 });
       });
 
@@ -2653,22 +2512,10 @@
       el.exportSignsBtn.addEventListener('click', () => requirePro(() => { const blob = new Blob([JSON.stringify({ signs: getAllSigns(), savedPlaces, businesses, timelineLogs }, null, 2)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'apex-pro-backup.json'; a.click(); }));
 
       el.vietmapKeyInput.value = state.vietmapKey || '';
-      el.saveVietmapKeyBtn.addEventListener('click', () => requirePro(() => {
-        state.vietmapKey = el.vietmapKeyInput.value.trim();
-        saveState();
-        updateRegionApiBadge();
-        showToast(state.vietmapKey ? 'VIETMAP key saved for Vietnam.' : 'VIETMAP key cleared.');
-      }));
+      el.saveVietmapKeyBtn.addEventListener('click', () => requirePro(() => { state.vietmapKey = el.vietmapKeyInput.value.trim(); saveState(); updateRegionApiBadge(); showToast(state.vietmapKey ? 'VIETMAP key saved for Vietnam.' : 'VIETMAP key cleared.'); }));
 
       el.tomtomKeyInput.value = state.tomtomKey || '';
-      el.saveTomtomKeyBtn.addEventListener('click', () => requirePro(() => {
-        state.tomtomKey = el.tomtomKeyInput.value.trim();
-        saveState();
-        applyTomtomTileLayer();
-        pullTomtomFlowData(currentLat, currentLon);
-        updateRegionApiBadge();
-        showToast('TomTom key saved.');
-      }));
+      el.saveTomtomKeyBtn.addEventListener('click', () => requirePro(() => { state.tomtomKey = el.tomtomKeyInput.value.trim(); saveState(); applyTomtomTileLayer(); pullTomtomFlowData(currentLat, currentLon); updateRegionApiBadge(); showToast('TomTom key saved.'); }));
 
       el.soundToggleBtn.addEventListener('click', () => { state.soundAlerts = !state.soundAlerts; saveState(); el.soundToggleKnob.style.transform = state.soundAlerts ? 'translateX(24px)' : 'translateX(0px)'; });
       function renderLangButtons() { el.langEnBtn.className = state.lang === 'en' ? 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-sky-500 text-white cursor-pointer' : 'px-3 py-1.5 rounded-lg text-xs font-extrabold text-sky-200/75 cursor-pointer'; el.langViBtn.className = state.lang === 'vi' ? 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-sky-500 text-white cursor-pointer' : 'px-3 py-1.5 rounded-lg text-xs font-extrabold text-sky-200/75 cursor-pointer'; }
@@ -2680,10 +2527,7 @@
 
       el.licenceBadgeBtn.addEventListener('click', () => el.licenceModal.classList.remove('hidden'));
       el.closeLicenceModalBtn.addEventListener('click', () => el.licenceModal.classList.add('hidden'));
-      el.buyProLifetimeBtn.addEventListener('click', () => {
-        if (window.ApexBilling && typeof window.ApexBilling.launchProPurchase === 'function') return window.ApexBilling.launchProPurchase();
-        state.licenceMode = 'pro'; window.__APEX_PLAY_PRO__ = true; saveState(); enforceLicenceGate(false); el.licenceModal.classList.add('hidden'); showToast('PRO Lifetime active.');
-      });
+      el.buyProLifetimeBtn.addEventListener('click', () => { if (window.ApexBilling && typeof window.ApexBilling.launchProPurchase === 'function') return window.ApexBilling.launchProPurchase(); state.licenceMode = 'pro'; window.__APEX_PLAY_PRO__ = true; saveState(); enforceLicenceGate(false); el.licenceModal.classList.add('hidden'); showToast('PRO Lifetime active.'); });
       el.simulateExpiredBtn.addEventListener('click', () => { state.licenceMode = 'basic'; window.__APEX_PLAY_PRO__ = false; saveState(); enforceLicenceGate(true); });
       el.resetTrialBtn.addEventListener('click', () => { state.licenceMode = 'trial'; state.trialStartedAt = Date.now(); saveState(); enforceLicenceGate(false); });
 
@@ -2691,10 +2535,7 @@
       window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstallPrompt = e; });
       el.installPwaBtn.addEventListener('click', async () => { if (!deferredInstallPrompt) return showToast('Open browser menu → Add to Home Screen.'); deferredInstallPrompt.prompt(); await deferredInstallPrompt.userChoice; deferredInstallPrompt = null; });
 
-      window.addEventListener('resize', () => {
-        syncHudOffsets();
-        map.invalidateSize();
-      });
+      window.addEventListener('resize', () => { syncHudOffsets(); map.invalidateSize(); });
 
       mountBaseTileLayer(); updateBtUi(false); renderVehiclePickerUi(); updateRegionApiBadge();
       enforceLicenceGate(false); renderLangButtons(); renderUnitButtons(); renderPresetButtons(); renderTrafficWidget(); renderSpeedHUD();
