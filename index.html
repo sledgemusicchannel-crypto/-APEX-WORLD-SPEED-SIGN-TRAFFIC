@@ -242,13 +242,14 @@
 
             <!-- Right-inside-map controls -->
             <div class="absolute right-3 bottom-[104px] z-20 flex flex-col gap-1.5">
+              <button id="toggleTrafficBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-950/90 border border-emerald-400/50 text-emerald-200 text-[10px] font-black cursor-pointer">Traffic</button>
               <button id="centerMapBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-emerald-950/90 border border-emerald-400/60 text-emerald-200 text-[10px] font-black cursor-pointer">Lock</button>
               <button id="switchMapBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-950/90 border border-sky-400/50 text-sky-100 text-[10px] font-black cursor-pointer">Map</button>
               <button id="scanRadarNowBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-950/90 border border-sky-400/50 text-sky-200 text-[10px] font-black cursor-pointer">Scan</button>
               <button id="quickReportBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-amber-950/90 border border-amber-400/60 text-amber-200 text-[10px] font-black cursor-pointer">+ Pin</button>
             </div>
 
-            <!-- Bottom-inside-map HUD Dock (Gauge + GPS + Voice + Trip strip) -->
+            <!-- Bottom-inside-map HUD Dock -->
             <div class="absolute bottom-2.5 left-2.5 right-2.5 z-20 hud-card rounded-2xl px-3 py-2 space-y-1.5">
               <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2 min-w-0">
@@ -335,7 +336,7 @@
             </div>
 
             <div id="searchResultsList" class="space-y-2 max-h-48 overflow-y-auto">
-              <p class="text-xs text-sky-300/70">Search any real address to preview traffic-colored routing, scan cameras along the corridor, and save favorites.</p>
+              <p class="text-xs text-sky-300/70">Search any real address to preview driving route, scan cameras, and save favorites.</p>
             </div>
           </div>
 
@@ -641,9 +642,11 @@
         { label: 'Heavy', color: 'text-red-400' }
       ];
 
-      let activeRoute = null, navigating = false, simRouteTimer = null, simRouteIdx = 0, lastNavStepSpoken = -1;
+      let activeRoute = null, navigating = false, simRouteTimer = null, simRouteIdx = 0;
       let btDevice = null, btTxCharacteristic = null, lastBtSend = 0;
       let audioCtx = null, keepAliveOsc = null;
+      let trafficEnabled = true;
+      let tomtomErrorNotified = false;
 
       const el = {
         saveParkingBtn: document.getElementById('saveParkingBtn'),
@@ -688,6 +691,7 @@
         nextSignCountdownLabel: document.getElementById('nextSignCountdownLabel'),
         roadNameLabel: document.getElementById('roadNameLabel'),
         roadSourceLabel: document.getElementById('roadSourceLabel'),
+        toggleTrafficBtn: document.getElementById('toggleTrafficBtn'),
         centerMapBtn: document.getElementById('centerMapBtn'),
         switchMapBtn: document.getElementById('switchMapBtn'),
         toggleGpsBtn: document.getElementById('toggleGpsBtn'),
@@ -898,10 +902,15 @@
         showToast('Testing voice & radar beep...');
       });
 
-      // ==================== MAP, TRAFFIC COLORS & POI LAYER ====================
+      // ==================== MAP, TOMTOM TRAFFIC PANE & POI LAYER ====================
       const map = L.map('liveMap', { zoomControl: false, preferCanvas: true }).setView([currentLat, currentLon], 16);
       map.on('dragstart', () => { followGps = false; el.centerMapBtn.textContent = 'Free'; });
       el.centerMapBtn.addEventListener('click', () => { followGps = true; el.centerMapBtn.textContent = 'Lock'; map.setView([currentLat, currentLon], Math.max(map.getZoom(), 16), { animate: true }); });
+
+      const trafficPane = map.createPane('trafficPane');
+      trafficPane.style.zIndex = '350';
+      trafficPane.style.pointerEvents = 'none';
+      trafficPane.style.filter = 'none';
 
       const TILE_SOURCES = [
         { name: 'Esri Street', url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', opts: { maxZoom: 19, attribution: '&copy; Esri' }, darkFilter: true },
@@ -909,7 +918,8 @@
         { name: 'OSM Hot', url: 'https://a.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png', opts: { maxZoom: 19, attribution: '&copy; OSM HOT' }, darkFilter: true },
         { name: 'Radar Grid (Offline)', url: null, opts: {}, darkFilter: false }
       ];
-      let tileSourceIdx = 0, baseTileLayer = null, radarRingsLayer = L.layerGroup().addTo(map), routeLayer = L.layerGroup().addTo(map), poiMarkersLayer = L.layerGroup().addTo(map);
+      let tileSourceIdx = 0, baseTileLayer = null, tomtomTrafficLayer = null;
+      let radarRingsLayer = L.layerGroup().addTo(map), routeLayer = L.layerGroup().addTo(map), poiMarkersLayer = L.layerGroup().addTo(map);
       let tileOkCount = 0, tileErrCount = 0, autoSwitchTimer = null;
 
       function drawOfflineRadarFallback() {
@@ -927,23 +937,110 @@
         tileOkCount = 0; tileErrCount = 0; drawOfflineRadarFallback();
         const pane = map.getPane('tilePane');
         if (pane) pane.style.filter = src.darkFilter ? 'invert(92%) hue-rotate(180deg) brightness(92%) contrast(105%)' : 'none';
-        if (!src.url) { updateMapStatusSubline(); return; }
+        if (!src.url) { updateMapStatusSubline(); applyTomtomTileLayer(); return; }
         baseTileLayer = L.tileLayer(src.url, src.opts);
         baseTileLayer.on('tileload', () => { tileOkCount += 1; clearTimeout(autoSwitchTimer); updateMapStatusSubline(); });
         baseTileLayer.on('tileerror', () => { tileErrCount += 1; updateMapStatusSubline(); if (tileOkCount === 0 && tileErrCount >= 2 && tileSourceIdx < TILE_SOURCES.length - 1) { tileSourceIdx += 1; mountBaseTileLayer(); } });
-        baseTileLayer.addTo(map); updateMapStatusSubline();
+        baseTileLayer.addTo(map);
+        updateMapStatusSubline();
+        applyTomtomTileLayer();
         autoSwitchTimer = setTimeout(() => { if (tileOkCount === 0 && tileErrCount >= 2 && tileSourceIdx < TILE_SOURCES.length - 1) { tileSourceIdx += 1; mountBaseTileLayer(); } }, 4500);
       }
       el.switchMapBtn.addEventListener('click', () => { tileSourceIdx = (tileSourceIdx + 1) % TILE_SOURCES.length; mountBaseTileLayer(); showToast(`Map: ${TILE_SOURCES[tileSourceIdx].name}`); });
 
-      let tomtomTrafficLayer = null;
-      function applyTomtomTileLayer() {
-        if (tomtomTrafficLayer) { map.removeLayer(tomtomTrafficLayer); tomtomTrafficLayer = null; }
-        if (state.tomtomKey && state.tomtomKey.trim()) {
-          tomtomTrafficLayer = L.tileLayer(`https://{s}.api.tomtom.com/traffic/map/4/tile/flow/relative0/{z}/{x}/{y}.png?key=${encodeURIComponent(state.tomtomKey.trim())}`, { subdomains: ['a', 'b', 'c', 'd'], maxZoom: 19, opacity: 0.85 }).addTo(map);
-          el.tomtomStatusPill.textContent = 'TomTom Live Active';
-        } else { el.tomtomStatusPill.textContent = 'OSM Free Mode'; }
+      function getLookaheadPoint() {
+        if (!activeRoute || !Array.isArray(activeRoute.coords) || activeRoute.coords.length < 2) {
+          return null;
+        }
+        const rad = (currentHeading * Math.PI) / 180;
+        const aheadLat = currentLat + (600 / 111320) * Math.cos(rad);
+        const aheadLon = currentLon + (600 / (111320 * Math.cos((currentLat * Math.PI) / 180))) * Math.sin(rad);
+        let best = activeRoute.coords[activeRoute.coords.length - 1];
+        let bestScore = Infinity;
+        for (let i = 0; i < activeRoute.coords.length; i += 4) {
+          const [lat, lon] = activeRoute.coords[i];
+          const d = Math.abs(distanceMeters(aheadLat, aheadLon, lat, lon) - 0);
+          const fromCar = distanceMeters(currentLat, currentLon, lat, lon);
+          if (fromCar > 250 && d < bestScore) {
+            bestScore = d;
+            best = [lat, lon];
+          }
+        }
+        return best;
       }
+
+      function applyTomtomTileLayer() {
+        if (tomtomTrafficLayer) {
+          map.removeLayer(tomtomTrafficLayer);
+          tomtomTrafficLayer = null;
+        }
+        const key = (state.tomtomKey || '').trim();
+        if (!key || !trafficEnabled) {
+          el.tomtomStatusPill.textContent = key ? 'Traffic Off' : 'OSM Free Mode';
+          return;
+        }
+        tomtomErrorNotified = false;
+        const style = TILE_SOURCES[tileSourceIdx % TILE_SOURCES.length].darkFilter ? 'relative0-dark' : 'relative0';
+        tomtomTrafficLayer = L.tileLayer(
+          `https://api.tomtom.com/traffic/map/4/tile/flow/${style}/{z}/{x}/{y}.png?key=${encodeURIComponent(key)}&tileSize=256`,
+          { pane: 'trafficPane', maxZoom: 19, opacity: 0.82 }
+        );
+        tomtomTrafficLayer.on('tileerror', () => {
+          el.tomtomStatusPill.textContent = 'Key/Quota Check';
+          if (!tomtomErrorNotified) {
+            tomtomErrorNotified = true;
+            showToast('TomTom flow tiles failed — check key or quota.');
+          }
+        });
+        tomtomTrafficLayer.on('tileload', () => {
+          el.tomtomStatusPill.textContent = 'TomTom Live';
+        });
+        tomtomTrafficLayer.addTo(map);
+        el.tomtomStatusPill.textContent = 'TomTom Live';
+      }
+
+      async function fetchFlowAt(lat, lon, key) {
+        const url = `https://api.tomtom.com/traffic/services/4/flowSegmentData/absolute/10/json?point=${lat},${lon}&unit=KMPH&key=${encodeURIComponent(key)}`;
+        const res = await fetch(url);
+        if (!res.ok) return null;
+        const f = (await res.json()).flowSegmentData;
+        if (!f || typeof f.currentSpeed !== 'number' || !f.freeFlowSpeed) return null;
+        if (typeof f.confidence === 'number' && f.confidence < 0.4) return null;
+        return f;
+      }
+
+      async function pullTomtomFlowData(lat, lon) {
+        const key = (state.tomtomKey || '').trim();
+        if (!key || !trafficEnabled) return;
+        const now = Date.now();
+        if (now - lastTomtomFetch < 20000) return;
+        lastTomtomFetch = now;
+        try {
+          const here = await fetchFlowAt(lat, lon, key);
+          if (!here) return;
+          const ratio = here.currentSpeed / here.freeFlowSpeed;
+          trafficIndex = ratio < 0.45 ? 2 : (ratio < 0.78 ? 1 : 0);
+          renderTrafficWidget();
+
+          const aheadPt = getLookaheadPoint();
+          const ahead = aheadPt ? await fetchFlowAt(aheadPt[0], aheadPt[1], key) : null;
+          const aheadRatio = ahead ? ahead.currentSpeed / ahead.freeFlowSpeed : 1;
+          const aheadNote = ahead && aheadRatio < 0.65
+            ? ` • Ahead: ${Math.round(ahead.currentSpeed)} km/h`
+            : '';
+          el.engineStatusBar.textContent = `Flow ${Math.round(here.currentSpeed)}/${Math.round(here.freeFlowSpeed)} km/h${aheadNote}`;
+        } catch (e) {}
+      }
+
+      el.toggleTrafficBtn.addEventListener('click', () => {
+        trafficEnabled = !trafficEnabled;
+        el.toggleTrafficBtn.className = trafficEnabled
+          ? 'px-2.5 py-1.5 rounded-xl bg-slate-950/90 border border-emerald-400/50 text-emerald-200 text-[10px] font-black cursor-pointer'
+          : 'px-2.5 py-1.5 rounded-xl bg-slate-950/90 border border-white/20 text-slate-300 text-[10px] font-black cursor-pointer';
+        el.toggleTrafficBtn.textContent = trafficEnabled ? 'Traffic' : 'Traf: Off';
+        applyTomtomTileLayer();
+        showToast(trafficEnabled ? 'Traffic layer ON' : 'Traffic layer OFF');
+      });
 
       function makeCarIcon(headingDeg) {
         return L.divIcon({ className: '', html: `<div style="width:30px;height:30px;display:flex;align-items:center;justify-content:center;transform:rotate(${Math.round(headingDeg)}deg);transition:transform 0.25s ease;"><svg viewBox="0 0 32 32" width="30" height="30"><polygon points="16,2 28,26 16,20 4,26" fill="#00b4ff" stroke="#ffffff" stroke-width="2.5" stroke-linejoin="round"/></svg></div>`, iconSize: [30, 30], iconAnchor: [15, 15] });
@@ -951,27 +1048,10 @@
       const carMarker = L.marker([currentLat, currentLon], { icon: makeCarIcon(0) }).addTo(map);
       const signMarkersLayer = L.layerGroup().addTo(map);
 
-      function drawTrafficColoredRoute(coords) {
+      function drawCleanRoute(coords) {
         routeLayer.clearLayers();
         if (!coords || coords.length < 2) return;
-        if (!isProActive()) {
-          L.polyline(coords, { color: '#00b4ff', weight: 6, opacity: 0.9 }).addTo(routeLayer);
-          return;
-        }
-        const step = Math.max(1, Math.floor(coords.length / 26));
-        for (let i = 0; i < coords.length - 1; i += step) {
-          const slice = coords.slice(i, Math.min(coords.length, i + step + 1));
-          const ratio = i / Math.max(1, coords.length);
-          let color = '#22c55e';
-          if (currentSpeedKmh > 0 && currentSpeedKmh < 18 && ratio < 0.35) color = '#ef4444';
-          else if (ratio > 0.28 && ratio < 0.44) color = '#f59e0b';
-          else if (ratio > 0.62 && ratio < 0.78) color = '#22d3ee';
-          L.polyline(slice, { color, weight: 7, opacity: 0.92 }).addTo(routeLayer);
-          if (color === '#22d3ee') {
-            const mid = slice[Math.floor(slice.length / 2)];
-            L.circleMarker(mid, { radius: 4.5, color: '#030f26', weight: 1.5, fillColor: '#22d3ee', fillOpacity: 1 }).addTo(routeLayer);
-          }
-        }
+        L.polyline(coords, { color: '#00b4ff', weight: 6, opacity: 0.9 }).addTo(routeLayer);
       }
 
       function renderPoiMarkers() {
@@ -1060,7 +1140,7 @@
           const coords = route.geometry.coordinates.map(([lon, lat]) => [lat, lon]);
           const steps = (route.legs[0] && route.legs[0].steps) || [];
           activeRoute = { name: destName, lat: destLat, lon: destLon, coords, distanceM: route.distance, durationS: route.duration, steps };
-          drawTrafficColoredRoute(coords);
+          drawCleanRoute(coords);
           L.marker([destLat, destLon], { icon: L.divIcon({ className: '', html: `<div style="background:#ffd700;color:#030f26;font-weight:900;font-size:11px;padding:3px 7px;border-radius:999px;border:2px solid #fff;">🏁</div>`, iconSize: [28, 28], iconAnchor: [14, 14] }) }).bindPopup(destName).addTo(routeLayer);
           map.fitBounds(L.latLngBounds(coords), { padding: [24, 24] });
           el.selectedDestName.textContent = destName;
@@ -1069,11 +1149,12 @@
           el.selectedRouteCard.classList.remove('hidden');
           el.routeStatusBadge.textContent = 'Route Ready';
           pullRealtimeOverpassData(currentLat, currentLon, true);
+          pullTomtomFlowData(currentLat, currentLon);
         } catch (e) { el.routeStatusBadge.textContent = 'Route Error'; }
       }
 
       function stopNavigation() {
-        navigating = false; lastNavStepSpoken = -1;
+        navigating = false;
         if (simRouteTimer) { clearInterval(simRouteTimer); simRouteTimer = null; }
         el.navGuidanceBanner.classList.add('hidden');
         el.startNavBtn.textContent = 'Start Navigation';
@@ -1116,9 +1197,10 @@
           prevLat = currentLat; prevLon = currentLon; currentLat = lat; currentLon = lon;
           currentSpeedKmh = 52; el.simSpeedSlider.value = 52;
           carMarker.setLatLng([currentLat, currentLon]); carMarker.setIcon(makeCarIcon(currentHeading));
-          drawOfflineRadarFallback(); drawTrafficColoredRoute(activeRoute.coords);
+          drawOfflineRadarFallback(); drawCleanRoute(activeRoute.coords);
           map.panTo([currentLat, currentLon], { animate: true });
           renderSpeedHUD(); updateNavigationGuidance(currentLat, currentLon); checkProximitySigns(currentLat, currentLon, currentHeading, true);
+          pullTomtomFlowData(currentLat, currentLon);
         }, 700);
       });
 
@@ -1235,17 +1317,6 @@
         }
       }
 
-      async function pullTomtomFlowData(lat, lon) {
-        if (!state.tomtomKey || !state.tomtomKey.trim()) return;
-        const now = Date.now(); if (now - lastTomtomFetch < 15000) return; lastTomtomFetch = now;
-        try {
-          const res = await fetch(`https://api.tomtom.com/traffic/services/4/flowSegmentData/absolute/10/json?point=${lat},${lon}&unit=KMPH&key=${encodeURIComponent(state.tomtomKey.trim())}`);
-          if (!res.ok) return;
-          const flow = (await res.json()).flowSegmentData;
-          if (flow) { const ratio = flow.currentSpeed / Math.max(1, flow.freeFlowSpeed); trafficIndex = ratio < 0.45 ? 2 : (ratio < 0.78 ? 1 : 0); renderTrafficWidget(); }
-        } catch (e) {}
-      }
-
       // ==================== OFFLINE CACHE & HUD ====================
       async function updateOfflineStats() {
         if (!('caches' in window)) return;
@@ -1306,7 +1377,7 @@
       el.speedSignBtn.addEventListener('click', () => { const nextLimit = SPEED_PRESETS[(SPEED_PRESETS.indexOf(activeLimitKmh) + 1) % SPEED_PRESETS.length]; state.roadSpeedLimitKmh = nextLimit; activeLimitKmh = nextLimit; el.signSourceTag.textContent = 'MAN'; saveState(); renderPresetButtons(); renderSpeedHUD(); });
       el.toggleSimBtn.addEventListener('click', () => { state.simMode = !state.simMode; saveState(); el.simBtnLabel.textContent = state.simMode ? 'Sim ON' : 'Sim'; el.simSliderContainer.classList.toggle('hidden', !state.simMode); });
       el.simSpeedSlider.addEventListener('input', e => { currentSpeedKmh = Number(e.target.value); renderSpeedHUD(); });
-      el.scanRadarNowBtn.addEventListener('click', () => { showToast('Scanning cameras & POIs...'); pullRealtimeOverpassData(currentLat, currentLon, true); });
+      el.scanRadarNowBtn.addEventListener('click', () => { showToast('Scanning cameras & POIs...'); pullRealtimeOverpassData(currentLat, currentLon, true); pullTomtomFlowData(currentLat, currentLon); });
 
       el.toggleGpsBtn.addEventListener('click', () => {
         unlockCarAudio(); refreshVoices();
@@ -1343,7 +1414,7 @@
 
       el.exportSignsBtn.addEventListener('click', () => requirePro(() => { const blob = new Blob([JSON.stringify({ signs: getAllSigns(), savedPlaces }, null, 2)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'vn-signs.json'; a.click(); }));
       el.tomtomKeyInput.value = state.tomtomKey || '';
-      el.saveTomtomKeyBtn.addEventListener('click', () => requirePro(() => { state.tomtomKey = el.tomtomKeyInput.value.trim(); saveState(); applyTomtomTileLayer(); showToast('TomTom key saved.'); }));
+      el.saveTomtomKeyBtn.addEventListener('click', () => requirePro(() => { state.tomtomKey = el.tomtomKeyInput.value.trim(); saveState(); applyTomtomTileLayer(); pullTomtomFlowData(currentLat, currentLon); showToast('TomTom key saved.'); }));
       el.soundToggleBtn.addEventListener('click', () => { state.soundAlerts = !state.soundAlerts; saveState(); el.soundToggleKnob.style.transform = state.soundAlerts ? 'translateX(24px)' : 'translateX(0px)'; });
       function renderLangButtons() { el.langEnBtn.className = state.lang === 'en' ? 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-sky-500 text-white cursor-pointer' : 'px-3 py-1.5 rounded-lg text-xs font-extrabold text-sky-200/75 cursor-pointer'; el.langViBtn.className = state.lang === 'vi' ? 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-sky-500 text-white cursor-pointer' : 'px-3 py-1.5 rounded-lg text-xs font-extrabold text-sky-200/75 cursor-pointer'; }
       el.langEnBtn.addEventListener('click', () => { state.lang = 'en'; saveState(); renderLangButtons(); });
@@ -1365,7 +1436,7 @@
       window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstallPrompt = e; });
       el.installPwaBtn.addEventListener('click', async () => { if (!deferredInstallPrompt) return showToast('Open browser menu → Add to Home Screen.'); deferredInstallPrompt.prompt(); await deferredInstallPrompt.userChoice; deferredInstallPrompt = null; });
 
-      mountBaseTileLayer(); applyTomtomTileLayer(); updateBtUi(false);
+      mountBaseTileLayer(); updateBtUi(false);
       enforceLicenceGate(true); renderLangButtons(); renderUnitButtons(); renderPresetButtons(); renderTrafficWidget(); renderSpeedHUD();
       renderSavedPlaces(); refreshMapAndSignList(); updateOfflineStats(); pullRealtimeOverpassData(currentLat, currentLon, true);
     })();
