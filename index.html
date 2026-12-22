@@ -48,6 +48,7 @@
       color: #f8fafc;
       font-family: 'Inter', system-ui, sans-serif;
       height: 100dvh;
+      width: 100vw;
       overflow: hidden;
       -webkit-tap-highlight-color: transparent;
     }
@@ -160,17 +161,25 @@
       align-items: center;
       pointer-events: auto;
     }
-    .hud-poi-row {
+    .hud-poi-menu-wrap {
       position: absolute;
       top: var(--hud-top-offset);
       left: 10px;
-      right: 10px;
-      z-index: 22;
-      display: flex;
-      gap: 6px;
-      overflow-x: auto;
+      z-index: 28;
       pointer-events: auto;
       transition: top 0.18s ease;
+    }
+    .poi-dropdown-panel {
+      margin-top: 6px;
+      width: 204px;
+      max-height: 280px;
+      overflow-y: auto;
+      border-radius: 16px;
+      padding: 6px;
+      background: rgba(5, 19, 46, 0.96);
+      border: 1px solid rgba(0, 180, 255, 0.35);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(12px);
     }
     .hud-right-rail {
       position: absolute;
@@ -194,13 +203,31 @@
       white-space: nowrap;
       flex-shrink: 0;
     }
+    .hud-speed-dock {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      right: 10px;
+      z-index: 20;
+    }
+    @media (min-width: 1024px) {
+      .hud-speed-dock {
+        left: 14px;
+        right: auto;
+        width: 440px;
+        max-width: calc(100vw - 110px);
+      }
+      .hud-right-rail {
+        bottom: 20px;
+      }
+    }
   </style>
 </head>
 <body class="antialiased selection:bg-sky-500/30">
-  <div class="h-[100dvh] w-full flex flex-col items-center overflow-hidden">
-    <div class="w-full max-w-md md:max-w-lg h-full flex flex-col relative">
+  <div class="h-[100dvh] w-full flex flex-col overflow-hidden">
+    <div class="w-full h-full flex flex-col relative">
 
-      <header class="shrink-0 z-30 px-3.5 pt-2.5 pb-2 bg-[#030f26]/92 backdrop-blur-md border-b border-sky-400/15">
+      <header class="shrink-0 z-30 px-3.5 md:px-5 pt-2.5 pb-2 bg-[#030f26]/92 backdrop-blur-md border-b border-sky-400/15">
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-2 min-w-0">
             <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#0d3b8c] to-[#041430] border border-sky-400/40 flex items-center justify-center shrink-0 shadow-lg">
@@ -250,11 +277,11 @@
         <button type="button" id="toastCloseBtn" class="text-sky-300 font-bold px-1">✕</button>
       </div>
 
-      <main class="flex-1 min-h-0 px-2.5 pt-2 pb-1.5 overflow-hidden">
+      <main class="flex-1 min-h-0 px-2 md:px-3 pt-2 pb-1.5 overflow-hidden">
 
         <!-- SINGLE-SCREEN MAP + HUD TAB -->
         <section id="tab-drive" class="tab-panel w-full h-full relative">
-          <div class="hud-card rounded-3xl p-1.5 w-full h-full relative overflow-hidden">
+          <div class="hud-card rounded-3xl p-1 w-full h-full relative overflow-hidden">
             <div id="liveMap"></div>
 
             <div class="hud-alerts-left">
@@ -296,14 +323,41 @@
               <span id="nextSignCountdownLabel" class="text-[9px] font-bold text-white bg-black/80 px-1.5 rounded mt-0.5 whitespace-nowrap">Next: -- m</span>
             </button>
 
-            <div class="hud-poi-row no-scrollbar">
-              <button type="button" data-poi="all" class="poi-filter-btn px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-sky-500 text-white shrink-0 cursor-pointer">All POI</button>
-              <button type="button" data-poi="parking" class="poi-filter-btn px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-slate-950/85 text-sky-200 border border-white/15 shrink-0 cursor-pointer">🅿️ Parking</button>
-              <button type="button" data-poi="restaurant" class="poi-filter-btn px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-slate-950/85 text-sky-200 border border-white/15 shrink-0 cursor-pointer">🍽️ Food</button>
-              <button type="button" data-poi="hotel" class="poi-filter-btn px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-slate-950/85 text-sky-200 border border-white/15 shrink-0 cursor-pointer">🏨 Hotels</button>
-              <button type="button" data-poi="car_wash" class="poi-filter-btn px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-slate-950/85 text-sky-200 border border-white/15 shrink-0 cursor-pointer">🚿 Wash</button>
-              <button type="button" data-poi="park" class="poi-filter-btn px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-slate-950/85 text-sky-200 border border-white/15 shrink-0 cursor-pointer">🌳 Parks</button>
-              <button type="button" data-poi="residential" class="poi-filter-btn px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-slate-950/85 text-sky-200 border border-white/15 shrink-0 cursor-pointer">🏠 Homes</button>
+            <!-- LEFT DROPDOWN POI MENU (NO SCREEN CLUTTER) -->
+            <div id="poiMenuWrap" class="hud-poi-menu-wrap">
+              <button id="poiDropdownToggleBtn" type="button"
+                aria-expanded="false" aria-controls="poiDropdownPanel"
+                class="px-3 py-1.5 rounded-full text-[11px] font-extrabold bg-sky-500 text-white border border-sky-200/40 shadow-lg flex items-center gap-1.5 cursor-pointer">
+                <span id="poiActiveLabel">All POI</span>
+                <span id="poiDropdownCaret" class="text-[9px]">▾</span>
+              </button>
+
+              <div id="poiDropdownPanel" class="poi-dropdown-panel hidden space-y-1">
+                <button type="button" data-poi="all" class="poi-filter-btn w-full text-left px-3 py-2 rounded-xl text-[11px] font-extrabold bg-sky-500 text-white flex items-center justify-between cursor-pointer">
+                  <span>📍 All POI</span><span class="text-[9px] opacity-80">All</span>
+                </button>
+                <button type="button" data-poi="charging_station" class="poi-filter-btn w-full text-left px-3 py-2 rounded-xl text-[11px] font-extrabold bg-black/35 text-emerald-200 border border-white/10 flex items-center justify-between cursor-pointer">
+                  <span>⚡ EV Charging</span><span class="text-[9px] opacity-75">EV</span>
+                </button>
+                <button type="button" data-poi="parking" class="poi-filter-btn w-full text-left px-3 py-2 rounded-xl text-[11px] font-extrabold bg-black/35 text-sky-200 border border-white/10 flex items-center justify-between cursor-pointer">
+                  <span>🅿️ Parking</span><span class="text-[9px] opacity-75">P</span>
+                </button>
+                <button type="button" data-poi="restaurant" class="poi-filter-btn w-full text-left px-3 py-2 rounded-xl text-[11px] font-extrabold bg-black/35 text-sky-200 border border-white/10 flex items-center justify-between cursor-pointer">
+                  <span>🍽️ Food</span><span class="text-[9px] opacity-75">POI</span>
+                </button>
+                <button type="button" data-poi="hotel" class="poi-filter-btn w-full text-left px-3 py-2 rounded-xl text-[11px] font-extrabold bg-black/35 text-sky-200 border border-white/10 flex items-center justify-between cursor-pointer">
+                  <span>🏨 Hotels</span><span class="text-[9px] opacity-75">Stay</span>
+                </button>
+                <button type="button" data-poi="car_wash" class="poi-filter-btn w-full text-left px-3 py-2 rounded-xl text-[11px] font-extrabold bg-black/35 text-sky-200 border border-white/10 flex items-center justify-between cursor-pointer">
+                  <span>🚿 Wash</span><span class="text-[9px] opacity-75">Car</span>
+                </button>
+                <button type="button" data-poi="park" class="poi-filter-btn w-full text-left px-3 py-2 rounded-xl text-[11px] font-extrabold bg-black/35 text-sky-200 border border-white/10 flex items-center justify-between cursor-pointer">
+                  <span>🌳 Parks</span><span class="text-[9px] opacity-75">Area</span>
+                </button>
+                <button type="button" data-poi="residential" class="poi-filter-btn w-full text-left px-3 py-2 rounded-xl text-[11px] font-extrabold bg-black/35 text-sky-200 border border-white/10 flex items-center justify-between cursor-pointer">
+                  <span>🏠 Homes</span><span class="text-[9px] opacity-75">Zone</span>
+                </button>
+              </div>
             </div>
 
             <div class="hud-right-rail no-scrollbar">
@@ -314,7 +368,7 @@
               <button id="quickReportBtn" type="button" class="bg-amber-950/92 border border-amber-400/60 text-amber-200 cursor-pointer">+ Pin</button>
             </div>
 
-            <div class="absolute bottom-2.5 left-2.5 right-2.5 z-20 hud-card rounded-2xl px-3 py-2 space-y-1.5">
+            <div class="hud-speed-dock hud-card rounded-2xl px-3 py-2 space-y-1.5">
               <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2 min-w-0">
                   <svg viewBox="0 0 110 68" class="w-20 h-12 shrink-0">
@@ -364,7 +418,7 @@
               </div>
             </div>
 
-            <div id="simSliderContainer" class="hidden absolute bottom-[112px] left-3 right-20 z-30 hud-card rounded-2xl p-2.5">
+            <div id="simSliderContainer" class="hidden absolute bottom-[112px] left-3 right-20 lg:left-4 lg:right-auto lg:w-[440px] z-30 hud-card rounded-2xl p-2.5">
               <div class="flex items-center justify-between text-[10px] font-bold mb-1">
                 <span class="text-sky-200">Test Speed Slider</span>
                 <span id="simSliderReadout" class="text-apex-gold font-black">0 km/h</span>
@@ -375,7 +429,7 @@
         </section>
 
         <!-- SEARCH & SAVED PLACES TAB -->
-        <section id="tab-search" class="tab-panel hidden h-full overflow-y-auto space-y-3 pb-2">
+        <section id="tab-search" class="tab-panel hidden h-full overflow-y-auto space-y-3 pb-2 max-w-4xl mx-auto w-full">
           <div class="hud-card rounded-3xl p-4 space-y-3">
             <div class="flex items-center justify-between">
               <h2 class="text-base font-black text-white">Address Search &amp; Route</h2>
@@ -439,7 +493,7 @@
         </section>
 
         <!-- RADAR, CAR MEDIA & OFFLINE MAPS TAB -->
-        <section id="tab-stats" class="tab-panel hidden h-full overflow-y-auto space-y-3.5 pb-2">
+        <section id="tab-stats" class="tab-panel hidden h-full overflow-y-auto space-y-3.5 pb-2 max-w-4xl mx-auto w-full">
           <div class="flex items-center justify-between gap-2">
             <h2 class="text-lg font-black text-white">Radar, Media &amp; Offline Maps</h2>
             <div class="flex items-center gap-1.5">
@@ -501,10 +555,9 @@
         </section>
 
         <!-- SETTINGS TAB -->
-        <section id="tab-settings" class="tab-panel hidden h-full overflow-y-auto space-y-3.5 pb-2">
+        <section id="tab-settings" class="tab-panel hidden h-full overflow-y-auto space-y-3.5 pb-2 max-w-4xl mx-auto w-full">
           <h2 class="text-lg font-black text-white">Settings, Icons &amp; APIs</h2>
 
-          <!-- NAVIGATION VEHICLE ICON PICKER -->
           <div class="hud-card rounded-3xl p-4 space-y-3">
             <div class="flex items-center justify-between">
               <h3 class="text-sm font-black text-apex-gold">Navigation Vehicle Icon</h3>
@@ -530,7 +583,6 @@
             </div>
           </div>
 
-          <!-- DUAL REGION API: VIETMAP (VN) + TOMTOM (GLOBAL) -->
           <div class="hud-card rounded-3xl p-4 space-y-3">
             <div class="flex items-center justify-between">
               <h3 class="text-sm font-black text-apex-gold">VIETMAP (Vietnam) + TomTom (Global)</h3>
@@ -618,8 +670,8 @@
         </section>
       </main>
 
-      <nav class="shrink-0 z-30 px-3 pb-2.5 pt-1.5 bg-[#030f26]/95 backdrop-blur-lg border-t border-sky-400/20">
-        <div class="grid grid-cols-4 gap-1.5">
+      <nav class="shrink-0 z-30 px-3 md:px-5 pb-2.5 pt-1.5 bg-[#030f26]/95 backdrop-blur-lg border-t border-sky-400/20">
+        <div class="grid grid-cols-4 gap-1.5 max-w-2xl mx-auto">
           <button type="button" data-tab="drive" class="nav-tab-btn py-2 rounded-2xl text-[11px] font-extrabold text-sky-400 bg-sky-500/15 border border-sky-400/30 cursor-pointer">Map</button>
           <button type="button" data-tab="search" class="nav-tab-btn py-2 rounded-2xl text-[11px] font-extrabold text-sky-200/65 hover:text-white cursor-pointer">Search</button>
           <button type="button" data-tab="stats" class="nav-tab-btn py-2 rounded-2xl text-[11px] font-extrabold text-sky-200/65 hover:text-white cursor-pointer">Radar</button>
@@ -795,6 +847,11 @@
         proximityLimitPill: document.getElementById('proximityLimitPill'),
         overspeedBanner: document.getElementById('overspeedBanner'),
         overspeedText: document.getElementById('overspeedText'),
+        poiMenuWrap: document.getElementById('poiMenuWrap'),
+        poiDropdownToggleBtn: document.getElementById('poiDropdownToggleBtn'),
+        poiDropdownPanel: document.getElementById('poiDropdownPanel'),
+        poiActiveLabel: document.getElementById('poiActiveLabel'),
+        poiDropdownCaret: document.getElementById('poiDropdownCaret'),
         gpsStatusDot: document.getElementById('gpsStatusDot'),
         gpsStatusLabel: document.getElementById('gpsStatusLabel'),
         testVoiceBtn: document.getElementById('testVoiceBtn'),
@@ -1003,6 +1060,29 @@
         if (tabName === 'stats') { refreshMapAndSignList(); updateOfflineStats(); }
       }
       document.querySelectorAll('.nav-tab-btn').forEach(btn => btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab'))));
+
+      // ==================== POI DROPDOWN MENU ====================
+      function setPoiDropdownOpen(open) {
+        el.poiDropdownPanel.classList.toggle('hidden', !open);
+        el.poiDropdownToggleBtn.setAttribute('aria-expanded', String(open));
+        el.poiDropdownCaret.textContent = open ? '▴' : '▾';
+      }
+
+      el.poiDropdownToggleBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isOpen = !el.poiDropdownPanel.classList.contains('hidden');
+        setPoiDropdownOpen(!isOpen);
+      });
+
+      document.addEventListener('click', (e) => {
+        if (el.poiMenuWrap && !el.poiMenuWrap.contains(e.target)) {
+          setPoiDropdownOpen(false);
+        }
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') setPoiDropdownOpen(false);
+      });
 
       // ==================== PRO GATE ====================
       function requirePro(fn) {
@@ -1391,24 +1471,54 @@
         L.polyline(coords, { color: '#00b4ff', weight: 6, opacity: 0.9 }).addTo(routeLayer);
       }
 
+      const POI_LABELS = {
+        all: 'All POI',
+        charging_station: '⚡ EV Charging',
+        parking: '🅿️ Parking',
+        restaurant: '🍽️ Food',
+        hotel: '🏨 Hotels',
+        car_wash: '🚿 Wash',
+        park: '🌳 Parks',
+        residential: '🏠 Homes'
+      };
+
       function renderPoiMarkers() {
         poiMarkersLayer.clearLayers();
-        const icons = { parking: '🅿️', restaurant: '🍽️', hotel: '🏨', car_wash: '🚿', park: '🌳', residential: '🏠' };
+        const icons = {
+          charging_station: '⚡',
+          parking: '🅿️',
+          restaurant: '🍽️',
+          hotel: '🏨',
+          car_wash: '🚿',
+          park: '🌳',
+          residential: '🏠'
+        };
         livePois.filter(p => poiFilter === 'all' || p.kind === poiFilter).forEach(p => {
-          const m = L.marker([p.lat, p.lon], { icon: L.divIcon({ className: '', html: `<div style="background:#081b3e;color:#fff;padding:2px 6px;border-radius:999px;border:1.5px solid #00b4ff;font-size:11px;white-space:nowrap;">${icons[p.kind] || '📍'}</div>`, iconSize: [26, 26], iconAnchor: [13, 13] }) }).addTo(poiMarkersLayer);
+          const borderColor = p.kind === 'charging_station' ? '#10b981' : '#00b4ff';
+          const m = L.marker([p.lat, p.lon], {
+            icon: L.divIcon({
+              className: '',
+              html: `<div style="background:#081b3e;color:#fff;padding:2px 6px;border-radius:999px;border:1.5px solid ${borderColor};font-size:11px;white-space:nowrap;">${icons[p.kind] || '📍'}</div>`,
+              iconSize: [26, 26],
+              iconAnchor: [13, 13]
+            })
+          }).addTo(poiMarkersLayer);
           m.bindPopup(`<strong>${p.name}</strong><br/><button onclick="window.__apexRouteTo(${p.lat},${p.lon},'${encodeURIComponent(p.name)}')" style="margin-top:4px;padding:2px 8px;background:#00b4ff;color:#030f26;font-weight:800;border:0;border-radius:6px;">Route Here</button>`);
         });
       }
       window.__apexRouteTo = (lat, lon, enc) => { buildRouteTo({ lat, lon, display_name: decodeURIComponent(enc) }); switchTab('drive'); };
+
       document.querySelectorAll('.poi-filter-btn').forEach(b => b.addEventListener('click', () => {
         poiFilter = b.getAttribute('data-poi');
+        el.poiActiveLabel.textContent = POI_LABELS[poiFilter] || 'All POI';
         document.querySelectorAll('.poi-filter-btn').forEach(x => {
           const act = x.getAttribute('data-poi') === poiFilter;
           x.className = act
-            ? 'poi-filter-btn px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-sky-500 text-white shrink-0 cursor-pointer'
-            : 'poi-filter-btn px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-slate-950/85 text-sky-200 border border-white/15 shrink-0 cursor-pointer';
+            ? 'poi-filter-btn w-full text-left px-3 py-2 rounded-xl text-[11px] font-extrabold bg-sky-500 text-white flex items-center justify-between cursor-pointer'
+            : 'poi-filter-btn w-full text-left px-3 py-2 rounded-xl text-[11px] font-extrabold bg-black/35 text-sky-200 border border-white/10 flex items-center justify-between cursor-pointer';
         });
         renderPoiMarkers();
+        setPoiDropdownOpen(false);
       }));
 
       // ==================== SAVED PLACES, PARKING & DUAL-REGION SEARCH ====================
@@ -1732,7 +1842,7 @@
 
       async function pullRealtimeOverpassData(lat, lon, force = false) {
         const now = Date.now(); if (!force && now - lastOverpassFetch < 16000) return; lastOverpassFetch = now;
-        const q = `[out:json][timeout:16];(way(around:45,${lat},${lon})["highway"];node(around:4000,${lat},${lon})["highway"="speed_camera"];node(around:4000,${lat},${lon})["enforcement"="maxspeed"];node(around:4000,${lat},${lon})["traffic_sign"~"maxspeed|speed|city_limit",i];nwr(around:1800,${lat},${lon})["amenity"~"parking|restaurant|fast_food|car_wash"];nwr(around:1800,${lat},${lon})["tourism"="hotel"];nwr(around:1800,${lat},${lon})["leisure"="park"];nwr(around:1800,${lat},${lon})["landuse"="residential"];);out center 120;`;
+        const q = `[out:json][timeout:16];(way(around:45,${lat},${lon})["highway"];node(around:4000,${lat},${lon})["highway"="speed_camera"];node(around:4000,${lat},${lon})["enforcement"="maxspeed"];node(around:4000,${lat},${lon})["traffic_sign"~"maxspeed|speed|city_limit",i];nwr(around:2200,${lat},${lon})["amenity"~"charging_station|parking|restaurant|fast_food|car_wash"];nwr(around:2200,${lat},${lon})["tourism"="hotel"];nwr(around:2200,${lat},${lon})["leisure"="park"];nwr(around:2200,${lat},${lon})["landuse"="residential"];);out center 140;`;
         for (let attempt = 0; attempt < OVERPASS_MIRRORS.length; attempt += 1) {
           try {
             const res = await fetch(`${OVERPASS_MIRRORS[(overpassMirrorIdx + attempt) % OVERPASS_MIRRORS.length]}?data=${encodeURIComponent(q)}`);
@@ -1755,6 +1865,7 @@
               const latP = e.lat || (e.center && e.center.lat), lonP = e.lon || (e.center && e.center.lon), t = e.tags || {};
               if (!latP || !lonP) return null;
               const name = t.name || t.amenity || t.tourism || t.leisure || t.landuse;
+              if (t.amenity === 'charging_station') return { lat: latP, lon: lonP, kind: 'charging_station', name: name || 'EV Charging Station' };
               if (t.amenity === 'parking') return { lat: latP, lon: lonP, kind: 'parking', name: name || 'Parking' };
               if (t.amenity === 'restaurant' || t.amenity === 'fast_food') return { lat: latP, lon: lonP, kind: 'restaurant', name: name || 'Restaurant' };
               if (t.tourism === 'hotel') return { lat: latP, lon: lonP, kind: 'hotel', name: name || 'Hotel' };
@@ -1835,7 +1946,7 @@
       el.speedSignBtn.addEventListener('click', () => { const nextLimit = SPEED_PRESETS[(SPEED_PRESETS.indexOf(activeLimitKmh) + 1) % SPEED_PRESETS.length]; state.roadSpeedLimitKmh = nextLimit; activeLimitKmh = nextLimit; el.signSourceTag.textContent = 'MAN'; saveState(); renderPresetButtons(); renderSpeedHUD(); });
       el.toggleSimBtn.addEventListener('click', () => { state.simMode = !state.simMode; saveState(); el.simBtnLabel.textContent = state.simMode ? 'Sim ON' : 'Sim'; el.simSliderContainer.classList.toggle('hidden', !state.simMode); });
       el.simSpeedSlider.addEventListener('input', e => { currentSpeedKmh = Number(e.target.value); renderSpeedHUD(); });
-      el.scanRadarNowBtn.addEventListener('click', () => { showToast('Scanning cameras & POIs...'); pullRealtimeOverpassData(currentLat, currentLon, true); pullTomtomFlowData(currentLat, currentLon); });
+      el.scanRadarNowBtn.addEventListener('click', () => { showToast('Scanning cameras, EV chargers & POIs...'); pullRealtimeOverpassData(currentLat, currentLon, true); pullTomtomFlowData(currentLat, currentLon); });
 
       el.toggleGpsBtn.addEventListener('click', () => {
         ensureAudioCtxForBeep(); refreshVoices();
@@ -1926,12 +2037,16 @@
       window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstallPrompt = e; });
       el.installPwaBtn.addEventListener('click', async () => { if (!deferredInstallPrompt) return showToast('Open browser menu → Add to Home Screen.'); deferredInstallPrompt.prompt(); await deferredInstallPrompt.userChoice; deferredInstallPrompt = null; });
 
-      window.addEventListener('resize', syncHudOffsets);
+      window.addEventListener('resize', () => {
+        syncHudOffsets();
+        map.invalidateSize();
+      });
 
       mountBaseTileLayer(); updateBtUi(false); renderVehiclePickerUi(); updateRegionApiBadge();
       enforceLicenceGate(true); renderLangButtons(); renderUnitButtons(); renderPresetButtons(); renderTrafficWidget(); renderSpeedHUD();
       renderSavedPlaces(); refreshMapAndSignList(); updateOfflineStats(); pullRealtimeOverpassData(currentLat, currentLon, true);
       syncHudOffsets();
+      setTimeout(() => map.invalidateSize(), 120);
     })();
   </script>
 </body>
