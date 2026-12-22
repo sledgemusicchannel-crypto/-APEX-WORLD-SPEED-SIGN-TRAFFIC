@@ -44,27 +44,27 @@
       background: linear-gradient(180deg, #030f26 0%, #071c44 50%, #0a2558 100%);
       color: #f8fafc;
       font-family: 'Inter', system-ui, sans-serif;
-      min-height: 100vh;
-      overflow-x: hidden;
+      height: 100dvh;
+      overflow: hidden;
       -webkit-tap-highlight-color: transparent;
     }
     .hud-card {
-      background: rgba(8, 27, 62, 0.82);
+      background: rgba(8, 27, 62, 0.86);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(0, 180, 255, 0.24);
-      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.38);
+      border: 1px solid rgba(0, 180, 255, 0.25);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.42);
     }
     .speed-sign {
       background: #ffffff;
-      border: 7px solid #dc2626;
+      border: 6px solid #dc2626;
       border-radius: 9999px;
       color: #09090b;
       display: flex;
       align-items: center;
       justify-content: center;
       font-weight: 900;
-      box-shadow: 0 0 0 2px #ffffff, 0 6px 20px rgba(0, 0, 0, 0.55);
+      box-shadow: 0 0 0 2px #ffffff, 0 6px 20px rgba(0, 0, 0, 0.6);
       transition: transform 0.15s ease;
     }
     .speed-sign:active { transform: scale(0.93); }
@@ -78,8 +78,8 @@
       box-shadow: 0 4px 16px rgba(0, 180, 255, 0.35);
     }
     @keyframes flashWarning {
-      0%, 100% { background: rgba(220, 38, 38, 0.94); transform: scale(1); }
-      50% { background: rgba(153, 27, 27, 0.98); transform: scale(1.015); }
+      0%, 100% { background: rgba(220, 38, 38, 0.95); transform: scale(1); }
+      50% { background: rgba(153, 27, 27, 0.99); transform: scale(1.015); }
     }
     .overspeed-flash { animation: flashWarning 0.85s infinite ease-in-out; }
     @keyframes radarPulse {
@@ -109,29 +109,31 @@
       backdrop-filter: blur(8px);
     }
     #liveMap {
-      height: 235px;
+      position: relative;
+      height: 100%;
       width: 100%;
-      border-radius: 18px;
+      border-radius: 20px;
       z-index: 10;
       background:
         radial-gradient(circle at center, rgba(0, 180, 255, 0.14) 0, rgba(4, 16, 40, 0.96) 72%),
         repeating-linear-gradient(0deg, rgba(0, 180, 255, 0.08) 0 1px, transparent 1px 32px),
         repeating-linear-gradient(90deg, rgba(0, 180, 255, 0.08) 0 1px, transparent 1px 32px);
-      position: relative;
       overflow: hidden;
     }
     .leaflet-control-attribution { font-size: 9px !important; opacity: 0.65; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
 <body class="antialiased selection:bg-sky-500/30">
-  <div class="min-h-screen w-full flex flex-col items-center">
-    <div class="w-full max-w-md md:max-w-lg min-h-screen flex flex-col relative pb-24">
+  <div class="h-[100dvh] w-full flex flex-col items-center overflow-hidden">
+    <div class="w-full max-w-md md:max-w-lg h-full flex flex-col relative">
 
-      <header class="sticky top-0 z-30 px-4 pt-3 pb-2.5 bg-[#030f26]/90 backdrop-blur-md border-b border-sky-400/15">
+      <header class="shrink-0 z-30 px-3.5 pt-2.5 pb-2 bg-[#030f26]/92 backdrop-blur-md border-b border-sky-400/15">
         <div class="flex items-center justify-between gap-2">
-          <div class="flex items-center gap-2.5 min-w-0">
-            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#0d3b8c] to-[#041430] border border-sky-400/40 flex items-center justify-center shrink-0 shadow-lg">
-              <svg viewBox="0 0 40 40" class="w-8 h-8">
+          <div class="flex items-center gap-2 min-w-0">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#0d3b8c] to-[#041430] border border-sky-400/40 flex items-center justify-center shrink-0 shadow-lg">
+              <svg viewBox="0 0 40 40" class="w-7 h-7">
                 <path d="M20 5 L34 32 L26 32 L20 18 L14 32 L6 32 Z" fill="#ffffff" />
                 <path d="M4 28 Q18 16 36 14" stroke="#ffd700" stroke-width="3.2" fill="none" stroke-linecap="round" />
                 <circle cx="30" cy="24" r="6" fill="#ffffff" stroke="#dc2626" stroke-width="2" />
@@ -139,16 +141,16 @@
               </svg>
             </div>
             <div class="min-w-0">
-              <h1 class="text-base font-black tracking-wide leading-tight text-white truncate">APEX WORLD</h1>
-              <p class="text-[10px] font-bold tracking-[0.14em] text-apex-gold uppercase truncate">SPEED SIGN &amp; TRAFFIC</p>
+              <h1 class="text-sm font-black tracking-wide leading-tight text-white truncate">APEX WORLD</h1>
+              <p id="roadNameLabel" class="text-[10px] font-semibold text-sky-300 truncate">Road: Tap Live GPS to lock road</p>
             </div>
           </div>
 
-          <div class="flex items-center gap-1.5 shrink-0">
+          <div class="flex items-center gap-1 shrink-0">
             <button id="saveParkingBtn" type="button"
               class="px-2 py-1.5 rounded-full text-[10px] font-extrabold bg-emerald-500/20 border border-emerald-400/45 text-emerald-200 cursor-pointer"
               title="Save parked car location">
-              🅿️ Park
+              🅿️
             </button>
             <button id="headerBtBtn" type="button"
               class="px-2 py-1.5 rounded-full text-[10px] font-extrabold bg-slate-800 border border-sky-400/35 text-sky-200 cursor-pointer"
@@ -156,185 +158,160 @@
               BT: Off
             </button>
             <button id="licenceBadgeBtn" type="button"
-              class="px-2.5 py-1.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1 gold-badge cursor-pointer">
+              class="px-2 py-1.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1 gold-badge cursor-pointer">
               <span>👑</span>
               <span id="licenceBadgeText">TRIAL: 30d</span>
             </button>
             <button id="installPwaBtn" type="button"
-              class="px-2.5 py-1.5 rounded-full text-[10px] font-bold bg-sky-500/20 border border-sky-400/40 text-sky-200 cursor-pointer">
+              class="px-2 py-1.5 rounded-full text-[10px] font-bold bg-sky-500/20 border border-sky-400/40 text-sky-200 cursor-pointer">
               Install
             </button>
           </div>
         </div>
-        <div class="mt-1.5 flex items-center justify-between text-[10px] text-sky-200/75 gap-2">
+        <div class="mt-1 flex items-center justify-between text-[10px] text-sky-200/75 gap-2">
           <span id="engineStatusBar" class="truncate">🟢 Clear • 🔷 Light • 🟡 Delay • 🔴 Heavy</span>
           <span id="cameraCountBadge" class="shrink-0 px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-amber-300 font-bold">0 Cams • 0 POI</span>
         </div>
       </header>
 
-      <main class="flex-1 px-4 pt-3 space-y-3.5">
-        <div id="toastBox" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-sm px-4 py-3 rounded-2xl bg-slate-900/95 border border-sky-400/50 text-white text-xs font-semibold shadow-2xl flex items-center justify-between gap-2">
-          <span id="toastMessage">Message</span>
-          <button type="button" id="toastCloseBtn" class="text-sky-300 font-bold px-1">✕</button>
-        </div>
+      <div id="toastBox" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-sm px-4 py-3 rounded-2xl bg-slate-900/95 border border-sky-400/50 text-white text-xs font-semibold shadow-2xl flex items-center justify-between gap-2">
+        <span id="toastMessage">Message</span>
+        <button type="button" id="toastCloseBtn" class="text-sky-300 font-bold px-1">✕</button>
+      </div>
 
-        <!-- MAP & HUD TAB -->
-        <section id="tab-drive" class="tab-panel space-y-3.5">
-          <div id="navGuidanceBanner" class="hidden rounded-2xl px-3.5 py-3 bg-sky-600/25 border-2 border-sky-400 text-white shadow-lg space-y-1.5">
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-2.5 min-w-0">
-                <span id="navManeuverIcon" class="text-2xl shrink-0">↱</span>
-                <div class="min-w-0">
-                  <p id="navInstructionText" class="text-xs font-black text-white truncate">Head toward destination</p>
-                  <p id="navMetaText" class="text-[11px] font-bold text-sky-200 truncate">0.0 km • ETA --:--</p>
+      <main class="flex-1 min-h-0 px-2.5 pt-2 pb-1.5 overflow-hidden">
+
+        <!-- SINGLE-SCREEN MAP + HUD TAB -->
+        <section id="tab-drive" class="tab-panel w-full h-full relative">
+          <div class="hud-card rounded-3xl p-1.5 w-full h-full relative overflow-hidden">
+            <div id="liveMap"></div>
+
+            <!-- Top inside map: Nav Banner + Camera/Speed-Sign Alert -->
+            <div class="absolute top-3 left-3 right-3 z-20 space-y-1.5 pointer-events-none">
+              <div id="navGuidanceBanner" class="hidden pointer-events-auto rounded-2xl px-3 py-2 bg-sky-950/90 border-2 border-sky-400 text-white shadow-lg flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span id="navManeuverIcon" class="text-xl shrink-0">↱</span>
+                  <div class="min-w-0">
+                    <p id="navInstructionText" class="text-xs font-black text-white truncate">Head toward destination</p>
+                    <p id="navMetaText" class="text-[10px] font-bold text-sky-200 truncate">0.0 km • ETA --:--</p>
+                  </div>
+                </div>
+                <button id="stopNavBannerBtn" type="button" class="px-2 py-1 rounded-lg bg-red-500/30 border border-red-300/60 text-red-100 text-[10px] font-black shrink-0 cursor-pointer">
+                  Stop
+                </button>
+              </div>
+
+              <div class="flex items-start justify-between gap-2">
+                <div id="proximityBanner" class="hidden pointer-events-auto flex-1 min-w-0 rounded-2xl px-3 py-2 bg-amber-950/92 border-2 border-amber-400 text-amber-100 flex items-center justify-between gap-2 shadow-lg cam-radar-pulse">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span id="proximityIcon" class="text-xl shrink-0">📷</span>
+                    <div class="min-w-0">
+                      <p id="proximityTitle" class="text-xs font-black text-amber-300 truncate">Speed Camera Ahead</p>
+                      <p id="proximityDist" class="text-[10px] font-bold text-white truncate">In 300 m • Slow down</p>
+                    </div>
+                  </div>
+                  <span id="proximityLimitPill" class="shrink-0 w-9 h-9 rounded-full bg-white text-black font-black text-xs border-4 border-red-600 flex items-center justify-center">60</span>
+                </div>
+
+                <!-- Speed Limit Sign Recognition INSIDE Map -->
+                <button id="speedSignBtn" type="button"
+                  class="pointer-events-auto shrink-0 flex flex-col items-center cursor-pointer"
+                  title="Tap to cycle speed limit">
+                  <span class="speed-sign w-16 h-16 text-2xl"><span id="speedLimitNumber">60</span></span>
+                  <span id="signSourceTag" class="mt-0.5 px-1.5 py-0.5 rounded bg-slate-950/90 border border-white/15 text-[9px] font-extrabold text-amber-300">EST</span>
+                  <span id="nextSignCountdownLabel" class="text-[9px] font-bold text-white bg-black/70 px-1.5 rounded mt-0.5 whitespace-nowrap">Next: -- m</span>
+                </button>
+              </div>
+
+              <div id="overspeedBanner" class="hidden rounded-xl px-3 py-2 border-2 border-red-300 text-white flex items-center gap-2 overspeed-flash">
+                <span class="font-black text-base">⚠️</span>
+                <p id="overspeedText" class="text-xs font-black leading-tight">Speed Limit 60 km/h — Please Slow Down</p>
+              </div>
+            </div>
+
+            <!-- POI Filter Chips inside map -->
+            <div class="absolute top-[116px] left-3 right-3 z-20 flex gap-1.5 overflow-x-auto no-scrollbar pointer-events-auto">
+              <button type="button" data-poi="all" class="poi-filter-btn px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-sky-500 text-white shrink-0 cursor-pointer">All POI</button>
+              <button type="button" data-poi="parking" class="poi-filter-btn px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-slate-950/85 text-sky-200 border border-white/15 shrink-0 cursor-pointer">🅿️ Parking</button>
+              <button type="button" data-poi="restaurant" class="poi-filter-btn px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-slate-950/85 text-sky-200 border border-white/15 shrink-0 cursor-pointer">🍽️ Food</button>
+              <button type="button" data-poi="hotel" class="poi-filter-btn px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-slate-950/85 text-sky-200 border border-white/15 shrink-0 cursor-pointer">🏨 Hotels</button>
+              <button type="button" data-poi="car_wash" class="poi-filter-btn px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-slate-950/85 text-sky-200 border border-white/15 shrink-0 cursor-pointer">🚿 Wash</button>
+              <button type="button" data-poi="park" class="poi-filter-btn px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-slate-950/85 text-sky-200 border border-white/15 shrink-0 cursor-pointer">🌳 Parks</button>
+              <button type="button" data-poi="residential" class="poi-filter-btn px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-slate-950/85 text-sky-200 border border-white/15 shrink-0 cursor-pointer">🏠 Homes</button>
+            </div>
+
+            <!-- Right-inside-map controls -->
+            <div class="absolute right-3 bottom-[104px] z-20 flex flex-col gap-1.5">
+              <button id="centerMapBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-emerald-950/90 border border-emerald-400/60 text-emerald-200 text-[10px] font-black cursor-pointer">Lock</button>
+              <button id="switchMapBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-950/90 border border-sky-400/50 text-sky-100 text-[10px] font-black cursor-pointer">Map</button>
+              <button id="scanRadarNowBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-950/90 border border-sky-400/50 text-sky-200 text-[10px] font-black cursor-pointer">Scan</button>
+              <button id="quickReportBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-amber-950/90 border border-amber-400/60 text-amber-200 text-[10px] font-black cursor-pointer">+ Pin</button>
+            </div>
+
+            <!-- Bottom-inside-map HUD Dock (Gauge + GPS + Voice + Trip strip) -->
+            <div class="absolute bottom-2.5 left-2.5 right-2.5 z-20 hud-card rounded-2xl px-3 py-2 space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <svg viewBox="0 0 110 68" class="w-20 h-12 shrink-0">
+                    <defs>
+                      <linearGradient id="speedGradient" x1="0%" y1="100%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="#0077cc" />
+                        <stop offset="55%" stop-color="#00b4ff" />
+                        <stop offset="100%" stop-color="#5eead4" />
+                      </linearGradient>
+                      <linearGradient id="dangerGradient" x1="0%" y1="100%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="#f59e0b" />
+                        <stop offset="100%" stop-color="#ef4444" />
+                      </linearGradient>
+                    </defs>
+                    <path d="M 12 60 A 43 43 0 1 1 98 60" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="8" stroke-linecap="round" />
+                    <path id="gaugeProgressArc" class="gauge-arc" d="M 12 60 A 43 43 0 1 1 98 60" fill="none" stroke="url(#speedGradient)" stroke-width="8" stroke-linecap="round" stroke-dasharray="180" stroke-dashoffset="180" />
+                    <text id="speedValueText" x="55" y="45" text-anchor="middle" font-size="28" font-weight="900" fill="#ffffff">0</text>
+                    <text id="speedUnitText" x="55" y="59" text-anchor="middle" font-size="9" font-weight="800" fill="#7dd3fc">km/h</text>
+                  </svg>
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1">
+                      <span id="gpsStatusDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+                      <span id="gpsStatusLabel" class="text-[10px] font-extrabold text-sky-100 truncate">SIM</span>
+                      <span id="accuracyLabel" class="text-[9px] text-sky-300/80">±--m</span>
+                    </div>
+                    <p id="roadSourceLabel" class="text-[9px] text-sky-300 truncate">Next: -- m • Map: checking...</p>
+                  </div>
+                </div>
+
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button id="toggleGpsBtn" type="button" class="px-2.5 py-2 rounded-xl btn-electric text-white text-[10px] font-black cursor-pointer">
+                    <span id="gpsBtnLabel">Live GPS</span>
+                  </button>
+                  <button id="testVoiceBtn" type="button" class="px-2 py-2 rounded-xl bg-emerald-500/25 border border-emerald-400/50 text-emerald-200 text-[10px] font-black cursor-pointer">
+                    Voice
+                  </button>
+                  <button id="toggleSimBtn" type="button" class="px-2 py-2 rounded-xl bg-white/10 border border-white/15 text-sky-100 text-[10px] font-extrabold cursor-pointer">
+                    <span id="simBtnLabel">Sim</span>
+                  </button>
                 </div>
               </div>
-              <button id="stopNavBannerBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-red-500/30 border border-red-300/60 text-red-100 text-[10px] font-black shrink-0 cursor-pointer">
-                Stop
-              </button>
-            </div>
-          </div>
 
-          <div id="proximityBanner" class="hidden rounded-2xl px-3.5 py-2.5 bg-amber-500/20 border-2 border-amber-400 text-amber-100 flex items-center justify-between gap-3 shadow-lg cam-radar-pulse">
-            <div class="flex items-center gap-2.5 min-w-0">
-              <span id="proximityIcon" class="text-2xl shrink-0">📷</span>
-              <div class="min-w-0">
-                <p id="proximityTitle" class="text-xs font-black text-amber-300 truncate">Speed Camera Ahead</p>
-                <p id="proximityDist" class="text-[11px] font-bold text-white">In 300 m • Slow down</p>
-              </div>
-            </div>
-            <span id="proximityLimitPill" class="shrink-0 w-11 h-11 rounded-full bg-white text-black font-black text-sm border-4 border-red-600 flex items-center justify-center">60</span>
-          </div>
-
-          <div id="overspeedBanner" class="hidden rounded-2xl px-4 py-3 border-2 border-red-300 text-white flex items-center gap-3 overspeed-flash">
-            <div class="shrink-0 w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center font-black text-lg">⚠️</div>
-            <div class="min-w-0 flex-1">
-              <p class="text-[10px] font-bold uppercase tracking-wider text-red-100">Overspeed Alert</p>
-              <p id="overspeedText" class="text-sm font-black leading-tight">Speed Limit 60 km/h — Please Slow Down</p>
-            </div>
-          </div>
-
-          <div class="hud-card rounded-3xl p-2.5 relative space-y-2">
-            <div id="liveMap"></div>
-            <div class="flex gap-1.5 overflow-x-auto pb-0.5 text-[10px] font-extrabold">
-              <button type="button" data-poi="all" class="poi-filter-btn px-2.5 py-1 rounded-full bg-sky-500 text-white shrink-0 cursor-pointer">All POI</button>
-              <button type="button" data-poi="parking" class="poi-filter-btn px-2.5 py-1 rounded-full bg-black/35 text-sky-200 border border-white/10 shrink-0 cursor-pointer">🅿️ Parking</button>
-              <button type="button" data-poi="restaurant" class="poi-filter-btn px-2.5 py-1 rounded-full bg-black/35 text-sky-200 border border-white/10 shrink-0 cursor-pointer">🍽️ Food</button>
-              <button type="button" data-poi="hotel" class="poi-filter-btn px-2.5 py-1 rounded-full bg-black/35 text-sky-200 border border-white/10 shrink-0 cursor-pointer">🏨 Hotels</button>
-              <button type="button" data-poi="car_wash" class="poi-filter-btn px-2.5 py-1 rounded-full bg-black/35 text-sky-200 border border-white/10 shrink-0 cursor-pointer">🚿 Wash</button>
-              <button type="button" data-poi="park" class="poi-filter-btn px-2.5 py-1 rounded-full bg-black/35 text-sky-200 border border-white/10 shrink-0 cursor-pointer">🌳 Parks</button>
-              <button type="button" data-poi="residential" class="poi-filter-btn px-2.5 py-1 rounded-full bg-black/35 text-sky-200 border border-white/10 shrink-0 cursor-pointer">🏠 Homes</button>
-            </div>
-            <div class="flex items-center justify-between gap-2 px-1">
-              <div class="min-w-0 flex-1">
-                <p id="roadNameLabel" class="text-xs font-black text-white truncate">Road: Tap "Start Live GPS" to lock road</p>
-                <p id="roadSourceLabel" class="text-[10px] font-semibold text-sky-300 truncate">Next sign: -- m • Map: checking...</p>
-              </div>
-              <div class="flex items-center gap-1.5 shrink-0">
-                <button id="centerMapBtn" type="button"
-                  class="px-2 py-2 rounded-xl bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 text-[11px] font-extrabold active:scale-95 cursor-pointer">
-                  Lock
-                </button>
-                <button id="switchMapBtn" type="button"
-                  class="px-2 py-2 rounded-xl bg-sky-500/20 border border-sky-400/50 text-sky-100 text-[11px] font-extrabold active:scale-95 cursor-pointer">
-                  Map
-                </button>
-                <button id="quickReportBtn" type="button"
-                  class="px-2 py-2 rounded-xl bg-amber-500/20 border border-amber-400/60 text-amber-200 text-[11px] font-extrabold active:scale-95 cursor-pointer">
-                  + Pin
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <div class="hud-card rounded-3xl p-4 pb-8 relative overflow-visible">
-            <div class="flex items-center justify-between mb-1">
-              <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/30 border border-white/10">
-                <span id="gpsStatusDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
-                <span id="gpsStatusLabel" class="text-[10px] font-bold uppercase tracking-wider text-sky-100">Simulation Ready</span>
-              </div>
-              <div class="flex items-center gap-1.5">
-                <button id="testVoiceBtn" type="button"
-                  class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-[10px] font-bold text-emerald-200 cursor-pointer">
-                  Test Voice
-                </button>
-                <button id="scanRadarNowBtn" type="button"
-                  class="px-2 py-0.5 rounded-full bg-sky-500/20 border border-sky-400/40 text-[10px] font-bold text-sky-200 cursor-pointer">
-                  Scan Radar
-                </button>
-                <span class="text-[10px] font-semibold text-sky-300/80" id="accuracyLabel">±--m</span>
+              <div class="flex items-center justify-between text-[10px] font-bold text-sky-200/85 px-1">
+                <span>Dist: <strong id="tripDistanceVal" class="text-white">0.0</strong> <span id="tripDistUnit">km</span></span>
+                <span>Time: <strong id="tripTimeVal" class="text-white font-mono">00:00</strong></span>
+                <button id="cycleTrafficBtn" type="button" class="cursor-pointer">Traffic: <strong id="trafficStatusText" class="text-amber-400">Moderate</strong></button>
               </div>
             </div>
 
-            <div class="relative flex items-center justify-center my-1 pr-4">
-              <svg viewBox="0 0 260 205" class="w-full max-w-[245px] h-auto">
-                <defs>
-                  <linearGradient id="speedGradient" x1="0%" y1="100%" x2="100%" y2="0%">
-                    <stop offset="0%" stop-color="#0077cc" />
-                    <stop offset="55%" stop-color="#00b4ff" />
-                    <stop offset="100%" stop-color="#5eead4" />
-                  </linearGradient>
-                  <linearGradient id="dangerGradient" x1="0%" y1="100%" x2="100%" y2="0%">
-                    <stop offset="0%" stop-color="#f59e0b" />
-                    <stop offset="100%" stop-color="#ef4444" />
-                  </linearGradient>
-                </defs>
-                <path d="M 38 175 A 104 104 0 1 1 222 175" fill="none" stroke="rgba(255,255,255,0.10)" stroke-width="18" stroke-linecap="round" />
-                <path id="gaugeProgressArc" class="gauge-arc" d="M 38 175 A 104 104 0 1 1 222 175" fill="none" stroke="url(#speedGradient)" stroke-width="18" stroke-linecap="round" stroke-dasharray="435" stroke-dashoffset="435" />
-                <text id="speedValueText" x="130" y="128" text-anchor="middle" font-size="68" font-weight="900" fill="#ffffff" letter-spacing="-2">0</text>
-                <text id="speedUnitText" x="130" y="155" text-anchor="middle" font-size="15" font-weight="700" fill="#7dd3fc" letter-spacing="1.5">km/h</text>
-              </svg>
-
-              <button id="speedSignBtn" type="button"
-                class="speed-sign w-20 h-20 text-3xl absolute -bottom-2 right-1 cursor-pointer"
-                title="Tap to cycle speed limit">
-                <span id="speedLimitNumber">60</span>
-              </button>
-              <span id="nextSignCountdownLabel" class="text-[9px] font-bold uppercase tracking-wider text-amber-300 absolute -bottom-6 right-1 whitespace-nowrap">Next: -- m</span>
-            </div>
-
-            <div class="mt-8 grid grid-cols-2 gap-2.5">
-              <button id="toggleGpsBtn" type="button"
-                class="py-3 px-3 rounded-2xl btn-electric text-white text-xs font-extrabold tracking-wide flex items-center justify-center gap-1.5 active:scale-95 cursor-pointer">
-                <span id="gpsBtnLabel">Start Live GPS</span>
-              </button>
-              <button id="toggleSimBtn" type="button"
-                class="py-3 px-3 rounded-2xl bg-sky-500/20 border border-sky-400/50 text-sky-100 text-xs font-extrabold tracking-wide flex items-center justify-center gap-1.5 active:scale-95 cursor-pointer">
-                <span id="simBtnLabel">Sim Mode: ON</span>
-              </button>
-            </div>
-
-            <div id="simSliderContainer" class="mt-3 p-3 rounded-2xl bg-black/25 border border-white/10">
-              <div class="flex items-center justify-between text-[11px] font-bold mb-2">
+            <!-- Optional Sim Slider Popover -->
+            <div id="simSliderContainer" class="hidden absolute bottom-[106px] left-3 right-16 z-30 hud-card rounded-2xl p-2.5">
+              <div class="flex items-center justify-between text-[10px] font-bold mb-1">
                 <span class="text-sky-200">Test Speed Slider</span>
-                <span id="simSliderReadout" class="text-apex-gold font-extrabold">0 km/h</span>
+                <span id="simSliderReadout" class="text-apex-gold font-black">0 km/h</span>
               </div>
               <input id="simSpeedSlider" type="range" min="0" max="150" value="0" class="w-full hud-slider" />
-            </div>
-          </div>
-
-          <div class="hud-card rounded-3xl p-4 space-y-3">
-            <div class="grid grid-cols-3 gap-2">
-              <div class="rounded-2xl bg-black/25 border border-white/10 p-2.5 text-center">
-                <p class="text-[9px] font-bold uppercase text-sky-300/80">Distance</p>
-                <p class="text-base font-black text-white mt-0.5"><span id="tripDistanceVal">0.0</span> <span class="text-[10px] text-sky-300" id="tripDistUnit">km</span></p>
-              </div>
-              <div class="rounded-2xl bg-black/25 border border-white/10 p-2.5 text-center">
-                <p class="text-[9px] font-bold uppercase text-sky-300/80">Time</p>
-                <p class="text-base font-black text-white mt-0.5 font-mono" id="tripTimeVal">00:00</p>
-              </div>
-              <div class="rounded-2xl bg-black/25 border border-white/10 p-2.5 text-center">
-                <p class="text-[9px] font-bold uppercase text-sky-300/80">Traffic</p>
-                <button id="cycleTrafficBtn" type="button" class="mt-0.5 cursor-pointer">
-                  <span id="trafficStatusText" class="text-sm font-black text-amber-400">Moderate</span>
-                </button>
-              </div>
             </div>
           </div>
         </section>
 
         <!-- SEARCH & SAVED PLACES TAB -->
-        <section id="tab-search" class="tab-panel hidden space-y-3.5">
+        <section id="tab-search" class="tab-panel hidden h-full overflow-y-auto space-y-3 pb-2">
           <div class="hud-card rounded-3xl p-4 space-y-3">
             <div class="flex items-center justify-between">
               <h2 class="text-base font-black text-white">Address Search &amp; Route</h2>
@@ -398,7 +375,7 @@
         </section>
 
         <!-- RADAR, CAR MEDIA & OFFLINE MAPS TAB -->
-        <section id="tab-stats" class="tab-panel hidden space-y-4">
+        <section id="tab-stats" class="tab-panel hidden h-full overflow-y-auto space-y-3.5 pb-2">
           <div class="flex items-center justify-between gap-2">
             <h2 class="text-lg font-black text-white">Radar, Media &amp; Offline Maps</h2>
             <div class="flex items-center gap-1.5">
@@ -460,7 +437,7 @@
         </section>
 
         <!-- SETTINGS TAB -->
-        <section id="tab-settings" class="tab-panel hidden space-y-4">
+        <section id="tab-settings" class="tab-panel hidden h-full overflow-y-auto space-y-3.5 pb-2">
           <h2 class="text-lg font-black text-white">Settings, Bluetooth &amp; API</h2>
 
           <div class="hud-card rounded-3xl p-4 space-y-3">
@@ -469,7 +446,7 @@
               <span id="btStatusPill" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-sky-300">Disconnected</span>
             </div>
             <p class="text-[11px] text-sky-200/80 leading-relaxed">
-              Pairs with compatible Bluetooth LE car/OBD bridges and sends live speed + limit telemetry. For car-speaker voice alerts, keep your phone paired over standard Android Bluetooth audio (A2DP).
+              Pairs with compatible Bluetooth LE car/OBD bridges. For car-speaker voice alerts, keep your phone paired over standard Android Bluetooth audio (A2DP) and tap Voice to unlock audio.
             </p>
             <div class="flex gap-2">
               <button id="connectBtBtn" type="button" class="flex-1 py-2.5 rounded-xl btn-electric text-xs font-extrabold text-white cursor-pointer">
@@ -532,12 +509,12 @@
         </section>
       </main>
 
-      <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md md:max-w-lg z-30 px-3 pb-3 pt-2 bg-[#030f26]/95 backdrop-blur-lg border-t border-sky-400/20">
+      <nav class="shrink-0 z-30 px-3 pb-2.5 pt-1.5 bg-[#030f26]/95 backdrop-blur-lg border-t border-sky-400/20">
         <div class="grid grid-cols-4 gap-1.5">
-          <button type="button" data-tab="drive" class="nav-tab-btn py-2.5 rounded-2xl text-[11px] font-extrabold text-sky-400 bg-sky-500/15 border border-sky-400/30 cursor-pointer">Map</button>
-          <button type="button" data-tab="search" class="nav-tab-btn py-2.5 rounded-2xl text-[11px] font-extrabold text-sky-200/65 hover:text-white cursor-pointer">Search</button>
-          <button type="button" data-tab="stats" class="nav-tab-btn py-2.5 rounded-2xl text-[11px] font-extrabold text-sky-200/65 hover:text-white cursor-pointer">Radar</button>
-          <button type="button" data-tab="settings" class="nav-tab-btn py-2.5 rounded-2xl text-[11px] font-extrabold text-sky-200/65 hover:text-white cursor-pointer">Settings</button>
+          <button type="button" data-tab="drive" class="nav-tab-btn py-2 rounded-2xl text-[11px] font-extrabold text-sky-400 bg-sky-500/15 border border-sky-400/30 cursor-pointer">Map</button>
+          <button type="button" data-tab="search" class="nav-tab-btn py-2 rounded-2xl text-[11px] font-extrabold text-sky-200/65 hover:text-white cursor-pointer">Search</button>
+          <button type="button" data-tab="stats" class="nav-tab-btn py-2 rounded-2xl text-[11px] font-extrabold text-sky-200/65 hover:text-white cursor-pointer">Radar</button>
+          <button type="button" data-tab="settings" class="nav-tab-btn py-2 rounded-2xl text-[11px] font-extrabold text-sky-200/65 hover:text-white cursor-pointer">Settings</button>
         </div>
       </nav>
     </div>
@@ -605,13 +582,17 @@
       }
 
       const SPEED_PRESETS = [40, 50, 60, 80, 100, 120];
-      const GAUGE_ARC_LENGTH = 435;
+      const GAUGE_ARC_LENGTH = 180;
       const STORAGE_KEY = 'apex_world_nav_v7';
       const CUSTOM_SIGNS_KEY = 'apex_world_custom_signs_v1';
       const SAVED_PLACES_KEY = 'apex_world_saved_places_v1';
       const REGIONS_KEY = 'apex_world_regions_v1';
       const OFFLINE_CACHE = 'apex-map-tiles-v1';
       const TRIAL_MS = 30 * 24 * 60 * 60 * 1000;
+      const DRIVABLE_HIGHWAYS = new Set([
+        'motorway','motorway_link','trunk','trunk_link','primary','primary_link',
+        'secondary','secondary_link','tertiary','tertiary_link','unclassified','residential','living_street'
+      ]);
       const OVERPASS_MIRRORS = [
         'https://overpass-api.de/api/interpreter',
         'https://overpass.kumi.systems/api/interpreter',
@@ -626,7 +607,7 @@
         unit: 'km/h',
         lang: 'en',
         soundAlerts: true,
-        simMode: true,
+        simMode: false,
         tomtomKey: '',
       }, JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'));
 
@@ -662,6 +643,7 @@
 
       let activeRoute = null, navigating = false, simRouteTimer = null, simRouteIdx = 0, lastNavStepSpoken = -1;
       let btDevice = null, btTxCharacteristic = null, lastBtSend = 0;
+      let audioCtx = null, keepAliveOsc = null;
 
       const el = {
         saveParkingBtn: document.getElementById('saveParkingBtn'),
@@ -702,6 +684,7 @@
         speedUnitText: document.getElementById('speedUnitText'),
         speedSignBtn: document.getElementById('speedSignBtn'),
         speedLimitNumber: document.getElementById('speedLimitNumber'),
+        signSourceTag: document.getElementById('signSourceTag'),
         nextSignCountdownLabel: document.getElementById('nextSignCountdownLabel'),
         roadNameLabel: document.getElementById('roadNameLabel'),
         roadSourceLabel: document.getElementById('roadSourceLabel'),
@@ -788,8 +771,8 @@
         document.querySelectorAll('.nav-tab-btn').forEach(b => {
           const act = b.getAttribute('data-tab') === tabName;
           b.className = act
-            ? 'nav-tab-btn py-2.5 rounded-2xl text-[11px] font-extrabold text-sky-400 bg-sky-500/15 border border-sky-400/30 cursor-pointer'
-            : 'nav-tab-btn py-2.5 rounded-2xl text-[11px] font-extrabold text-sky-200/65 hover:text-white cursor-pointer';
+            ? 'nav-tab-btn py-2 rounded-2xl text-[11px] font-extrabold text-sky-400 bg-sky-500/15 border border-sky-400/30 cursor-pointer'
+            : 'nav-tab-btn py-2 rounded-2xl text-[11px] font-extrabold text-sky-200/65 hover:text-white cursor-pointer';
         });
         if (tabName === 'drive') setTimeout(() => map.invalidateSize(), 150);
         if (tabName === 'stats') { refreshMapAndSignList(); updateOfflineStats(); }
@@ -826,7 +809,7 @@
       }
 
       async function connectCarBluetooth() {
-        if (!navigator.bluetooth) return showToast('Web Bluetooth requires Chrome/Edge on Android over HTTPS.');
+        if (!navigator.bluetooth) return showToast('Use Android Bluetooth Audio (A2DP) for car speakers.');
         try {
           const device = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: ['0000ffe0-0000-1000-8000-00805f9b34fb', 'battery_service'] });
           btDevice = device;
@@ -834,7 +817,7 @@
           const server = await device.gatt.connect();
           try { const svc = await server.getPrimaryService('0000ffe0-0000-1000-8000-00805f9b34fb'); btTxCharacteristic = await svc.getCharacteristic('0000ffe1-0000-1000-8000-00805f9b34fb'); } catch (e) { btTxCharacteristic = null; }
           updateBtUi(true, device.name); showToast(`Connected to ${device.name || 'Bluetooth device'}`);
-        } catch (err) { showToast('Bluetooth pairing cancelled or unavailable.'); }
+        } catch (err) { showToast('BLE cancelled. Pair car audio in phone Bluetooth settings.'); }
       }
 
       function sendTelemetryOverBt() {
@@ -848,40 +831,77 @@
       el.headerBtBtn.addEventListener('click', () => (btDevice && btDevice.gatt && btDevice.gatt.connected) ? showToast(`Connected: ${btDevice.name || 'Car BT'}`) : connectCarBluetooth());
       el.disconnectBtBtn.addEventListener('click', () => { if (btDevice && btDevice.gatt && btDevice.gatt.connected) btDevice.gatt.disconnect(); btTxCharacteristic = null; updateBtUi(false); });
 
-      // ==================== VOICE GUIDANCE ====================
+      // ==================== VOICE GUIDANCE + CAR A2DP KEEPALIVE ====================
       let cachedVoices = [];
+      function unlockCarAudio() {
+        try {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          if (!audioCtx) audioCtx = new Ctx();
+          if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+          if (!keepAliveOsc) {
+            keepAliveOsc = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            g.gain.value = 0.0001;
+            keepAliveOsc.connect(g);
+            g.connect(audioCtx.destination);
+            keepAliveOsc.start();
+          }
+        } catch (e) {}
+      }
       function refreshVoices() {
         if (!('speechSynthesis' in window)) return (el.voiceEngineStatus.textContent = 'Voice API not supported');
         cachedVoices = window.speechSynthesis.getVoices() || [];
         const hasVi = cachedVoices.some(v => /vi/i.test(v.lang));
-        el.voiceEngineStatus.textContent = cachedVoices.length ? `${cachedVoices.length} voices ready${hasVi ? ' (VI + EN)' : ' (EN fallback)'}` : 'Tap Test Voice to unlock audio';
+        el.voiceEngineStatus.textContent = cachedVoices.length ? `${cachedVoices.length} voices ready${hasVi ? ' (VI + EN)' : ' (EN fallback)'}` : 'Tap Voice to unlock audio';
       }
       if ('speechSynthesis' in window) { refreshVoices(); window.speechSynthesis.onvoiceschanged = refreshVoices; }
 
+      function playRadarBeep(force = false) {
+        if (!force && !state.soundAlerts) return;
+        const now = Date.now(); if (!force && now - lastBeepTime < 2600) return; lastBeepTime = now;
+        unlockCarAudio();
+        try {
+          if (!audioCtx) return;
+          const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+          osc.type = 'triangle'; osc.frequency.value = 1180; g.gain.value = 0.12;
+          osc.connect(g); g.connect(audioCtx.destination);
+          osc.start(); osc.stop(audioCtx.currentTime + 0.16);
+        } catch (e) {}
+      }
+
       function speakAlert(enText, viText, minGapMs = 6500, force = false) {
         if (!force && !state.soundAlerts) return;
-        if (!('speechSynthesis' in window)) return;
         const now = Date.now(); if (!force && now - lastVoiceTime < minGapMs) return; lastVoiceTime = now;
+        playRadarBeep(force);
+        const text = state.lang === 'vi' ? viText : enText;
+        if (window.ApexNative && typeof window.ApexNative.speak === 'function') {
+          try { window.ApexNative.speak(text, state.lang); return; } catch (e) {}
+        }
+        if (!('speechSynthesis' in window)) return;
         try {
           const wantVi = state.lang === 'vi', viVoice = cachedVoices.find(v => /vi/i.test(v.lang)), enVoice = cachedVoices.find(v => /en/i.test(v.lang));
-          const utter = new SpeechSynthesisUtterance((wantVi && viVoice) ? viText : enText);
-          if (wantVi && viVoice) { utter.voice = viVoice; utter.lang = viVoice.lang; } else if (enVoice) { utter.voice = enVoice; utter.lang = enVoice.lang; } else { utter.lang = 'en-US'; }
+          const utter = new SpeechSynthesisUtterance(text);
+          if (wantVi && viVoice) { utter.voice = viVoice; utter.lang = viVoice.lang; }
+          else if (enVoice) { utter.voice = enVoice; utter.lang = enVoice.lang; }
+          else { utter.lang = wantVi ? 'vi-VN' : 'en-US'; }
           utter.rate = 1.02; utter.volume = 1.0;
           if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+          window.speechSynthesis.cancel();
           window.speechSynthesis.speak(utter);
         } catch (e) {}
       }
 
       el.testVoiceBtn.addEventListener('click', () => {
-        refreshVoices(); playRadarBeep(true);
+        unlockCarAudio(); refreshVoices();
         speakAlert(`APEX voice guidance active. Speed limit ${convertSpeed(activeLimitKmh)} ${state.unit}.`, `Cảnh báo giọng nói APEX đã bật. Giới hạn ${convertSpeed(activeLimitKmh)} ki lô mét trên giờ.`, 0, true);
         showToast('Testing voice & radar beep...');
       });
 
       // ==================== MAP, TRAFFIC COLORS & POI LAYER ====================
-      const map = L.map('liveMap', { zoomControl: false, preferCanvas: true }).setView([currentLat, currentLon], 15);
+      const map = L.map('liveMap', { zoomControl: false, preferCanvas: true }).setView([currentLat, currentLon], 16);
       map.on('dragstart', () => { followGps = false; el.centerMapBtn.textContent = 'Free'; });
-      el.centerMapBtn.addEventListener('click', () => { followGps = true; el.centerMapBtn.textContent = 'Lock'; map.setView([currentLat, currentLon], Math.max(map.getZoom(), 15), { animate: true }); });
+      el.centerMapBtn.addEventListener('click', () => { followGps = true; el.centerMapBtn.textContent = 'Lock'; map.setView([currentLat, currentLon], Math.max(map.getZoom(), 16), { animate: true }); });
 
       const TILE_SOURCES = [
         { name: 'Esri Street', url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', opts: { maxZoom: 19, attribution: '&copy; Esri' }, darkFilter: true },
@@ -912,7 +932,7 @@
         baseTileLayer.on('tileload', () => { tileOkCount += 1; clearTimeout(autoSwitchTimer); updateMapStatusSubline(); });
         baseTileLayer.on('tileerror', () => { tileErrCount += 1; updateMapStatusSubline(); if (tileOkCount === 0 && tileErrCount >= 2 && tileSourceIdx < TILE_SOURCES.length - 1) { tileSourceIdx += 1; mountBaseTileLayer(); } });
         baseTileLayer.addTo(map); updateMapStatusSubline();
-        autoSwitchTimer = setTimeout(() => { if (tileOkCount === 0 && tileSourceIdx < TILE_SOURCES.length - 1) { tileSourceIdx += 1; mountBaseTileLayer(); } }, 4500);
+        autoSwitchTimer = setTimeout(() => { if (tileOkCount === 0 && tileErrCount >= 2 && tileSourceIdx < TILE_SOURCES.length - 1) { tileSourceIdx += 1; mountBaseTileLayer(); } }, 4500);
       }
       el.switchMapBtn.addEventListener('click', () => { tileSourceIdx = (tileSourceIdx + 1) % TILE_SOURCES.length; mountBaseTileLayer(); showToast(`Map: ${TILE_SOURCES[tileSourceIdx].name}`); });
 
@@ -942,10 +962,10 @@
         for (let i = 0; i < coords.length - 1; i += step) {
           const slice = coords.slice(i, Math.min(coords.length, i + step + 1));
           const ratio = i / Math.max(1, coords.length);
-          let color = '#22c55e'; // clear / no traffic
-          if (currentSpeedKmh > 0 && currentSpeedKmh < 18 && ratio < 0.35) color = '#ef4444'; // heavy
-          else if (ratio > 0.28 && ratio < 0.44) color = '#f59e0b'; // delay
-          else if (ratio > 0.62 && ratio < 0.78) color = '#22d3ee'; // light / diamond
+          let color = '#22c55e';
+          if (currentSpeedKmh > 0 && currentSpeedKmh < 18 && ratio < 0.35) color = '#ef4444';
+          else if (ratio > 0.28 && ratio < 0.44) color = '#f59e0b';
+          else if (ratio > 0.62 && ratio < 0.78) color = '#22d3ee';
           L.polyline(slice, { color, weight: 7, opacity: 0.92 }).addTo(routeLayer);
           if (color === '#22d3ee') {
             const mid = slice[Math.floor(slice.length / 2)];
@@ -966,7 +986,16 @@
         buildRouteTo({ lat, lon, display_name: decodeURIComponent(enc) });
         switchTab('drive');
       };
-      document.querySelectorAll('.poi-filter-btn').forEach(b => b.addEventListener('click', () => { poiFilter = b.getAttribute('data-poi'); renderPoiMarkers(); }));
+      document.querySelectorAll('.poi-filter-btn').forEach(b => b.addEventListener('click', () => {
+        poiFilter = b.getAttribute('data-poi');
+        document.querySelectorAll('.poi-filter-btn').forEach(x => {
+          const act = x.getAttribute('data-poi') === poiFilter;
+          x.className = act
+            ? 'poi-filter-btn px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-sky-500 text-white shrink-0 cursor-pointer'
+            : 'poi-filter-btn px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-slate-950/85 text-sky-200 border border-white/15 shrink-0 cursor-pointer';
+        });
+        renderPoiMarkers();
+      }));
 
       // ==================== SAVED PLACES, PARKING & SEARCH ====================
       function renderSavedPlaces() {
@@ -1110,12 +1139,6 @@
       }
       function angleDiff(a, b) { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; }
 
-      function playRadarBeep(force = false) {
-        if (!force && !state.soundAlerts) return;
-        const now = Date.now(); if (!force && now - lastBeepTime < 2600) return; lastBeepTime = now;
-        try { const Ctx = window.AudioContext || window.webkitAudioContext; if (!Ctx) return; const ctx = new Ctx(), osc = ctx.createOscillator(), g = ctx.createGain(); osc.type = 'triangle'; osc.frequency.value = 1180; g.gain.value = 0.09; osc.connect(g); g.connect(ctx.destination); osc.start(); osc.stop(ctx.currentTime + 0.15); setTimeout(() => ctx.close().catch(() => {}), 280); } catch (e) {}
-      }
-
       function refreshMapAndSignList() {
         const all = getAllSigns(), camCount = all.filter(s => s.type === 'camera').length;
         signMarkersLayer.clearLayers();
@@ -1161,6 +1184,13 @@
         const parsed = parseInt(String(rawTag), 10);
         return (Number.isNaN(parsed) || parsed < 10 || parsed > 200) ? null : parsed;
       }
+      function inferVnRoadLimit(tags) {
+        const hw = (tags && tags.highway) || '';
+        if (hw === 'motorway') return 120;
+        if (hw === 'trunk' || hw === 'primary') return 80;
+        if (hw === 'secondary' || hw === 'tertiary') return 60;
+        return 50;
+      }
 
       async function pullRealtimeOverpassData(lat, lon, force = false) {
         const now = Date.now(); if (!force && now - lastOverpassFetch < 16000) return; lastOverpassFetch = now;
@@ -1170,11 +1200,17 @@
             const res = await fetch(`${OVERPASS_MIRRORS[(overpassMirrorIdx + attempt) % OVERPASS_MIRRORS.length]}?data=${encodeURIComponent(q)}`);
             if (!res.ok) continue;
             const els = (await res.json()).elements || [];
-            const ways = els.filter(e => e.type === 'way' && e.tags && e.tags.highway);
-            if (ways.length) {
-              el.roadNameLabel.textContent = `Road: ${ways[0].tags.name || ways[0].tags.ref || ways[0].tags.highway}`;
-              const parsed = parseMaxspeedTag(ways[0].tags['maxspeed:forward'] || ways[0].tags.maxspeed);
-              if (parsed) { state.roadSpeedLimitKmh = parsed; activeLimitKmh = parsed; saveState(); renderPresetButtons(); renderSpeedHUD(); }
+            const road = els.find(e => e.type === 'way' && e.tags && DRIVABLE_HIGHWAYS.has(e.tags.highway));
+            if (road) {
+              el.roadNameLabel.textContent = `Road: ${road.tags.name || road.tags.ref || road.tags.highway}`;
+              const parsed = parseMaxspeedTag(road.tags['maxspeed:forward'] || road.tags.maxspeed);
+              if (parsed) {
+                state.roadSpeedLimitKmh = parsed; activeLimitKmh = parsed; el.signSourceTag.textContent = 'OSM';
+              } else {
+                const est = inferVnRoadLimit(road.tags);
+                state.roadSpeedLimitKmh = est; activeLimitKmh = est; el.signSourceTag.textContent = 'EST';
+              }
+              saveState(); renderPresetButtons(); renderSpeedHUD();
             }
             liveOsmSigns = els.filter(e => e.type === 'node' && e.tags && (e.tags.highway === 'speed_camera' || e.tags.enforcement === 'maxspeed' || e.tags.traffic_sign)).map(n => {
               const isCam = n.tags.highway === 'speed_camera' || n.tags.enforcement === 'maxspeed';
@@ -1236,7 +1272,7 @@
 
       function convertSpeed(kmh) { return state.unit === 'mph' ? Math.round(kmh * 0.621371) : Math.round(kmh); }
       function convertDist(km) { return state.unit === 'mph' ? (km * 0.621371).toFixed(1) : km.toFixed(1); }
-      function renderTrafficWidget() { const c = trafficStates[trafficIndex]; el.trafficStatusText.textContent = c.label; el.trafficStatusText.className = `text-sm font-black ${c.color}`; }
+      function renderTrafficWidget() { const c = trafficStates[trafficIndex]; el.trafficStatusText.textContent = c.label; el.trafficStatusText.className = `font-black ${c.color}`; }
 
       function renderSpeedHUD() {
         const displaySpeed = convertSpeed(currentSpeedKmh), displayLimit = convertSpeed(activeLimitKmh), isOverspeed = currentSpeedKmh > activeLimitKmh;
@@ -1261,22 +1297,22 @@
           const btn = document.createElement('button'); btn.type = 'button';
           btn.className = activeLimitKmh === limit ? 'py-2.5 rounded-xl bg-red-600 text-white font-black text-sm border-2 border-white cursor-pointer' : 'py-2.5 rounded-xl bg-black/30 text-sky-100 font-bold text-sm border border-white/15 cursor-pointer';
           btn.textContent = `${convertSpeed(limit)}`;
-          btn.addEventListener('click', () => { state.roadSpeedLimitKmh = limit; activeLimitKmh = limit; saveState(); renderPresetButtons(); renderSpeedHUD(); });
+          btn.addEventListener('click', () => { state.roadSpeedLimitKmh = limit; activeLimitKmh = limit; el.signSourceTag.textContent = 'MAN'; saveState(); renderPresetButtons(); renderSpeedHUD(); });
           el.presetLimitGrid.appendChild(btn);
         });
       }
 
       el.cycleTrafficBtn.addEventListener('click', () => { trafficIndex = (trafficIndex + 1) % trafficStates.length; renderTrafficWidget(); });
-      el.speedSignBtn.addEventListener('click', () => { const nextLimit = SPEED_PRESETS[(SPEED_PRESETS.indexOf(activeLimitKmh) + 1) % SPEED_PRESETS.length]; state.roadSpeedLimitKmh = nextLimit; activeLimitKmh = nextLimit; saveState(); renderPresetButtons(); renderSpeedHUD(); });
-      el.toggleSimBtn.addEventListener('click', () => { state.simMode = !state.simMode; saveState(); el.simBtnLabel.textContent = `Sim Mode: ${state.simMode ? 'ON' : 'OFF'}`; el.simSliderContainer.style.display = state.simMode ? 'block' : 'none'; });
+      el.speedSignBtn.addEventListener('click', () => { const nextLimit = SPEED_PRESETS[(SPEED_PRESETS.indexOf(activeLimitKmh) + 1) % SPEED_PRESETS.length]; state.roadSpeedLimitKmh = nextLimit; activeLimitKmh = nextLimit; el.signSourceTag.textContent = 'MAN'; saveState(); renderPresetButtons(); renderSpeedHUD(); });
+      el.toggleSimBtn.addEventListener('click', () => { state.simMode = !state.simMode; saveState(); el.simBtnLabel.textContent = state.simMode ? 'Sim ON' : 'Sim'; el.simSliderContainer.classList.toggle('hidden', !state.simMode); });
       el.simSpeedSlider.addEventListener('input', e => { currentSpeedKmh = Number(e.target.value); renderSpeedHUD(); });
       el.scanRadarNowBtn.addEventListener('click', () => { showToast('Scanning cameras & POIs...'); pullRealtimeOverpassData(currentLat, currentLon, true); });
 
       el.toggleGpsBtn.addEventListener('click', () => {
-        refreshVoices();
-        if (gpsWatchId !== null) { navigator.geolocation.clearWatch(gpsWatchId); gpsWatchId = null; el.gpsBtnLabel.textContent = 'Start Live GPS'; el.gpsStatusDot.className = 'w-2 h-2 rounded-full bg-amber-400'; el.gpsStatusLabel.textContent = 'GPS Stopped'; return; }
+        unlockCarAudio(); refreshVoices();
+        if (gpsWatchId !== null) { navigator.geolocation.clearWatch(gpsWatchId); gpsWatchId = null; el.gpsBtnLabel.textContent = 'Live GPS'; el.gpsStatusDot.className = 'w-2 h-2 rounded-full bg-amber-400'; el.gpsStatusLabel.textContent = 'STOP'; return; }
         if (!('geolocation' in navigator)) return showToast('GPS not supported.');
-        el.gpsBtnLabel.textContent = 'Stop Live GPS'; el.gpsStatusDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse'; el.gpsStatusLabel.textContent = 'GPS Live';
+        el.gpsBtnLabel.textContent = 'Stop GPS'; el.gpsStatusDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse'; el.gpsStatusLabel.textContent = 'LIVE';
         gpsWatchId = navigator.geolocation.watchPosition(pos => {
           const newLat = pos.coords.latitude, newLon = pos.coords.longitude, moved = prevLat !== null ? distanceMeters(prevLat, prevLon, newLat, newLon) : 0;
           currentHeading = (typeof pos.coords.heading === 'number' && !Number.isNaN(pos.coords.heading)) ? pos.coords.heading : (moved > 8 ? bearingDeg(prevLat, prevLon, newLat, newLon) : currentHeading);
