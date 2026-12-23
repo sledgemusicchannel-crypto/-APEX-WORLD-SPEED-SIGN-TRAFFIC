@@ -140,6 +140,39 @@
       filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.72));
     }
 
+    /* Non-clustering Weather & Compass HUD Pill */
+    .hud-weather-compass-bar {
+      margin-top: 6px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 9px;
+      border-radius: 9999px;
+      background: rgba(5, 19, 46, 0.9);
+      border: 1px solid rgba(0, 180, 255, 0.35);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(10px);
+      font-size: 10px;
+      font-weight: 800;
+      color: #e2e8f0;
+      pointer-events: auto;
+      user-select: none;
+    }
+    .compass-needle {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 16px;
+      height: 16px;
+      border-radius: 9999px;
+      background: rgba(0, 180, 255, 0.18);
+      border: 1px solid rgba(125, 211, 252, 0.55);
+      color: #ffd700;
+      font-size: 9px;
+      line-height: 1;
+      transition: transform 0.2s linear;
+    }
+
     /* Realtime Route Traffic Ribbon */
     .route-traffic-track {
       position: relative;
@@ -310,7 +343,7 @@
           </div>
         </div>
         <div class="mt-1 flex items-center justify-between text-[10px] text-sky-200/75 gap-2">
-          <span id="engineStatusBar" class="truncate">🟢 Clear • 🔷 Light • 🟡 Delay • 🔴 Heavy</span>
+          <span id="engineStatusBar" class="truncate">🟢 Clear • 🔷 Light • 🔶 Delay • 🔴 Heavy</span>
           <span id="cameraCountBadge" class="shrink-0 px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-amber-300 font-bold">0 Cams • 0 POI</span>
         </div>
       </header>
@@ -366,7 +399,7 @@
               <span id="nextSignCountdownLabel" class="text-[9px] font-bold text-white bg-black/80 px-1.5 rounded mt-0.5 whitespace-nowrap">Next: -- m</span>
             </button>
 
-            <!-- LEFT DROPDOWN POI MENU -->
+            <!-- LEFT DROPDOWN POI MENU + NON-CLUSTERING WEATHER & COMPASS PILL -->
             <div id="poiMenuWrap" class="hud-poi-menu-wrap">
               <button id="poiDropdownToggleBtn" type="button"
                 aria-expanded="false" aria-controls="poiDropdownPanel"
@@ -374,6 +407,14 @@
                 <span id="poiActiveLabel">All POI</span>
                 <span id="poiDropdownCaret" class="text-[9px]">▾</span>
               </button>
+
+              <div id="weatherCompassPill" class="hud-weather-compass-bar" title="Tap to refresh weather & compass">
+                <span id="weatherIconLabel">⛅</span>
+                <span id="weatherTempLabel" class="text-white">--°</span>
+                <span class="text-sky-400/50">|</span>
+                <span id="compassNeedle" class="compass-needle" style="transform:rotate(0deg);">▲</span>
+                <span id="compassHeadingLabel" class="text-amber-300">0° N</span>
+              </div>
 
               <div id="poiDropdownPanel" class="poi-dropdown-panel hidden space-y-2">
                 <div class="grid grid-cols-2 gap-1">
@@ -432,7 +473,7 @@
               <button id="quickReportBtn" type="button" class="bg-amber-950/92 border border-amber-400/60 text-amber-200 cursor-pointer">+ Pin</button>
             </div>
 
-            <!-- REALTIME ROUTE TRAFFIC & TRAVEL BAR (replaces static Test Speed Slider when routing) -->
+            <!-- REALTIME ROUTE TRAFFIC & TRAVEL BAR -->
             <div id="routeTrafficBar" class="hidden absolute bottom-[112px] left-3 right-20 lg:left-4 lg:right-auto lg:w-[440px] z-30 hud-card rounded-2xl px-3 py-2 space-y-1.5 border border-sky-400/40">
               <div class="flex items-center justify-between gap-2 text-[10px]">
                 <span id="routeFlowTitle" class="font-black text-white truncate">Route Traffic • 🟢 Clear</span>
@@ -983,7 +1024,7 @@
       const FLOW_COLORS = {
         clear:  { hex: '#10b981', icon: '🟢', label: 'Clear' },
         light:  { hex: '#00b4ff', icon: '🔷', label: 'Light' },
-        delay:  { hex: '#f59e0b', icon: '🔶', label: 'Delay' },
+        delay:  { hex: '#facc15', icon: '🔶', label: 'Delay' },
         heavy:  { hex: '#ef4444', icon: '🔴', label: 'Heavy' }
       };
 
@@ -1045,7 +1086,7 @@
       let currentLat = 10.9035, currentLon = 106.8950, prevLat = null, prevLon = null, currentHeading = 0, continuousHeading = 0, followGps = Boolean(state.prefAutoFollow);
       let currentSpeedKmh = 0, activeLimitKmh = state.roadSpeedLimitKmh || 60, upcomingSign = null;
       let maxSpeedKmh = 0, speedSamples = [], tripDistanceKm = 0, tripSeconds = 0;
-      let gpsWatchId = null, lastOverpassFetch = 0, overpassMirrorIdx = 0, lastTomtomFetch = 0;
+      let gpsWatchId = null, lastOverpassFetch = 0, overpassMirrorIdx = 0, lastTomtomFetch = 0, lastWeatherFetch = 0;
       let lastVoiceTime = 0, lastBeepTime = 0, lastAnnouncedSignId = '', listFilter = 'all', poiFilter = 'all';
       let staticSigns = [], liveOsmSigns = [], livePois = [], selectedPoi = null;
       let customSigns = JSON.parse(localStorage.getItem(CUSTOM_SIGNS_KEY) || '[]');
@@ -1109,6 +1150,11 @@
         poiDropdownCaret: document.getElementById('poiDropdownCaret'),
         poiDropdownPlacesList: document.getElementById('poiDropdownPlacesList'),
         poiRefreshListBtn: document.getElementById('poiRefreshListBtn'),
+        weatherCompassPill: document.getElementById('weatherCompassPill'),
+        weatherIconLabel: document.getElementById('weatherIconLabel'),
+        weatherTempLabel: document.getElementById('weatherTempLabel'),
+        compassNeedle: document.getElementById('compassNeedle'),
+        compassHeadingLabel: document.getElementById('compassHeadingLabel'),
         poiDetailCard: document.getElementById('poiDetailCard'),
         poiDetailCategory: document.getElementById('poiDetailCategory'),
         poiDetailName: document.getElementById('poiDetailName'),
@@ -1267,6 +1313,77 @@
         el.vietmapStatusText.textContent = hasVm ? 'VIETMAP: Active (Vietnam search & satellite tiles)' : 'VIETMAP: Not set (using TomTom/OSM fallback)';
       }
 
+      // ==================== COMPASS & REALTIME WEATHER (NO CLUSTERING) ====================
+      const CARDINALS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+      let lastWeatherSummary = '';
+
+      function headingToCardinal(deg) {
+        const norm = ((Number(deg) || 0) % 360 + 360) % 360;
+        return CARDINALS[Math.round(norm / 45) % 8];
+      }
+
+      function updateCompassReadout(deg) {
+        const norm = ((Number(deg) || 0) % 360 + 360) % 360;
+        if (el.compassNeedle) el.compassNeedle.style.transform = `rotate(${norm.toFixed(0)}deg)`;
+        if (el.compassHeadingLabel) el.compassHeadingLabel.textContent = `${Math.round(norm)}° ${headingToCardinal(norm)}`;
+      }
+
+      function weatherCodeToIcon(code) {
+        if (code === 0) return '☀️';
+        if (code <= 3) return '⛅';
+        if (code <= 48) return '🌫️';
+        if (code <= 67) return '🌧️';
+        if (code <= 77) return '❄️';
+        if (code <= 82) return '🌦️';
+        return '⛈️';
+      }
+
+      async function pullRealtimeWeather(lat, lon, force = false) {
+        const now = Date.now();
+        if (!force && now - lastWeatherFetch < 600000) return;
+        lastWeatherFetch = now;
+        try {
+          const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}&current=temperature_2m,weather_code,wind_speed_10m&timezone=auto`;
+          const res = await fetchWithTimeout(url, {}, 6000);
+          if (!res.ok) return;
+          const data = await res.json();
+          const cur = data && data.current;
+          if (!cur || typeof cur.temperature_2m !== 'number') return;
+          const tempC = Math.round(cur.temperature_2m);
+          const tempDisplay = state.unit === 'mph' ? `${Math.round(tempC * 1.8 + 32)}°F` : `${tempC}°C`;
+          const icon = weatherCodeToIcon(Number(cur.weather_code || 0));
+          const wind = Math.round(Number(cur.wind_speed_10m || 0));
+          if (el.weatherIconLabel) el.weatherIconLabel.textContent = icon;
+          if (el.weatherTempLabel) el.weatherTempLabel.textContent = tempDisplay;
+          lastWeatherSummary = `${icon} ${tempDisplay} • Wind ${wind} km/h`;
+          if (el.weatherCompassPill) el.weatherCompassPill.title = `${lastWeatherSummary} • Tap to refresh`;
+        } catch (e) {}
+      }
+
+      function handleDeviceOrientation(e) {
+        if (currentSpeedKmh >= 3) return;
+        let heading = null;
+        if (typeof e.webkitCompassHeading === 'number' && !Number.isNaN(e.webkitCompassHeading) && e.webkitCompassHeading >= 0) {
+          heading = e.webkitCompassHeading;
+        } else if (e.absolute && typeof e.alpha === 'number' && !Number.isNaN(e.alpha)) {
+          heading = (360 - e.alpha) % 360;
+        }
+        if (heading !== null) {
+          updateCompassReadout(heading);
+          applyVehicleHeading(heading);
+        }
+      }
+      window.addEventListener('deviceorientationabsolute', handleDeviceOrientation, true);
+      window.addEventListener('deviceorientation', handleDeviceOrientation, true);
+
+      if (el.weatherCompassPill) {
+        el.weatherCompassPill.addEventListener('click', (e) => {
+          e.stopPropagation();
+          pullRealtimeWeather(currentLat, currentLon, true);
+          showToast(lastWeatherSummary ? `Weather: ${lastWeatherSummary}` : 'Refreshing weather & compass...');
+        });
+      }
+
       // ==================== REALISTIC TOP-DOWN VEHICLE ICONS ====================
       function getVehicleSvg(type, color) {
         const trim = color === '#111827' ? '#94a3b8' : '#e2e8f0';
@@ -1353,6 +1470,7 @@
         currentHeading = ((continuousHeading % 360) + 360) % 360;
         const node = document.getElementById('apexVehicleRotator');
         if (node) node.style.transform = `rotate(${continuousHeading.toFixed(1)}deg)`;
+        updateCompassReadout(currentHeading);
       }
 
       function getRouteSnappedBearing(lat, lon) {
@@ -1590,7 +1708,7 @@
         if (now - lastBtSend < 1500) return;
         lastBtSend = now;
         const nextDist = upcomingSign ? Math.round(upcomingSign.dist) : -1;
-        const payload = new TextEncoder().encode(`SPD:${Math.round(currentSpeedKmh)},LIM:${activeLimitKmh},NEXT:${nextDist}\n`);
+        const payload = new TextEncoder().encode(`SPD:${Math.round(currentSpeedKmh)},LIM:${activeLimitKmh},NEXT:${nextDist},HDG:${Math.round(currentHeading)}\n`);
         const writer = typeof btTxCharacteristic.writeValueWithoutResponse === 'function'
           ? btTxCharacteristic.writeValueWithoutResponse(payload)
           : btTxCharacteristic.writeValue(payload);
@@ -1833,7 +1951,6 @@
           return;
         }
 
-        // Compute remaining distance along route from current position
         let bestIdx = 0, bestDist = Infinity;
         for (let i = 0; i < activeRoute.coords.length; i += 1) {
           const d = distanceMeters(currentLat, currentLon, activeRoute.coords[i][0], activeRoute.coords[i][1]);
@@ -2466,7 +2583,7 @@
       el.speedSignBtn.addEventListener('click', () => { const nextLimit = SPEED_PRESETS[(SPEED_PRESETS.indexOf(activeLimitKmh) + 1) % SPEED_PRESETS.length]; state.roadSpeedLimitKmh = nextLimit; activeLimitKmh = nextLimit; el.signSourceTag.textContent = 'MAN'; saveState(); renderPresetButtons(); renderSpeedHUD(); });
       el.toggleSimBtn.addEventListener('click', () => { state.simMode = !state.simMode; saveState(); el.simBtnLabel.textContent = state.simMode ? 'Sim ON' : 'Sim'; updateRouteTrafficBar(); });
       el.simSpeedSlider.addEventListener('input', e => { currentSpeedKmh = Number(e.target.value); renderSpeedHUD(); });
-      el.scanRadarNowBtn.addEventListener('click', () => { showToast('Scanning cameras, EV chargers & POIs...'); pullRealtimeOverpassData(currentLat, currentLon, true); pullTomtomFlowData(currentLat, currentLon); });
+      el.scanRadarNowBtn.addEventListener('click', () => { showToast('Scanning cameras, EV chargers, weather & POIs...'); pullRealtimeOverpassData(currentLat, currentLon, true); pullTomtomFlowData(currentLat, currentLon); pullRealtimeWeather(currentLat, currentLon, true); });
 
       el.toggleGpsBtn.addEventListener('click', () => {
         ensureAudioCtxForBeep(); refreshVoices();
@@ -2490,7 +2607,7 @@
           el.accuracyLabel.textContent = `±${pos.coords.accuracy ? Math.round(pos.coords.accuracy) : '--'}m`;
           if (typeof pos.coords.speed === 'number' && !Number.isNaN(pos.coords.speed)) { currentSpeedKmh = speedKmh; el.simSpeedSlider.value = Math.min(150, Math.round(currentSpeedKmh)); renderSpeedHUD(); }
           updateRegionApiBadge(); updateNavigationGuidance(currentLat, currentLon); checkProximitySigns(currentLat, currentLon, currentHeading, moved > 5);
-          pullRealtimeOverpassData(currentLat, currentLon, false); pullTomtomFlowData(currentLat, currentLon);
+          pullRealtimeOverpassData(currentLat, currentLon, false); pullTomtomFlowData(currentLat, currentLon); pullRealtimeWeather(currentLat, currentLon, false);
         }, () => showToast('GPS unavailable.'), { enableHighAccuracy: true, maximumAge: 1000, timeout: 10000 });
       });
 
@@ -2522,8 +2639,8 @@
       el.langEnBtn.addEventListener('click', () => { state.lang = 'en'; saveState(); renderLangButtons(); });
       el.langViBtn.addEventListener('click', () => { state.lang = 'vi'; saveState(); renderLangButtons(); });
       function renderUnitButtons() { el.unitKmhBtn.className = state.unit === 'km/h' ? 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-sky-500 text-white cursor-pointer' : 'px-3 py-1.5 rounded-lg text-xs font-extrabold text-sky-200/75 cursor-pointer'; el.unitMphBtn.className = state.unit === 'mph' ? 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-sky-500 text-white cursor-pointer' : 'px-3 py-1.5 rounded-lg text-xs font-extrabold text-sky-200/75 cursor-pointer'; }
-      el.unitKmhBtn.addEventListener('click', () => { state.unit = 'km/h'; saveState(); renderUnitButtons(); renderPresetButtons(); renderSpeedHUD(); });
-      el.unitMphBtn.addEventListener('click', () => { state.unit = 'mph'; saveState(); renderUnitButtons(); renderPresetButtons(); renderSpeedHUD(); });
+      el.unitKmhBtn.addEventListener('click', () => { state.unit = 'km/h'; saveState(); renderUnitButtons(); renderPresetButtons(); renderSpeedHUD(); pullRealtimeWeather(currentLat, currentLon, true); });
+      el.unitMphBtn.addEventListener('click', () => { state.unit = 'mph'; saveState(); renderUnitButtons(); renderPresetButtons(); renderSpeedHUD(); pullRealtimeWeather(currentLat, currentLon, true); });
 
       el.licenceBadgeBtn.addEventListener('click', () => el.licenceModal.classList.remove('hidden'));
       el.closeLicenceModalBtn.addEventListener('click', () => el.licenceModal.classList.add('hidden'));
@@ -2537,10 +2654,11 @@
 
       window.addEventListener('resize', () => { syncHudOffsets(); map.invalidateSize(); });
 
-      mountBaseTileLayer(); updateBtUi(false); renderVehiclePickerUi(); updateRegionApiBadge();
+      mountBaseTileLayer(); updateBtUi(false); renderVehiclePickerUi(); updateRegionApiBadge(); updateCompassReadout(0);
       enforceLicenceGate(false); renderLangButtons(); renderUnitButtons(); renderPresetButtons(); renderTrafficWidget(); renderSpeedHUD();
       renderSavedPlaces(); renderBusinesses(); renderTimeline(); renderHistory(); refreshMapAndSignList(); updateOfflineStats();
       pullRealtimeOverpassData(currentLat, currentLon, true);
+      pullRealtimeWeather(currentLat, currentLon, true);
       syncHudOffsets();
       setTimeout(() => map.invalidateSize(), 120);
     })();
