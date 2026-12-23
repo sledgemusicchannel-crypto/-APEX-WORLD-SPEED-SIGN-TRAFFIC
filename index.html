@@ -140,35 +140,45 @@
       filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.72));
     }
 
-    /* Non-clustering Weather & Compass HUD Pill */
-    .hud-weather-compass-bar {
+    /* First-class docked telemetry strip directly below Save Parking (🅿️) */
+    .header-telemetry-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
       margin-top: 6px;
+      padding: 4px 8px;
+      border-radius: 12px;
+      background: linear-gradient(90deg, rgba(6, 25, 60, 0.95) 0%, rgba(10, 37, 88, 0.9) 55%, rgba(5, 19, 46, 0.95) 100%);
+      border: 1px solid rgba(0, 180, 255, 0.3);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    .telemetry-chip {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 4px 9px;
+      gap: 5px;
+      padding: 2px 8px;
       border-radius: 9999px;
-      background: rgba(5, 19, 46, 0.9);
-      border: 1px solid rgba(0, 180, 255, 0.35);
-      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
-      backdrop-filter: blur(10px);
+      background: rgba(2, 12, 32, 0.72);
+      border: 1px solid rgba(125, 211, 252, 0.24);
       font-size: 10px;
       font-weight: 800;
       color: #e2e8f0;
-      pointer-events: auto;
+      white-space: nowrap;
+      cursor: pointer;
       user-select: none;
     }
     .compass-needle {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 16px;
-      height: 16px;
+      width: 15px;
+      height: 15px;
       border-radius: 9999px;
-      background: rgba(0, 180, 255, 0.18);
-      border: 1px solid rgba(125, 211, 252, 0.55);
+      background: rgba(0, 180, 255, 0.2);
+      border: 1px solid rgba(255, 215, 0, 0.55);
       color: #ffd700;
-      font-size: 9px;
+      font-size: 8px;
       line-height: 1;
       transition: transform 0.2s linear;
     }
@@ -303,7 +313,7 @@
   <div class="h-[100dvh] w-full flex flex-col overflow-hidden">
     <div class="w-full h-full flex flex-col relative">
 
-      <header class="shrink-0 z-30 px-3.5 md:px-5 pt-2.5 pb-2 bg-[#030f26]/92 backdrop-blur-md border-b border-sky-400/15">
+      <header class="shrink-0 z-30 px-3.5 md:px-5 pt-2.5 pb-2 bg-[#030f26]/94 backdrop-blur-md border-b border-sky-400/20">
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-2 min-w-0">
             <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#0d3b8c] to-[#041430] border border-sky-400/40 flex items-center justify-center shrink-0 shadow-lg">
@@ -342,13 +352,33 @@
             </button>
           </div>
         </div>
-        <div class="mt-1 flex items-center justify-between text-[10px] text-sky-200/75 gap-2">
-          <span id="engineStatusBar" class="truncate">🟢 Clear • 🔷 Light • 🔶 Delay • 🔴 Heavy</span>
-          <span id="cameraCountBadge" class="shrink-0 px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-amber-300 font-bold">0 Cams • 0 POI</span>
+
+        <!-- DOCKED DIRECTLY UNDER SAVE PARKING (🅿️) — ZERO MAP CLUSTERING -->
+        <div id="headerTelemetryStrip" class="header-telemetry-strip overflow-x-auto no-scrollbar">
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button id="weatherCompassPill" type="button" class="telemetry-chip" title="Tap to refresh live weather & compass">
+              <span id="weatherIconLabel">⛅</span>
+              <span id="weatherTempLabel" class="text-white">--°</span>
+              <span class="text-sky-400/50">|</span>
+              <span id="compassNeedle" class="compass-needle" style="transform:rotate(0deg);">▲</span>
+              <span id="compassHeadingLabel" class="text-amber-300">0° N</span>
+            </button>
+            <button id="clockCalendarPill" type="button" class="telemetry-chip" title="24-hour live time & calendar">
+              <span class="text-sky-300">🗓️</span>
+              <span id="calendarDateLabel" class="text-sky-100">Wed, 23 Dec 2026</span>
+              <span class="text-sky-400/50">|</span>
+              <span id="clock24Label" class="text-emerald-300 font-mono">00:00:00</span>
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2 text-[10px] text-sky-200/80 shrink-0">
+            <span id="engineStatusBar" class="hidden sm:inline truncate max-w-[200px]">🟢 Clear • 🔷 Light • 🔶 Delay • 🔴 Heavy</span>
+            <span id="cameraCountBadge" class="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-amber-300 font-bold">0 Cams • 0 POI</span>
+          </div>
         </div>
       </header>
 
-      <div id="toastBox" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-sm px-4 py-3 rounded-2xl bg-slate-900/95 border border-sky-400/50 text-white text-xs font-semibold shadow-2xl flex items-center justify-between gap-2">
+      <div id="toastBox" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-sm px-4 py-3 rounded-2xl bg-slate-900/95 border border-sky-400/50 text-white text-xs font-semibold shadow-2xl flex items-center justify-between gap-2">
         <span id="toastMessage">Message</span>
         <button type="button" id="toastCloseBtn" class="text-sky-300 font-bold px-1">✕</button>
       </div>
@@ -399,7 +429,7 @@
               <span id="nextSignCountdownLabel" class="text-[9px] font-bold text-white bg-black/80 px-1.5 rounded mt-0.5 whitespace-nowrap">Next: -- m</span>
             </button>
 
-            <!-- LEFT DROPDOWN POI MENU + NON-CLUSTERING WEATHER & COMPASS PILL -->
+            <!-- LEFT DROPDOWN POI MENU (UNCLUTTERED MAP) -->
             <div id="poiMenuWrap" class="hud-poi-menu-wrap">
               <button id="poiDropdownToggleBtn" type="button"
                 aria-expanded="false" aria-controls="poiDropdownPanel"
@@ -407,14 +437,6 @@
                 <span id="poiActiveLabel">All POI</span>
                 <span id="poiDropdownCaret" class="text-[9px]">▾</span>
               </button>
-
-              <div id="weatherCompassPill" class="hud-weather-compass-bar" title="Tap to refresh weather & compass">
-                <span id="weatherIconLabel">⛅</span>
-                <span id="weatherTempLabel" class="text-white">--°</span>
-                <span class="text-sky-400/50">|</span>
-                <span id="compassNeedle" class="compass-needle" style="transform:rotate(0deg);">▲</span>
-                <span id="compassHeadingLabel" class="text-amber-300">0° N</span>
-              </div>
 
               <div id="poiDropdownPanel" class="poi-dropdown-panel hidden space-y-2">
                 <div class="grid grid-cols-2 gap-1">
@@ -1155,6 +1177,9 @@
         weatherTempLabel: document.getElementById('weatherTempLabel'),
         compassNeedle: document.getElementById('compassNeedle'),
         compassHeadingLabel: document.getElementById('compassHeadingLabel'),
+        clockCalendarPill: document.getElementById('clockCalendarPill'),
+        calendarDateLabel: document.getElementById('calendarDateLabel'),
+        clock24Label: document.getElementById('clock24Label'),
         poiDetailCard: document.getElementById('poiDetailCard'),
         poiDetailCategory: document.getElementById('poiDetailCategory'),
         poiDetailName: document.getElementById('poiDetailName'),
@@ -1313,9 +1338,30 @@
         el.vietmapStatusText.textContent = hasVm ? 'VIETMAP: Active (Vietnam search & satellite tiles)' : 'VIETMAP: Not set (using TomTom/OSM fallback)';
       }
 
-      // ==================== COMPASS & REALTIME WEATHER (NO CLUSTERING) ====================
+      // ==================== 24-HOUR CLOCK, LIVE CALENDAR, COMPASS & WEATHER ====================
       const CARDINALS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
       let lastWeatherSummary = '';
+      let lastCalendarDayKey = '';
+
+      function updateRealtimeClockAndCalendar() {
+        const now = new Date();
+        const pad = n => String(n).padStart(2, '0');
+        const clockStr = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+        if (el.clock24Label) el.clock24Label.textContent = clockStr;
+
+        const dayKey = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
+        if (dayKey !== lastCalendarDayKey || !el.calendarDateLabel.textContent) {
+          lastCalendarDayKey = dayKey;
+          const locale = state.lang === 'vi' ? 'vi-VN' : 'en-GB';
+          const dateStr = now.toLocaleDateString(locale, {
+            weekday: 'short',
+            day: '2-digit',
+            month: 'short',
+            year: 'numeric'
+          });
+          if (el.calendarDateLabel) el.calendarDateLabel.textContent = dateStr;
+        }
+      }
 
       function headingToCardinal(deg) {
         const norm = ((Number(deg) || 0) % 360 + 360) % 360;
@@ -1381,6 +1427,14 @@
           e.stopPropagation();
           pullRealtimeWeather(currentLat, currentLon, true);
           showToast(lastWeatherSummary ? `Weather: ${lastWeatherSummary}` : 'Refreshing weather & compass...');
+        });
+      }
+      if (el.clockCalendarPill) {
+        el.clockCalendarPill.addEventListener('click', (e) => {
+          e.stopPropagation();
+          lastCalendarDayKey = '';
+          updateRealtimeClockAndCalendar();
+          showToast(`${el.calendarDateLabel.textContent} • ${el.clock24Label.textContent}`);
         });
       }
 
@@ -1805,9 +1859,15 @@
 
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') {
+          lastCalendarDayKey = '';
+          updateRealtimeClockAndCalendar();
           refreshVoices(); resetHungSpeechSynthesis();
           if (btDevice && btDevice.gatt && !btDevice.gatt.connected) cleanupBtHandles();
         }
+      });
+      window.addEventListener('focus', () => {
+        lastCalendarDayKey = '';
+        updateRealtimeClockAndCalendar();
       });
 
       el.testVoiceBtn.addEventListener('click', () => {
@@ -1977,7 +2037,7 @@
         el.routeFlowMetrics.textContent = `${convertDist(remKm)} ${state.unit === 'mph' ? 'mi' : 'km'} • ETA ${etaMin}m`;
         el.routeArrowMarker.style.left = `${progressPct.toFixed(1)}%`;
         el.routeFlowRemaining.textContent = `Traveled ${Math.round(progressPct)}% • ${flowInfo.stateKey === 'delay' ? '🔶 Delay' : flowInfo.label}`;
-        el.routeFlowUpdated.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        el.routeFlowUpdated.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
       }
 
       function applyTomtomTileLayer() {
@@ -2611,7 +2671,15 @@
         }, () => showToast('GPS unavailable.'), { enableHighAccuracy: true, maximumAge: 1000, timeout: 10000 });
       });
 
-      setInterval(() => { if (currentSpeedKmh > 0) { tripSeconds += 1; tripDistanceKm += currentSpeedKmh / 3600; el.tripTimeVal.textContent = `${String(Math.floor(tripSeconds / 60)).padStart(2, '0')}:${String(tripSeconds % 60).padStart(2, '0')}`; el.tripDistanceVal.textContent = convertDist(tripDistanceKm); } }, 1000);
+      setInterval(() => {
+        updateRealtimeClockAndCalendar();
+        if (currentSpeedKmh > 0) {
+          tripSeconds += 1;
+          tripDistanceKm += currentSpeedKmh / 3600;
+          el.tripTimeVal.textContent = `${String(Math.floor(tripSeconds / 60)).padStart(2, '0')}:${String(tripSeconds % 60).padStart(2, '0')}`;
+          el.tripDistanceVal.textContent = convertDist(tripDistanceKm);
+        }
+      }, 1000);
 
       el.filterAllBtn.addEventListener('click', () => { listFilter = 'all'; refreshMapAndSignList(); });
       el.filterCamBtn.addEventListener('click', () => { listFilter = 'camera'; refreshMapAndSignList(); });
@@ -2636,8 +2704,8 @@
 
       el.soundToggleBtn.addEventListener('click', () => { state.soundAlerts = !state.soundAlerts; saveState(); el.soundToggleKnob.style.transform = state.soundAlerts ? 'translateX(24px)' : 'translateX(0px)'; });
       function renderLangButtons() { el.langEnBtn.className = state.lang === 'en' ? 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-sky-500 text-white cursor-pointer' : 'px-3 py-1.5 rounded-lg text-xs font-extrabold text-sky-200/75 cursor-pointer'; el.langViBtn.className = state.lang === 'vi' ? 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-sky-500 text-white cursor-pointer' : 'px-3 py-1.5 rounded-lg text-xs font-extrabold text-sky-200/75 cursor-pointer'; }
-      el.langEnBtn.addEventListener('click', () => { state.lang = 'en'; saveState(); renderLangButtons(); });
-      el.langViBtn.addEventListener('click', () => { state.lang = 'vi'; saveState(); renderLangButtons(); });
+      el.langEnBtn.addEventListener('click', () => { state.lang = 'en'; saveState(); renderLangButtons(); lastCalendarDayKey = ''; updateRealtimeClockAndCalendar(); });
+      el.langViBtn.addEventListener('click', () => { state.lang = 'vi'; saveState(); renderLangButtons(); lastCalendarDayKey = ''; updateRealtimeClockAndCalendar(); });
       function renderUnitButtons() { el.unitKmhBtn.className = state.unit === 'km/h' ? 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-sky-500 text-white cursor-pointer' : 'px-3 py-1.5 rounded-lg text-xs font-extrabold text-sky-200/75 cursor-pointer'; el.unitMphBtn.className = state.unit === 'mph' ? 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-sky-500 text-white cursor-pointer' : 'px-3 py-1.5 rounded-lg text-xs font-extrabold text-sky-200/75 cursor-pointer'; }
       el.unitKmhBtn.addEventListener('click', () => { state.unit = 'km/h'; saveState(); renderUnitButtons(); renderPresetButtons(); renderSpeedHUD(); pullRealtimeWeather(currentLat, currentLon, true); });
       el.unitMphBtn.addEventListener('click', () => { state.unit = 'mph'; saveState(); renderUnitButtons(); renderPresetButtons(); renderSpeedHUD(); pullRealtimeWeather(currentLat, currentLon, true); });
@@ -2655,6 +2723,7 @@
       window.addEventListener('resize', () => { syncHudOffsets(); map.invalidateSize(); });
 
       mountBaseTileLayer(); updateBtUi(false); renderVehiclePickerUi(); updateRegionApiBadge(); updateCompassReadout(0);
+      updateRealtimeClockAndCalendar();
       enforceLicenceGate(false); renderLangButtons(); renderUnitButtons(); renderPresetButtons(); renderTrafficWidget(); renderSpeedHUD();
       renderSavedPlaces(); renderBusinesses(); renderTimeline(); renderHistory(); refreshMapAndSignList(); updateOfflineStats();
       pullRealtimeOverpassData(currentLat, currentLon, true);
