@@ -1,24 +1,55 @@
 {
-  "name": "APEX WORLD SPEED SIGN & TRAFFIC",
-  "short_name": "APEX Speed",
-  "description": "GPS speedometer and driving-awareness dashboard by APEX Mobility System.",
+  "id": "com.apexmobility.apexworld",
+  "name": "APEX World: Hybrid Map & Radar",
+  "short_name": "APEX World",
+  "description": "Hybrid GPS map: Drive, Moto, Walk & Hike with speed radar, barometer & UV index.",
   "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
-  "orientation": "portrait",
+  "orientation": "any",
   "background_color": "#061028",
   "theme_color": "#0A1E4A",
   "icons": [
     {
-      "src": "assets/icon-192.png",
+      "src": "./assets/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
-      "src": "assets/icon-512.png",
+      "src": "./assets/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "./assets/screenshots/shot-drive.png",
+      "sizes": "1080x1920",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Hybrid HUD in Drive mode"
+    },
+    {
+      "src": "./assets/screenshots/shot-moto.png",
+      "sizes": "1080x1920",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Moto mode with radar"
+    },
+    {
+      "src": "./assets/screenshots/shot-hike.png",
+      "sizes": "1080x1920",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Hike mode with barometer and UV"
     }
   ]
 }
