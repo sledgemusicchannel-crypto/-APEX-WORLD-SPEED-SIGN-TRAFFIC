@@ -1,11 +1,13 @@
-[
+ },
   {
-    "relation": ["delegate_permission/common.handle_all_urls"],
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
     "target": {
       "namespace": "android_app",
       "package_name": "com.apexmobility.worldspeedtraffic",
       "sha256_cert_fingerprints": [
-        "REPLACE_WITH_YOUR_REAL_PLAY_APP_SIGNING_SHA256"
+        "A0:BD:A3:FF:78:96:FA:A4:CE:67:73:25:C8:37:F2:29:2C:E7:97:93:96:2F:3B:3E:62:0A:29:C0:69:7E:C7:6F"
       ]
     }
   }
