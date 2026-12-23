@@ -183,6 +183,48 @@
       transition: transform 0.2s linear;
     }
 
+    /* Language picker rows matching screenshot */
+    .lang-option-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      color: #f8fafc;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .lang-option-btn.active {
+      border-color: #38bdf8;
+      background: rgba(14, 165, 233, 0.18);
+    }
+    .lang-radio {
+      width: 20px;
+      height: 20px;
+      border-radius: 9999px;
+      border: 2px solid #94a3b8;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .lang-option-btn.active .lang-radio {
+      border-color: #818cf8;
+    }
+    .lang-option-btn.active .lang-radio::after {
+      content: '';
+      width: 10px;
+      height: 10px;
+      border-radius: 9999px;
+      background: #818cf8;
+    }
+
     /* Realtime Route Traffic Ribbon */
     .route-traffic-track {
       position: relative;
@@ -336,6 +378,11 @@
               title="Save parked car location">
               🅿️
             </button>
+            <button id="headerLangBtn" type="button"
+              class="px-2 py-1.5 rounded-full text-[10px] font-extrabold bg-indigo-500/20 border border-indigo-300/40 text-indigo-100 cursor-pointer"
+              title="Switch map & voice language">
+              🇺🇸 EN
+            </button>
             <button id="headerBtBtn" type="button"
               class="px-2 py-1.5 rounded-full text-[10px] font-extrabold bg-slate-800 border border-sky-400/35 text-sky-200 cursor-pointer"
               title="Car Bluetooth status">
@@ -460,7 +507,7 @@
 
                 <div class="border-t border-white/10 pt-1.5">
                   <div class="flex items-center justify-between px-1 mb-1">
-                    <span class="text-[10px] font-black uppercase tracking-wider text-sky-300">Nearby Places</span>
+                    <span id="nearbyPlacesHeading" class="text-[10px] font-black uppercase tracking-wider text-sky-300">Nearby Places</span>
                     <button id="poiRefreshListBtn" type="button" class="text-[10px] font-bold text-emerald-300 cursor-pointer">Refresh</button>
                   </div>
                   <div id="poiDropdownPlacesList" class="space-y-1">
@@ -517,7 +564,7 @@
               </div>
               <div id="simSliderContainer" class="hidden pt-1 border-t border-white/10">
                 <div class="flex items-center justify-between text-[10px] font-bold mb-0.5">
-                  <span class="text-sky-200">Test Speed Slider</span>
+                  <span id="simSliderLabel" class="text-sky-200">Test Speed Slider</span>
                   <span id="simSliderReadout" class="text-apex-gold font-black">0 km/h</span>
                 </div>
                 <input id="simSpeedSlider" type="range" min="0" max="150" value="0" class="w-full hud-slider" />
@@ -568,9 +615,9 @@
               </div>
 
               <div class="flex items-center justify-between text-[10px] font-bold text-sky-200/85 px-1">
-                <span>Dist: <strong id="tripDistanceVal" class="text-white">0.0</strong> <span id="tripDistUnit">km</span></span>
-                <span>Time: <strong id="tripTimeVal" class="text-white font-mono">00:00</strong></span>
-                <button id="cycleTrafficBtn" type="button" class="cursor-pointer">Traffic: <strong id="trafficStatusText" class="text-amber-400">Moderate</strong></button>
+                <span><span id="distPrefixLabel">Dist</span>: <strong id="tripDistanceVal" class="text-white">0.0</strong> <span id="tripDistUnit">km</span></span>
+                <span><span id="timePrefixLabel">Time</span>: <strong id="tripTimeVal" class="text-white font-mono">00:00</strong></span>
+                <button id="cycleTrafficBtn" type="button" class="cursor-pointer"><span id="trafficPrefixLabel">Traffic</span>: <strong id="trafficStatusText" class="text-amber-400">Moderate</strong></button>
               </div>
             </div>
           </div>
@@ -580,7 +627,7 @@
         <section id="tab-search" class="tab-panel hidden h-full overflow-y-auto space-y-3 pb-2 max-w-4xl mx-auto w-full">
           <div class="hud-card rounded-3xl p-4 space-y-3">
             <div class="flex items-center justify-between">
-              <h2 class="text-base font-black text-white">Address Search &amp; Route</h2>
+              <h2 id="searchHeading" class="text-base font-black text-white">Address Search &amp; Route</h2>
               <span id="routeStatusBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/20 text-sky-300">Ready</span>
             </div>
 
@@ -664,7 +711,7 @@
         <!-- RADAR, CAR MEDIA & OFFLINE MAPS TAB -->
         <section id="tab-stats" class="tab-panel hidden h-full overflow-y-auto space-y-3.5 pb-2 max-w-4xl mx-auto w-full">
           <div class="flex items-center justify-between gap-2">
-            <h2 class="text-lg font-black text-white">Radar, Media &amp; Offline Maps</h2>
+            <h2 id="radarHeading" class="text-lg font-black text-white">Radar, Media &amp; Offline Maps</h2>
             <div class="flex items-center gap-1.5">
               <button id="testCamAlertBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400/50 text-amber-200 text-xs font-bold cursor-pointer">
                 Test Cam
@@ -786,7 +833,7 @@
 
         <!-- SETTINGS TAB -->
         <section id="tab-settings" class="tab-panel hidden h-full overflow-y-auto space-y-3.5 pb-2 max-w-4xl mx-auto w-full">
-          <h2 class="text-lg font-black text-white">Settings, Icons &amp; APIs</h2>
+          <h2 id="settingsHeading" class="text-lg font-black text-white">Settings, Icons &amp; APIs</h2>
 
           <div class="hud-card rounded-3xl p-4 space-y-3">
             <div class="flex items-center justify-between">
@@ -872,12 +919,16 @@
                 <span id="soundToggleKnob" class="block w-6 h-6 rounded-full bg-white shadow transform translate-x-6 transition"></span>
               </button>
             </div>
-            <div class="flex items-center justify-between">
-              <p class="text-sm font-bold text-white">Voice Language</p>
-              <div class="flex rounded-xl bg-black/30 p-1 border border-white/10">
-                <button id="langEnBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-sky-500 text-white cursor-pointer">EN</button>
-                <button id="langViBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-extrabold text-sky-200/75 cursor-pointer">VI</button>
+            <div class="space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <p id="voiceLangLabel" class="text-sm font-bold text-white">Map &amp; Voice Language</p>
+                <button id="openLanguageModalBtn" type="button" class="px-3 py-1.5 rounded-xl bg-indigo-500/25 border border-indigo-300/45 text-xs font-extrabold text-indigo-100 cursor-pointer flex items-center gap-1.5">
+                  <span id="selectedLangFlag">🇺🇸</span>
+                  <span id="selectedLangName">English</span>
+                  <span>▾</span>
+                </button>
               </div>
+              <div id="langQuickStrip" class="grid grid-cols-4 gap-1"></div>
             </div>
             <div class="flex items-center justify-between">
               <p class="text-sm font-bold text-white">Speed Unit</p>
@@ -909,6 +960,20 @@
           <button type="button" data-tab="settings" class="nav-tab-btn py-2 rounded-2xl text-[10px] font-extrabold text-sky-200/65 hover:text-white cursor-pointer">Settings</button>
         </div>
       </nav>
+    </div>
+  </div>
+
+  <!-- 8-LANGUAGE SELECTOR MODAL (MATCHING SCREENSHOT) -->
+  <div id="languageModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="hud-card rounded-3xl w-full max-w-md p-4 border border-sky-400/45 space-y-2.5 max-h-[88dvh] flex flex-col">
+      <div class="flex items-center justify-between shrink-0">
+        <div>
+          <h2 id="langModalTitle" class="text-base font-black text-white">Map &amp; Voice Language</h2>
+          <p id="langModalSubtitle" class="text-[11px] text-sky-300">Auto-translates HUD text &amp; voice alerts</p>
+        </div>
+        <button id="closeLanguageModalBtn" type="button" class="w-8 h-8 rounded-full bg-white/10 text-white font-bold cursor-pointer">✕</button>
+      </div>
+      <div id="languageOptionsList" class="space-y-2 overflow-y-auto pr-0.5"></div>
     </div>
   </div>
 
@@ -1042,6 +1107,133 @@
         'https://maps.mail.ru/osm/tools/overpass/api/interpreter'
       ];
 
+      // 8-Language Pack matching user's language menu screenshot
+      const LANG_META = [
+        { code: 'en', flag: '🇺🇸', short: 'EN', label: 'English', bcp47: 'en-US', locale: 'en-GB' },
+        { code: 'vi', flag: '🇻🇳', short: 'VI', label: 'Tiếng Việt (Vietnam)', bcp47: 'vi-VN', locale: 'vi-VN' },
+        { code: 'zh', flag: '🇨🇳', short: 'ZH', label: '中文 (Chinese)', bcp47: 'zh-CN', locale: 'zh-CN' },
+        { code: 'ja', flag: '🇯🇵', short: 'JA', label: '日本語 (Japanese)', bcp47: 'ja-JP', locale: 'ja-JP' },
+        { code: 'fr', flag: '🇫🇷', short: 'FR', label: 'Français (France)', bcp47: 'fr-FR', locale: 'fr-FR' },
+        { code: 'es', flag: '🇪🇸', short: 'ES', label: 'Español (Spanish)', bcp47: 'es-ES', locale: 'es-ES' },
+        { code: 'ko', flag: '🇰🇷', short: 'KO', label: '한국어 (Korean)', bcp47: 'ko-KR', locale: 'ko-KR' },
+        { code: 'de', flag: '🇩🇪', short: 'DE', label: 'Deutsch (German)', bcp47: 'de-DE', locale: 'de-DE' }
+      ];
+
+      const I18N = {
+        en: {
+          gps: 'Live GPS', stopGps: 'Stop GPS', voice: 'Voice', sim: 'Sim', simOn: 'Sim ON',
+          traffic: 'Traffic', lock: 'Lock', free: 'Free', map: 'Map', scan: 'Scan', pin: '+ Pin',
+          dist: 'Dist', time: 'Time', nearby: 'Nearby Places', refresh: 'Refresh',
+          routeVisit: 'Route & Visit', searchPlace: 'Search Place', stop: 'Stop',
+          searchHeading: 'Address Search & Route', searchBtn: 'Search', radarHeading: 'Radar, Media & Offline Maps',
+          settingsHeading: 'Settings, Icons & APIs', voiceLangLabel: 'Map & Voice Language',
+          langModalTitle: 'Map & Voice Language', langModalSubtitle: 'Auto-translates HUD text & voice alerts',
+          voiceTest: 'APEX voice guidance active. Speed limit {limit} {unit}.',
+          speedLimitAlert: 'Speed limit {limit} {unit}',
+          aheadAlert: '{label} in {meters} meters',
+          arrivedAlert: 'You have arrived. Parking spot saved.',
+          switchedToast: 'Language: {label}'
+        },
+        vi: {
+          gps: 'GPS Trực tiếp', stopGps: 'Tắt GPS', voice: 'Giọng nói', sim: 'Mô phỏng', simOn: 'Đang mô phỏng',
+          traffic: 'Giao thông', lock: 'Khóa', free: 'Tự do', map: 'Bản đồ', scan: 'Quét', pin: '+ Ghim',
+          dist: 'Quãng đường', time: 'Thời gian', nearby: 'Địa điểm gần đây', refresh: 'Làm mới',
+          routeVisit: 'Dẫn đường', searchPlace: 'Tìm địa điểm', stop: 'Dừng',
+          searchHeading: 'Tìm địa chỉ & Lộ trình', searchBtn: 'Tìm', radarHeading: 'Radar, Media & Bản đồ Offline',
+          settingsHeading: 'Cài đặt, Biểu tượng & API', voiceLangLabel: 'Ngôn ngữ bản đồ & giọng nói',
+          langModalTitle: 'Ngôn ngữ bản đồ & giọng nói', langModalSubtitle: 'Tự động dịch giao diện & cảnh báo giọng nói',
+          voiceTest: 'Cảnh báo giọng nói APEX đã bật. Giới hạn {limit} {unit}.',
+          speedLimitAlert: 'Giới hạn tốc độ {limit} {unit}',
+          aheadAlert: 'Phía trước còn {meters} mét có {label}',
+          arrivedAlert: 'Bạn đã đến đích. Đã lưu vị trí đỗ xe.',
+          switchedToast: 'Ngôn ngữ: {label}'
+        },
+        zh: {
+          gps: '实时 GPS', stopGps: '停止 GPS', voice: '语音', sim: '模拟', simOn: '模拟中',
+          traffic: '路况', lock: '锁定', free: '自由', map: '地图', scan: '扫描', pin: '+ 标记',
+          dist: '距离', time: '时间', nearby: '附近地点', refresh: '刷新',
+          routeVisit: '路线导航', searchPlace: '搜索地点', stop: '停止',
+          searchHeading: '地址搜索与路线', searchBtn: '搜索', radarHeading: '雷达、媒体与离线地图',
+          settingsHeading: '设置、图标与 API', voiceLangLabel: '地图与语音语言',
+          langModalTitle: '地图与语音语言', langModalSubtitle: '自动翻译界面文本与语音播报',
+          voiceTest: 'APEX 语音导航已启用，限速 {limit} {unit}。',
+          speedLimitAlert: '限速 {limit} {unit}',
+          aheadAlert: '{meters} 米前方有 {label}',
+          arrivedAlert: '您已到达目的地，已保存停车位置。',
+          switchedToast: '语言：{label}'
+        },
+        ja: {
+          gps: 'ライブ GPS', stopGps: 'GPS 停止', voice: '音声', sim: 'シミュ', simOn: 'シミュ中',
+          traffic: '交通', lock: '追従', free: '自由', map: '地図', scan: 'スキャン', pin: '+ ピン',
+          dist: '距離', time: '時間', nearby: '近くのスポット', refresh: '更新',
+          routeVisit: 'ルート案内', searchPlace: '場所を検索', stop: '停止',
+          searchHeading: '住所検索とルート', searchBtn: '検索', radarHeading: 'レーダー・メディア・オフライン地図',
+          settingsHeading: '設定・アイコン・API', voiceLangLabel: '地図と音声の言語',
+          langModalTitle: '地図と音声の言語', langModalSubtitle: '表示テキストと音声案内を自動翻訳',
+          voiceTest: 'APEX 音声案内が有効です。制限速度は {limit} {unit} です。',
+          speedLimitAlert: '制限速度 {limit} {unit}',
+          aheadAlert: '{meters}m 先に {label}',
+          arrivedAlert: '目的地に到着しました。駐車位置を保存しました。',
+          switchedToast: '言語：{label}'
+        },
+        fr: {
+          gps: 'GPS Direct', stopGps: 'Stop GPS', voice: 'Voix', sim: 'Sim', simOn: 'Sim ACTIF',
+          traffic: 'Trafic', lock: 'Suivi', free: 'Libre', map: 'Carte', scan: 'Scan', pin: '+ Épingle',
+          dist: 'Dist.', time: 'Temps', nearby: 'À proximité', refresh: 'Actualiser',
+          routeVisit: 'Itinéraire', searchPlace: 'Chercher lieu', stop: 'Stop',
+          searchHeading: 'Recherche d’adresse & Itinéraire', searchBtn: 'Chercher', radarHeading: 'Radar, Média & Cartes Hors ligne',
+          settingsHeading: 'Paramètres, Icônes & API', voiceLangLabel: 'Langue carte & voix',
+          langModalTitle: 'Langue carte & voix', langModalSubtitle: 'Traduit automatiquement l’HUD et la voix',
+          voiceTest: 'Guidage vocal APEX actif. Limite {limit} {unit}.',
+          speedLimitAlert: 'Limite de vitesse {limit} {unit}',
+          aheadAlert: '{label} dans {meters} mètres',
+          arrivedAlert: 'Vous êtes arrivé. Place de parking enregistrée.',
+          switchedToast: 'Langue : {label}'
+        },
+        es: {
+          gps: 'GPS Vivo', stopGps: 'Parar GPS', voice: 'Voz', sim: 'Sim', simOn: 'Sim ON',
+          traffic: 'Tráfico', lock: 'Seguir', free: 'Libre', map: 'Mapa', scan: 'Escanear', pin: '+ Pin',
+          dist: 'Dist.', time: 'Tiempo', nearby: 'Cerca de ti', refresh: 'Actualizar',
+          routeVisit: 'Ruta y visita', searchPlace: 'Buscar lugar', stop: 'Parar',
+          searchHeading: 'Buscar dirección y ruta', searchBtn: 'Buscar', radarHeading: 'Radar, Medios y Mapas Offline',
+          settingsHeading: 'Ajustes, Iconos y API', voiceLangLabel: 'Idioma de mapa y voz',
+          langModalTitle: 'Idioma de mapa y voz', langModalSubtitle: 'Traduce automáticamente texto y voz',
+          voiceTest: 'Guía de voz APEX activa. Límite {limit} {unit}.',
+          speedLimitAlert: 'Límite de velocidad {limit} {unit}',
+          aheadAlert: '{label} en {meters} metros',
+          arrivedAlert: 'Has llegado. Estacionamiento guardado.',
+          switchedToast: 'Idioma: {label}'
+        },
+        ko: {
+          gps: '실시간 GPS', stopGps: 'GPS 중지', voice: '음성', sim: '시뮬', simOn: '시뮬 작동',
+          traffic: '교통', lock: '고정', free: '자유', map: '지도', scan: '스캔', pin: '+ 핀',
+          dist: '거리', time: '시간', nearby: '주변 장소', refresh: '새로고침',
+          routeVisit: '경로 안내', searchPlace: '장소 검색', stop: '중지',
+          searchHeading: '주소 검색 및 경로', searchBtn: '검색', radarHeading: '레이더·미디어·오프라인 지도',
+          settingsHeading: '설정·아이콘·API', voiceLangLabel: '지도 및 음성 언어',
+          langModalTitle: '지도 및 음성 언어', langModalSubtitle: 'HUD 텍스트 및 음성 안내 자동 번역',
+          voiceTest: 'APEX 음성 안내가 활성화되었습니다. 제한속도 {limit} {unit}.',
+          speedLimitAlert: '제한속도 {limit} {unit}',
+          aheadAlert: '{meters}m 앞 {label}',
+          arrivedAlert: '목적지에 도착했습니다. 주차 위치가 저장되었습니다.',
+          switchedToast: '언어: {label}'
+        },
+        de: {
+          gps: 'Live-GPS', stopGps: 'GPS Stopp', voice: 'Stimme', sim: 'Sim', simOn: 'Sim AN',
+          traffic: 'Verkehr', lock: 'Folgen', free: 'Frei', map: 'Karte', scan: 'Scan', pin: '+ Pin',
+          dist: 'Dist.', time: 'Zeit', nearby: 'In der Nähe', refresh: 'Neu laden',
+          routeVisit: 'Route starten', searchPlace: 'Ort suchen', stop: 'Stopp',
+          searchHeading: 'Adresssuche & Route', searchBtn: 'Suchen', radarHeading: 'Radar, Medien & Offline-Karten',
+          settingsHeading: 'Einstellungen, Symbole & APIs', voiceLangLabel: 'Karten- & Sprachsprache',
+          langModalTitle: 'Karten- & Sprachsprache', langModalSubtitle: 'Übersetzt HUD-Text & Sprachansagen automatisch',
+          voiceTest: 'APEX Sprachführung aktiv. Tempolimit {limit} {unit}.',
+          speedLimitAlert: 'Tempolimit {limit} {unit}',
+          aheadAlert: '{label} in {meters} Metern',
+          arrivedAlert: 'Sie sind am Ziel. Parkplatz gespeichert.',
+          switchedToast: 'Sprache: {label}'
+        }
+      };
+
       // Traffic flow color codes: green=clear, blue=light, gold/diamond=delay, red=heavy
       const FLOW_COLORS = {
         clear:  { hex: '#10b981', icon: '🟢', label: 'Clear' },
@@ -1091,6 +1283,16 @@
       window.__APEX_PLAY_PRO__ = state.licenceMode === 'pro';
       function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} }
 
+      function getLangMeta(code) {
+        return LANG_META.find(x => x.code === code) || LANG_META[0];
+      }
+      function t(key, vars = {}) {
+        const pack = I18N[state.lang] || I18N.en;
+        let str = pack[key] || I18N.en[key] || key;
+        Object.keys(vars).forEach(k => { str = str.replace(`{${k}}`, String(vars[k])); });
+        return str;
+      }
+
       function isInVietnam(lat, lon) {
         return lat >= 8.1 && lat <= 23.5 && lon >= 102.1 && lon <= 109.6;
       }
@@ -1134,6 +1336,17 @@
 
       const el = {
         saveParkingBtn: document.getElementById('saveParkingBtn'),
+        headerLangBtn: document.getElementById('headerLangBtn'),
+        openLanguageModalBtn: document.getElementById('openLanguageModalBtn'),
+        selectedLangFlag: document.getElementById('selectedLangFlag'),
+        selectedLangName: document.getElementById('selectedLangName'),
+        langQuickStrip: document.getElementById('langQuickStrip'),
+        languageModal: document.getElementById('languageModal'),
+        closeLanguageModalBtn: document.getElementById('closeLanguageModalBtn'),
+        languageOptionsList: document.getElementById('languageOptionsList'),
+        langModalTitle: document.getElementById('langModalTitle'),
+        langModalSubtitle: document.getElementById('langModalSubtitle'),
+        voiceLangLabel: document.getElementById('voiceLangLabel'),
         headerBtBtn: document.getElementById('headerBtBtn'),
         btStatusPill: document.getElementById('btStatusPill'),
         btDeviceLabel: document.getElementById('btDeviceLabel'),
@@ -1171,6 +1384,7 @@
         poiActiveLabel: document.getElementById('poiActiveLabel'),
         poiDropdownCaret: document.getElementById('poiDropdownCaret'),
         poiDropdownPlacesList: document.getElementById('poiDropdownPlacesList'),
+        nearbyPlacesHeading: document.getElementById('nearbyPlacesHeading'),
         poiRefreshListBtn: document.getElementById('poiRefreshListBtn'),
         weatherCompassPill: document.getElementById('weatherCompassPill'),
         weatherIconLabel: document.getElementById('weatherIconLabel'),
@@ -1210,6 +1424,9 @@
         gpsBtnLabel: document.getElementById('gpsBtnLabel'),
         toggleSimBtn: document.getElementById('toggleSimBtn'),
         simBtnLabel: document.getElementById('simBtnLabel'),
+        distPrefixLabel: document.getElementById('distPrefixLabel'),
+        timePrefixLabel: document.getElementById('timePrefixLabel'),
+        trafficPrefixLabel: document.getElementById('trafficPrefixLabel'),
         routeTrafficBar: document.getElementById('routeTrafficBar'),
         routeFlowTitle: document.getElementById('routeFlowTitle'),
         routeFlowMetrics: document.getElementById('routeFlowMetrics'),
@@ -1218,6 +1435,7 @@
         routeFlowRemaining: document.getElementById('routeFlowRemaining'),
         routeFlowUpdated: document.getElementById('routeFlowUpdated'),
         simSliderContainer: document.getElementById('simSliderContainer'),
+        simSliderLabel: document.getElementById('simSliderLabel'),
         simSpeedSlider: document.getElementById('simSpeedSlider'),
         simSliderReadout: document.getElementById('simSliderReadout'),
         tripDistanceVal: document.getElementById('tripDistanceVal'),
@@ -1225,6 +1443,7 @@
         tripTimeVal: document.getElementById('tripTimeVal'),
         cycleTrafficBtn: document.getElementById('cycleTrafficBtn'),
         trafficStatusText: document.getElementById('trafficStatusText'),
+        searchHeading: document.getElementById('searchHeading'),
         addressSearchInput: document.getElementById('addressSearchInput'),
         searchAddressBtn: document.getElementById('searchAddressBtn'),
         goHomeBtn: document.getElementById('goHomeBtn'),
@@ -1250,6 +1469,7 @@
         startNavBtn: document.getElementById('startNavBtn'),
         simRouteBtn: document.getElementById('simRouteBtn'),
         routeStepsList: document.getElementById('routeStepsList'),
+        radarHeading: document.getElementById('radarHeading'),
         statMaxSpeed: document.getElementById('statMaxSpeed'),
         statAvgSpeed: document.getElementById('statAvgSpeed'),
         filterAllBtn: document.getElementById('filterAllBtn'),
@@ -1281,8 +1501,7 @@
         tomtomStatusPill: document.getElementById('tomtomStatusPill'),
         soundToggleBtn: document.getElementById('soundToggleBtn'),
         soundToggleKnob: document.getElementById('soundToggleKnob'),
-        langEnBtn: document.getElementById('langEnBtn'),
-        langViBtn: document.getElementById('langViBtn'),
+        settingsHeading: document.getElementById('settingsHeading'),
         unitKmhBtn: document.getElementById('unitKmhBtn'),
         unitMphBtn: document.getElementById('unitMphBtn'),
         presetLimitGrid: document.getElementById('presetLimitGrid'),
@@ -1349,16 +1568,16 @@
         const clockStr = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
         if (el.clock24Label) el.clock24Label.textContent = clockStr;
 
-        const dayKey = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
+        const meta = getLangMeta(state.lang);
+        const dayKey = `${state.lang}-${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
         if (dayKey !== lastCalendarDayKey || !el.calendarDateLabel.textContent) {
           lastCalendarDayKey = dayKey;
-          const locale = state.lang === 'vi' ? 'vi-VN' : 'en-GB';
-          const dateStr = now.toLocaleDateString(locale, {
-            weekday: 'short',
-            day: '2-digit',
-            month: 'short',
-            year: 'numeric'
-          });
+          let dateStr = '';
+          try {
+            dateStr = now.toLocaleDateString(meta.locale, { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
+          } catch (e) {
+            dateStr = now.toLocaleDateString('en-GB', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
+          }
           if (el.calendarDateLabel) el.calendarDateLabel.textContent = dateStr;
         }
       }
@@ -1575,6 +1794,95 @@
       }
       document.querySelectorAll('.nav-tab-btn').forEach(btn => btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab'))));
 
+      // ==================== 8-LANGUAGE PICKER & AUTO-TRANSLATION ====================
+      function renderLanguageModalList() {
+        if (!el.languageOptionsList) return;
+        el.languageOptionsList.innerHTML = LANG_META.map(m => {
+          const active = state.lang === m.code;
+          return `<button type="button" data-lang-code="${m.code}" class="lang-option-btn ${active ? 'active' : ''}">
+            <span class="flex items-center gap-3 min-w-0">
+              <span class="text-xl shrink-0">${m.flag}</span>
+              <span class="truncate">${m.label}</span>
+            </span>
+            <span class="lang-radio"></span>
+          </button>`;
+        }).join('');
+        el.languageOptionsList.querySelectorAll('[data-lang-code]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            setAppLanguage(btn.dataset.langCode, true);
+            el.languageModal.classList.add('hidden');
+          });
+        });
+      }
+
+      function renderLangQuickStrip() {
+        if (!el.langQuickStrip) return;
+        el.langQuickStrip.innerHTML = LANG_META.map(m => {
+          const active = state.lang === m.code;
+          return `<button type="button" data-lang-quick="${m.code}" class="py-1.5 px-1 rounded-lg text-[10px] font-extrabold cursor-pointer ${active ? 'bg-sky-500 text-white' : 'bg-black/35 text-sky-200 border border-white/10'}">${m.flag} ${m.short}</button>`;
+        }).join('');
+        el.langQuickStrip.querySelectorAll('[data-lang-quick]').forEach(btn => {
+          btn.addEventListener('click', () => setAppLanguage(btn.dataset.langQuick, true));
+        });
+      }
+
+      function applyLanguageUi() {
+        const meta = getLangMeta(state.lang);
+        document.documentElement.lang = meta.code;
+        if (el.headerLangBtn) el.headerLangBtn.textContent = `${meta.flag} ${meta.short}`;
+        if (el.selectedLangFlag) el.selectedLangFlag.textContent = meta.flag;
+        if (el.selectedLangName) el.selectedLangName.textContent = meta.label;
+        if (el.langModalTitle) el.langModalTitle.textContent = t('langModalTitle');
+        if (el.langModalSubtitle) el.langModalSubtitle.textContent = t('langModalSubtitle');
+        if (el.voiceLangLabel) el.voiceLangLabel.textContent = t('voiceLangLabel');
+
+        if (el.gpsBtnLabel) el.gpsBtnLabel.textContent = gpsWatchId !== null ? t('stopGps') : t('gps');
+        if (el.testVoiceBtn) el.testVoiceBtn.textContent = t('voice');
+        if (el.simBtnLabel) el.simBtnLabel.textContent = state.simMode ? t('simOn') : t('sim');
+        if (el.toggleTrafficBtn) el.toggleTrafficBtn.textContent = trafficEnabled ? t('traffic') : `${t('traffic')}: Off`;
+        if (el.centerMapBtn) el.centerMapBtn.textContent = followGps ? t('lock') : t('free');
+        if (el.switchMapBtn) el.switchMapBtn.textContent = t('map');
+        if (el.scanRadarNowBtn) el.scanRadarNowBtn.textContent = t('scan');
+        if (el.quickReportBtn) el.quickReportBtn.textContent = t('pin');
+        if (el.distPrefixLabel) el.distPrefixLabel.textContent = t('dist');
+        if (el.timePrefixLabel) el.timePrefixLabel.textContent = t('time');
+        if (el.trafficPrefixLabel) el.trafficPrefixLabel.textContent = t('traffic');
+        if (el.nearbyPlacesHeading) el.nearbyPlacesHeading.textContent = t('nearby');
+        if (el.poiRefreshListBtn) el.poiRefreshListBtn.textContent = t('refresh');
+        if (el.poiDetailRouteBtn) el.poiDetailRouteBtn.textContent = t('routeVisit');
+        if (el.poiDetailSearchBtn) el.poiDetailSearchBtn.textContent = t('searchPlace');
+        if (el.stopNavBannerBtn) el.stopNavBannerBtn.textContent = t('stop');
+        if (el.searchHeading) el.searchHeading.textContent = t('searchHeading');
+        if (el.searchAddressBtn) el.searchAddressBtn.textContent = t('searchBtn');
+        if (el.radarHeading) el.radarHeading.textContent = t('radarHeading');
+        if (el.settingsHeading) el.settingsHeading.textContent = t('settingsHeading');
+
+        lastCalendarDayKey = '';
+        updateRealtimeClockAndCalendar();
+        renderLanguageModalList();
+        renderLangQuickStrip();
+      }
+
+      function setAppLanguage(code, speakConfirm = false) {
+        const meta = getLangMeta(code);
+        state.lang = meta.code;
+        saveState();
+        applyLanguageUi();
+        refreshVoices();
+        showToast(t('switchedToast', { label: meta.label }));
+        if (speakConfirm) {
+          speakLocalizedAlert(
+            t('voiceTest', { limit: convertSpeed(activeLimitKmh), unit: state.unit }),
+            0,
+            true
+          );
+        }
+      }
+
+      if (el.headerLangBtn) el.headerLangBtn.addEventListener('click', () => { renderLanguageModalList(); el.languageModal.classList.remove('hidden'); });
+      if (el.openLanguageModalBtn) el.openLanguageModalBtn.addEventListener('click', () => { renderLanguageModalList(); el.languageModal.classList.remove('hidden'); });
+      if (el.closeLanguageModalBtn) el.closeLanguageModalBtn.addEventListener('click', () => el.languageModal.classList.add('hidden'));
+
       // ==================== POI DROPDOWN MENU & REVERSE ADDRESS ====================
       function setPoiDropdownOpen(open) {
         el.poiDropdownPanel.classList.toggle('hidden', !open);
@@ -1603,6 +1911,7 @@
         if (e.key === 'Escape') {
           setPoiDropdownOpen(false);
           el.poiDetailCard.classList.add('hidden');
+          el.languageModal.classList.add('hidden');
           el.editPlaceModal.classList.add('hidden');
           el.businessModal.classList.add('hidden');
         }
@@ -1630,13 +1939,13 @@
         const meta = POI_META[poi.kind] || { icon: '📍', label: 'Place' };
         const dist = Math.round(distanceMeters(currentLat, currentLon, poi.lat, poi.lon));
         followGps = false;
-        el.centerMapBtn.textContent = 'Free';
+        el.centerMapBtn.textContent = t('free');
         map.setView([poi.lat, poi.lon], Math.max(map.getZoom(), 17), { animate: true });
 
         el.poiDetailCategory.textContent = `${meta.icon} ${meta.label}`;
         el.poiDetailName.textContent = poi.name;
         el.poiDetailAddress.textContent = poi.address || 'Resolving address...';
-        el.poiDetailDist.textContent = `${dist} m away`;
+        el.poiDetailDist.textContent = `${dist} m`;
         el.poiDetailCard.classList.remove('hidden');
 
         const addr = await resolvePoiAddress(poi);
@@ -1779,7 +2088,7 @@
         cleanupBtHandles();
       });
 
-      // ==================== VOICE GUIDANCE + CAR A2DP FOCUS SAFE ====================
+      // ==================== MULTILINGUAL VOICE GUIDANCE + CAR A2DP FOCUS SAFE ====================
       let cachedVoices = [];
       async function ensureAudioCtxForBeep() {
         try {
@@ -1797,8 +2106,12 @@
       function refreshVoices() {
         if (!('speechSynthesis' in window)) return (el.voiceEngineStatus.textContent = 'Voice API not supported');
         cachedVoices = window.speechSynthesis.getVoices() || [];
-        const hasVi = cachedVoices.some(v => /vi/i.test(v.lang));
-        el.voiceEngineStatus.textContent = cachedVoices.length ? `${cachedVoices.length} voices ready${hasVi ? ' (VI + EN)' : ' (EN fallback)'}` : 'Tap Voice to unlock audio';
+        const meta = getLangMeta(state.lang);
+        const prefix = meta.bcp47.split('-')[0].toLowerCase();
+        const matched = cachedVoices.some(v => (v.lang || '').toLowerCase().startsWith(prefix));
+        el.voiceEngineStatus.textContent = cachedVoices.length
+          ? `${cachedVoices.length} voices • ${meta.short} ${matched ? 'ready' : 'fallback'}`
+          : 'Tap Voice to unlock audio';
       }
       if ('speechSynthesis' in window) { refreshVoices(); window.speechSynthesis.onvoiceschanged = refreshVoices; }
 
@@ -1824,28 +2137,28 @@
         if (!('speechSynthesis' in window)) return;
         try { window.speechSynthesis.resume(); window.speechSynthesis.cancel(); } catch (e) {}
       }
-      function speakAlert(enText, viText, minGapMs = 6500, force = false) {
+      function speakLocalizedAlert(text, minGapMs = 6500, force = false) {
         if (!force && !state.soundAlerts) return;
         const now = Date.now();
         if (!force && now - lastVoiceTime < minGapMs) return;
         lastVoiceTime = now;
         playRadarBeep(force);
-        const text = state.lang === 'vi' ? viText : enText;
+        const meta = getLangMeta(state.lang);
         if (window.ApexNative && typeof window.ApexNative.speak === 'function') {
-          try { window.ApexNative.speak(text, state.lang); return; } catch (e) {}
+          try { window.ApexNative.speak(text, meta.bcp47); return; } catch (e) {}
         }
         if (!('speechSynthesis' in window)) return;
         try {
           if (cachedVoices.length === 0) refreshVoices();
-          const wantVi = state.lang === 'vi';
-          const viVoice = cachedVoices.find(v => /vi/i.test(v.lang));
-          const enVoice = cachedVoices.find(v => /en/i.test(v.lang));
+          const prefix = meta.bcp47.split('-')[0].toLowerCase();
+          const voice = cachedVoices.find(v => (v.lang || '').toLowerCase() === meta.bcp47.toLowerCase())
+            || cachedVoices.find(v => (v.lang || '').toLowerCase().startsWith(prefix))
+            || cachedVoices.find(v => (v.lang || '').toLowerCase().startsWith('en'));
           if (window.speechSynthesis.speaking && (now - lastUtteranceStartedAt > 5000)) resetHungSpeechSynthesis();
           else if (window.speechSynthesis.paused) window.speechSynthesis.resume();
           const utter = new SpeechSynthesisUtterance(text);
-          if (wantVi && viVoice) { utter.voice = viVoice; utter.lang = viVoice.lang; }
-          else if (enVoice) { utter.voice = enVoice; utter.lang = enVoice.lang; }
-          else { utter.lang = wantVi ? 'vi-VN' : 'en-US'; }
+          if (voice) { utter.voice = voice; utter.lang = voice.lang; }
+          else { utter.lang = meta.bcp47; }
           utter.rate = 1.02; utter.volume = 1.0;
           utter.onstart = () => { lastUtteranceStartedAt = Date.now(); };
           utter.onend = () => { clearTimeout(ttsWatchdogTimer); };
@@ -1872,14 +2185,14 @@
 
       el.testVoiceBtn.addEventListener('click', () => {
         ensureAudioCtxForBeep(); refreshVoices(); resetHungSpeechSynthesis();
-        speakAlert(`APEX voice guidance active. Speed limit ${convertSpeed(activeLimitKmh)} ${state.unit}.`, `Cảnh báo giọng nói APEX đã bật. Giới hạn ${convertSpeed(activeLimitKmh)} ki lô mét trên giờ.`, 0, true);
-        showToast('Testing voice & radar beep...');
+        speakLocalizedAlert(t('voiceTest', { limit: convertSpeed(activeLimitKmh), unit: state.unit }), 0, true);
+        showToast(`${getLangMeta(state.lang).flag} ${t('voice')}`);
       });
 
       // ==================== MAP, VIETMAP SATELLITE, TOMTOM TRAFFIC & POI ====================
       const map = L.map('liveMap', { zoomControl: false, preferCanvas: true }).setView([currentLat, currentLon], 16);
-      map.on('dragstart', () => { followGps = false; el.centerMapBtn.textContent = 'Free'; });
-      el.centerMapBtn.addEventListener('click', () => { followGps = true; el.centerMapBtn.textContent = 'Lock'; map.setView([currentLat, currentLon], Math.max(map.getZoom(), 16), { animate: true }); });
+      map.on('dragstart', () => { followGps = false; el.centerMapBtn.textContent = t('free'); });
+      el.centerMapBtn.addEventListener('click', () => { followGps = true; el.centerMapBtn.textContent = t('lock'); map.setView([currentLat, currentLon], Math.max(map.getZoom(), 16), { animate: true }); });
 
       const trafficPane = map.createPane('trafficPane');
       trafficPane.style.zIndex = '350';
@@ -2102,7 +2415,7 @@
         el.toggleTrafficBtn.className = trafficEnabled
           ? 'bg-slate-950/92 border border-emerald-400/50 text-emerald-200 cursor-pointer'
           : 'bg-slate-950/92 border border-white/20 text-slate-300 cursor-pointer';
-        el.toggleTrafficBtn.textContent = trafficEnabled ? 'Traffic' : 'Traf: Off';
+        el.toggleTrafficBtn.textContent = trafficEnabled ? t('traffic') : `${t('traffic')}: Off`;
         applyTomtomTileLayer();
         updateRouteTrafficBar();
         showToast(trafficEnabled ? 'Traffic layer ON' : 'Traffic layer OFF');
@@ -2424,7 +2737,7 @@
           upsertPlace('🅿️', `Parked at ${activeRoute.name}`, lat, lon);
           const tripKm = navStartLat !== null ? distanceMeters(navStartLat, navStartLon, lat, lon) / 1000 : (activeRoute.distanceM || 500) / 1000;
           addTimelineEntry(`Arrived at ${activeRoute.name}`, tripKm, (Date.now() - navStartedAt) / 60000);
-          speakAlert('You have arrived. Parking spot saved.', 'Bạn đã đến đích. Đã lưu vị trí đỗ xe.', 0, true);
+          speakLocalizedAlert(t('arrivedAlert'), 0, true);
           showToast('Arrived! Parking spot saved & logged to Timeline.');
           stopNavigation();
           return;
@@ -2502,7 +2815,7 @@
         el.proximityTitle.textContent = closest.label; el.proximityDist.textContent = `In ${meters} m • Limit ${convertSpeed(signLimit)} ${state.unit}`; el.proximityLimitPill.textContent = convertSpeed(signLimit);
         el.proximityBanner.classList.remove('hidden');
         if (closest.type === 'camera') playRadarBeep();
-        if (lastAnnouncedSignId !== closest.id) { lastAnnouncedSignId = closest.id; speakAlert(`${closest.label} in ${meters} meters`, `Phía trước còn ${meters} mét có ${closest.labelVi || closest.label}`, 3500); }
+        if (lastAnnouncedSignId !== closest.id) { lastAnnouncedSignId = closest.id; speakLocalizedAlert(t('aheadAlert', { label: closest.label, meters }), 3500); }
         updateMapStatusSubline(); syncHudOffsets();
       }
       function checkProximitySigns(lat, lon, heading, movedEnough) {
@@ -2606,9 +2919,9 @@
         el.gaugeProgressArc.style.strokeDashoffset = GAUGE_ARC_LENGTH - (Math.min(Math.max(currentSpeedKmh / 160, 0), 1) * GAUGE_ARC_LENGTH);
         el.gaugeProgressArc.setAttribute('stroke', isOverspeed ? 'url(#dangerGradient)' : 'url(#speedGradient)');
         if (isOverspeed) {
-          el.overspeedText.textContent = `Speed Limit ${displayLimit} ${state.unit} — Slow Down`;
+          el.overspeedText.textContent = t('speedLimitAlert', { limit: displayLimit, unit: state.unit });
           el.overspeedBanner.classList.remove('hidden');
-          speakAlert(`Speed limit ${displayLimit} ${state.unit}`, `Giới hạn ${displayLimit} km/h`);
+          speakLocalizedAlert(t('speedLimitAlert', { limit: displayLimit, unit: state.unit }));
         } else {
           el.overspeedBanner.classList.add('hidden');
         }
@@ -2641,15 +2954,15 @@
         updateRouteTrafficBar();
       });
       el.speedSignBtn.addEventListener('click', () => { const nextLimit = SPEED_PRESETS[(SPEED_PRESETS.indexOf(activeLimitKmh) + 1) % SPEED_PRESETS.length]; state.roadSpeedLimitKmh = nextLimit; activeLimitKmh = nextLimit; el.signSourceTag.textContent = 'MAN'; saveState(); renderPresetButtons(); renderSpeedHUD(); });
-      el.toggleSimBtn.addEventListener('click', () => { state.simMode = !state.simMode; saveState(); el.simBtnLabel.textContent = state.simMode ? 'Sim ON' : 'Sim'; updateRouteTrafficBar(); });
+      el.toggleSimBtn.addEventListener('click', () => { state.simMode = !state.simMode; saveState(); el.simBtnLabel.textContent = state.simMode ? t('simOn') : t('sim'); updateRouteTrafficBar(); });
       el.simSpeedSlider.addEventListener('input', e => { currentSpeedKmh = Number(e.target.value); renderSpeedHUD(); });
       el.scanRadarNowBtn.addEventListener('click', () => { showToast('Scanning cameras, EV chargers, weather & POIs...'); pullRealtimeOverpassData(currentLat, currentLon, true); pullTomtomFlowData(currentLat, currentLon); pullRealtimeWeather(currentLat, currentLon, true); });
 
       el.toggleGpsBtn.addEventListener('click', () => {
         ensureAudioCtxForBeep(); refreshVoices();
-        if (gpsWatchId !== null) { navigator.geolocation.clearWatch(gpsWatchId); gpsWatchId = null; el.gpsBtnLabel.textContent = 'Live GPS'; el.gpsStatusDot.className = 'w-2 h-2 rounded-full bg-amber-400'; el.gpsStatusLabel.textContent = 'STOP'; return; }
+        if (gpsWatchId !== null) { navigator.geolocation.clearWatch(gpsWatchId); gpsWatchId = null; el.gpsBtnLabel.textContent = t('gps'); el.gpsStatusDot.className = 'w-2 h-2 rounded-full bg-amber-400'; el.gpsStatusLabel.textContent = 'STOP'; return; }
         if (!('geolocation' in navigator)) return showToast('GPS not supported.');
-        el.gpsBtnLabel.textContent = 'Stop GPS'; el.gpsStatusDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse'; el.gpsStatusLabel.textContent = 'LIVE';
+        el.gpsBtnLabel.textContent = t('stopGps'); el.gpsStatusDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse'; el.gpsStatusLabel.textContent = 'LIVE';
         gpsWatchId = navigator.geolocation.watchPosition(pos => {
           const newLat = pos.coords.latitude, newLon = pos.coords.longitude;
           const moved = prevLat !== null ? distanceMeters(prevLat, prevLon, newLat, newLon) : 0;
@@ -2703,9 +3016,6 @@
       el.saveTomtomKeyBtn.addEventListener('click', () => requirePro(() => { state.tomtomKey = el.tomtomKeyInput.value.trim(); saveState(); applyTomtomTileLayer(); pullTomtomFlowData(currentLat, currentLon); updateRegionApiBadge(); showToast('TomTom key saved.'); }));
 
       el.soundToggleBtn.addEventListener('click', () => { state.soundAlerts = !state.soundAlerts; saveState(); el.soundToggleKnob.style.transform = state.soundAlerts ? 'translateX(24px)' : 'translateX(0px)'; });
-      function renderLangButtons() { el.langEnBtn.className = state.lang === 'en' ? 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-sky-500 text-white cursor-pointer' : 'px-3 py-1.5 rounded-lg text-xs font-extrabold text-sky-200/75 cursor-pointer'; el.langViBtn.className = state.lang === 'vi' ? 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-sky-500 text-white cursor-pointer' : 'px-3 py-1.5 rounded-lg text-xs font-extrabold text-sky-200/75 cursor-pointer'; }
-      el.langEnBtn.addEventListener('click', () => { state.lang = 'en'; saveState(); renderLangButtons(); lastCalendarDayKey = ''; updateRealtimeClockAndCalendar(); });
-      el.langViBtn.addEventListener('click', () => { state.lang = 'vi'; saveState(); renderLangButtons(); lastCalendarDayKey = ''; updateRealtimeClockAndCalendar(); });
       function renderUnitButtons() { el.unitKmhBtn.className = state.unit === 'km/h' ? 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-sky-500 text-white cursor-pointer' : 'px-3 py-1.5 rounded-lg text-xs font-extrabold text-sky-200/75 cursor-pointer'; el.unitMphBtn.className = state.unit === 'mph' ? 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-sky-500 text-white cursor-pointer' : 'px-3 py-1.5 rounded-lg text-xs font-extrabold text-sky-200/75 cursor-pointer'; }
       el.unitKmhBtn.addEventListener('click', () => { state.unit = 'km/h'; saveState(); renderUnitButtons(); renderPresetButtons(); renderSpeedHUD(); pullRealtimeWeather(currentLat, currentLon, true); });
       el.unitMphBtn.addEventListener('click', () => { state.unit = 'mph'; saveState(); renderUnitButtons(); renderPresetButtons(); renderSpeedHUD(); pullRealtimeWeather(currentLat, currentLon, true); });
@@ -2723,8 +3033,8 @@
       window.addEventListener('resize', () => { syncHudOffsets(); map.invalidateSize(); });
 
       mountBaseTileLayer(); updateBtUi(false); renderVehiclePickerUi(); updateRegionApiBadge(); updateCompassReadout(0);
-      updateRealtimeClockAndCalendar();
-      enforceLicenceGate(false); renderLangButtons(); renderUnitButtons(); renderPresetButtons(); renderTrafficWidget(); renderSpeedHUD();
+      applyLanguageUi();
+      enforceLicenceGate(false); renderUnitButtons(); renderPresetButtons(); renderTrafficWidget(); renderSpeedHUD();
       renderSavedPlaces(); renderBusinesses(); renderTimeline(); renderHistory(); refreshMapAndSignList(); updateOfflineStats();
       pullRealtimeOverpassData(currentLat, currentLon, true);
       pullRealtimeWeather(currentLat, currentLon, true);
