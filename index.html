@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+-<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -6,9 +6,9 @@
   <title>APEX WORLD SPEED SIGN &amp; TRAFFIC</title>
   <meta name="description" content="Real-time GPS speedometer, speed camera detector, address search, and live traffic HUD by APEX Mobility System." />
   <meta name="theme-color" content="#030f26" />
-  <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" type="image/png" href="./icon-192.png" />
-  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="assets/icon-192.png" />
+  <link rel="apple-touch-icon" href="assets/icon-192.png" />
 
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
@@ -38,54 +38,308 @@
   </script>
 
   <style>
-    :root { --hud-top-offset: 112px; }
+    :root {
+      --hud-top-offset: 112px;
+    }
     html, body {
-      margin: 0; padding: 0;
+      margin: 0;
+      padding: 0;
       background: linear-gradient(180deg, #030f26 0%, #071c44 50%, #0a2558 100%);
-      color: #f8fafc; font-family: 'Inter', system-ui, sans-serif;
-      height: 100dvh; width: 100vw; overflow: hidden;
+      color: #f8fafc;
+      font-family: 'Inter', system-ui, sans-serif;
+      height: 100dvh;
+      width: 100vw;
+      overflow: hidden;
       -webkit-tap-highlight-color: transparent;
     }
-    .hud-card { background: rgba(8, 27, 62, 0.88); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(0, 180, 255, 0.25); box-shadow: 0 8px 32px rgba(0, 0, 0, 0.42); }
-    .speed-sign { background: #ffffff; border: 5px solid #dc2626; border-radius: 9999px; color: #09090b; display: flex; align-items: center; justify-content: center; font-weight: 900; box-shadow: 0 0 0 2px #ffffff, 0 6px 20px rgba(0, 0, 0, 0.65); transition: transform 0.15s ease; }
+    .hud-card {
+      background: rgba(8, 27, 62, 0.88);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(0, 180, 255, 0.25);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.42);
+    }
+    .speed-sign {
+      background: #ffffff;
+      border: 5px solid #dc2626;
+      border-radius: 9999px;
+      color: #09090b;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      box-shadow: 0 0 0 2px #ffffff, 0 6px 20px rgba(0, 0, 0, 0.65);
+      transition: transform 0.15s ease;
+    }
     .speed-sign:active { transform: scale(0.93); }
-    .gold-badge { background: linear-gradient(135deg, #ffe45e 0%, #ffd700 45%, #c99a00 100%); color: #030f26; box-shadow: 0 4px 14px rgba(255, 215, 0, 0.3); }
-    .btn-electric { background: linear-gradient(135deg, #00b4ff 0%, #0077cc 100%); box-shadow: 0 4px 16px rgba(0, 180, 255, 0.35); }
-    @keyframes flashWarning { 0%, 100% { background: rgba(220, 38, 38, 0.95); transform: scale(1); } 50% { background: rgba(153, 27, 27, 0.99); transform: scale(1.015); } }
+    .gold-badge {
+      background: linear-gradient(135deg, #ffe45e 0%, #ffd700 45%, #c99a00 100%);
+      color: #030f26;
+      box-shadow: 0 4px 14px rgba(255, 215, 0, 0.3);
+    }
+    .btn-electric {
+      background: linear-gradient(135deg, #00b4ff 0%, #0077cc 100%);
+      box-shadow: 0 4px 16px rgba(0, 180, 255, 0.35);
+    }
+    @keyframes flashWarning {
+      0%, 100% { background: rgba(220, 38, 38, 0.95); transform: scale(1); }
+      50% { background: rgba(153, 27, 27, 0.99); transform: scale(1.015); }
+    }
     .overspeed-flash { animation: flashWarning 0.85s infinite ease-in-out; }
-    @keyframes radarPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.65); } 50% { box-shadow: 0 0 0 10px rgba(245, 158, 11, 0); } }
+    @keyframes radarPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.65); }
+      50% { box-shadow: 0 0 0 10px rgba(245, 158, 11, 0); }
+    }
     .cam-radar-pulse { animation: radarPulse 1.3s infinite ease-out; }
     .gauge-arc { transition: stroke-dashoffset 0.25s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.25s ease; }
-    input[type="range"].hud-slider { -webkit-appearance: none; appearance: none; height: 6px; border-radius: 9999px; background: rgba(255, 255, 255, 0.16); }
-    input[type="range"].hud-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: #00b4ff; border: 2px solid #ffffff; cursor: pointer; }
-    .modal-backdrop { background: rgba(2, 8, 23, 0.85); backdrop-filter: blur(8px); }
-    #liveMap { position: relative; height: 100%; width: 100%; border-radius: 20px; z-index: 10; background: radial-gradient(circle at center, rgba(0, 180, 255, 0.14) 0, rgba(4, 16, 40, 0.96) 72%); overflow: hidden; }
+    input[type="range"].hud-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.16);
+    }
+    input[type="range"].hud-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #00b4ff;
+      border: 2px solid #ffffff;
+      cursor: pointer;
+    }
+    .modal-backdrop {
+      background: rgba(2, 8, 23, 0.85);
+      backdrop-filter: blur(8px);
+    }
+    #liveMap {
+      position: relative;
+      height: 100%;
+      width: 100%;
+      border-radius: 20px;
+      z-index: 10;
+      background:
+        radial-gradient(circle at center, rgba(0, 180, 255, 0.14) 0, rgba(4, 16, 40, 0.96) 72%),
+        repeating-linear-gradient(0deg, rgba(0, 180, 255, 0.08) 0 1px, transparent 1px 32px),
+        repeating-linear-gradient(90deg, rgba(0, 180, 255, 0.08) 0 1px, transparent 1px 32px);
+      overflow: hidden;
+    }
     .leaflet-control-attribution { font-size: 9px !important; opacity: 0.65; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-    .apex-vehicle-rotator { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; transform-origin: 50% 50%; transition: transform 0.22s linear; will-change: transform; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.72)); }
-    .header-telemetry-strip { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; padding: 4px 8px; border-radius: 12px; background: linear-gradient(90deg, rgba(6, 25, 60, 0.95) 0%, rgba(10, 37, 88, 0.9) 55%, rgba(5, 19, 46, 0.95) 100%); border: 1px solid rgba(0, 180, 255, 0.3); }
-    .telemetry-chip { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 9999px; background: rgba(2, 12, 32, 0.72); border: 1px solid rgba(125, 211, 252, 0.24); font-size: 10px; font-weight: 800; color: #e2e8f0; white-space: nowrap; cursor: pointer; user-select: none; }
-    .compass-needle { display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px; border-radius: 9999px; background: rgba(0, 180, 255, 0.2); border: 1px solid rgba(255, 215, 0, 0.55); color: #ffd700; font-size: 8px; line-height: 1; transition: transform 0.2s linear; }
-    .lang-option-btn { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: 14px; background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(148, 163, 184, 0.22); color: #f8fafc; font-size: 14px; font-weight: 700; cursor: pointer; }
-    .lang-option-btn.active { border-color: #38bdf8; background: rgba(14, 165, 233, 0.18); }
-    .lang-radio { width: 20px; height: 20px; border-radius: 9999px; border: 2px solid #94a3b8; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+
+    .apex-vehicle-rotator {
+      width: 44px;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform-origin: 50% 50%;
+      transition: transform 0.22s linear;
+      will-change: transform;
+      filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.72));
+    }
+
+    .header-telemetry-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 6px;
+      padding: 4px 8px;
+      border-radius: 12px;
+      background: linear-gradient(90deg, rgba(6, 25, 60, 0.95) 0%, rgba(10, 37, 88, 0.9) 55%, rgba(5, 19, 46, 0.95) 100%);
+      border: 1px solid rgba(0, 180, 255, 0.3);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    .telemetry-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 9999px;
+      background: rgba(2, 12, 32, 0.72);
+      border: 1px solid rgba(125, 211, 252, 0.24);
+      font-size: 10px;
+      font-weight: 800;
+      color: #e2e8f0;
+      white-space: nowrap;
+      cursor: pointer;
+      user-select: none;
+    }
+    .compass-needle {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 15px;
+      height: 15px;
+      border-radius: 9999px;
+      background: rgba(0, 180, 255, 0.2);
+      border: 1px solid rgba(255, 215, 0, 0.55);
+      color: #ffd700;
+      font-size: 8px;
+      line-height: 1;
+      transition: transform 0.2s linear;
+    }
+
+    .lang-option-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      color: #f8fafc;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .lang-option-btn.active {
+      border-color: #38bdf8;
+      background: rgba(14, 165, 233, 0.18);
+    }
+    .lang-radio {
+      width: 20px;
+      height: 20px;
+      border-radius: 9999px;
+      border: 2px solid #94a3b8;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
     .lang-option-btn.active .lang-radio { border-color: #818cf8; }
-    .lang-option-btn.active .lang-radio::after { content: ''; width: 10px; height: 10px; border-radius: 9999px; background: #818cf8; }
-    .route-traffic-track { position: relative; height: 12px; border-radius: 9999px; overflow: hidden; display: flex; background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(255, 255, 255, 0.16); }
-    .route-traffic-seg { height: 100%; transition: width 0.35s ease, background-color 0.35s ease; }
-    .route-arrow-marker { position: absolute; top: 50%; transform: translate(-50%, -50%); transition: left 0.25s linear; z-index: 4; pointer-events: none; }
-    .hud-alerts-left { position: absolute; top: 10px; left: 10px; right: 88px; z-index: 25; display: flex; flex-direction: column; gap: 6px; pointer-events: none; }
-    .hud-speed-anchor { position: absolute; top: 10px; right: 10px; z-index: 26; display: flex; flex-direction: column; align-items: center; pointer-events: auto; }
-    .hud-poi-menu-wrap { position: absolute; top: var(--hud-top-offset); left: 10px; z-index: 28; pointer-events: auto; }
-    .poi-dropdown-panel { margin-top: 6px; width: min(310px, calc(100vw - 95px)); max-height: min(420px, calc(100dvh - 290px)); overflow-y: auto; border-radius: 16px; padding: 8px; background: rgba(5, 19, 46, 0.97); border: 1px solid rgba(0, 180, 255, 0.35); }
-    .hud-right-rail { position: absolute; top: 148px; bottom: 138px; right: 10px; z-index: 24; display: flex; flex-direction: column; justify-content: flex-end; gap: 5px; overflow-y: auto; }
-    .hud-right-rail button { padding: 5px 8px; border-radius: 10px; font-size: 10px; font-weight: 900; line-height: 1.1; white-space: nowrap; flex-shrink: 0; }
-    .hud-speed-dock { position: absolute; bottom: 10px; left: 10px; right: 10px; z-index: 20; }
-    .poi-detail-card { position: absolute; bottom: 152px; left: 10px; right: 76px; z-index: 27; border-radius: 20px; padding: 12px; background: rgba(5, 19, 46, 0.96); border: 1px solid rgba(0, 180, 255, 0.45); }
+    .lang-option-btn.active .lang-radio::after {
+      content: '';
+      width: 10px;
+      height: 10px;
+      border-radius: 9999px;
+      background: #818cf8;
+    }
+
+    .route-traffic-track {
+      position: relative;
+      height: 12px;
+      border-radius: 9999px;
+      overflow: hidden;
+      display: flex;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+    .route-traffic-seg {
+      height: 100%;
+      transition: width 0.35s ease, background-color 0.35s ease;
+    }
+    .route-arrow-marker {
+      position: absolute;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      transition: left 0.25s linear;
+      z-index: 4;
+      filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.85));
+      pointer-events: none;
+    }
+
+    .hud-alerts-left {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 88px;
+      z-index: 25;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: none;
+    }
+    .hud-speed-anchor {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      z-index: 26;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      pointer-events: auto;
+    }
+    .hud-poi-menu-wrap {
+      position: absolute;
+      top: var(--hud-top-offset);
+      left: 10px;
+      z-index: 28;
+      pointer-events: auto;
+      transition: top 0.18s ease;
+    }
+    .poi-dropdown-panel {
+      margin-top: 6px;
+      width: min(310px, calc(100vw - 95px));
+      max-height: min(420px, calc(100dvh - 290px));
+      overflow-y: auto;
+      border-radius: 16px;
+      padding: 8px;
+      background: rgba(5, 19, 46, 0.97);
+      border: 1px solid rgba(0, 180, 255, 0.35);
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.62);
+      backdrop-filter: blur(12px);
+    }
+    .hud-right-rail {
+      position: absolute;
+      top: 148px;
+      bottom: 138px;
+      right: 10px;
+      z-index: 24;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      gap: 5px;
+      overflow-y: auto;
+      pointer-events: auto;
+    }
+    .hud-right-rail button {
+      padding: 5px 8px;
+      border-radius: 10px;
+      font-size: 10px;
+      font-weight: 900;
+      line-height: 1.1;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .hud-speed-dock {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      right: 10px;
+      z-index: 20;
+    }
+    .poi-detail-card {
+      position: absolute;
+      bottom: 152px;
+      left: 10px;
+      right: 76px;
+      z-index: 27;
+      border-radius: 20px;
+      padding: 12px;
+      background: rgba(5, 19, 46, 0.96);
+      border: 1px solid rgba(0, 180, 255, 0.45);
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(12px);
+    }
     @media (min-width: 1024px) {
-      .hud-speed-dock { left: 14px; right: auto; width: 440px; max-width: calc(100vw - 110px); }
-      .poi-detail-card { left: 14px; right: auto; width: 440px; bottom: 162px; }
+      .hud-speed-dock {
+        left: 14px;
+        right: auto;
+        width: 440px;
+        max-width: calc(100vw - 110px);
+      }
+      .poi-detail-card {
+        left: 14px;
+        right: auto;
+        width: 440px;
+        bottom: 162px;
+      }
       .hud-right-rail { bottom: 20px; }
     }
   </style>
@@ -93,6 +347,7 @@
 <body class="antialiased selection:bg-sky-500/30">
   <div class="h-[100dvh] w-full flex flex-col overflow-hidden">
     <div class="w-full h-full flex flex-col relative">
+
       <header class="shrink-0 z-30 px-3.5 md:px-5 pt-2.5 pb-2 bg-[#030f26]/94 backdrop-blur-md border-b border-sky-400/20">
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-2 min-w-0">
@@ -112,27 +367,36 @@
 
           <div class="flex items-center gap-1 shrink-0">
             <button id="saveParkingBtn" type="button" class="px-2 py-1.5 rounded-full text-[10px] font-extrabold bg-emerald-500/20 border border-emerald-400/45 text-emerald-200 cursor-pointer" title="Save parked car/bike location">🅿️</button>
-            <button id="headerLangBtn" type="button" class="px-2 py-1.5 rounded-full text-[10px] font-extrabold bg-indigo-500/20 border border-indigo-300/40 text-indigo-100 cursor-pointer">🇺🇸 EN</button>
-            <button id="headerBtBtn" type="button" class="px-2 py-1.5 rounded-full text-[10px] font-extrabold bg-slate-800 border border-sky-400/35 text-sky-200 cursor-pointer">BT: Off</button>
-            <button id="licenceBadgeBtn" type="button" class="px-2 py-1.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1 gold-badge cursor-pointer"><span>👑</span><span id="licenceBadgeText">TRIAL</span></button>
+            <button id="headerLangBtn" type="button" class="px-2 py-1.5 rounded-full text-[10px] font-extrabold bg-indigo-500/20 border border-indigo-300/40 text-indigo-100 cursor-pointer" title="Switch map & voice language">🇺🇸 EN</button>
+            <button id="headerBtBtn" type="button" class="px-2 py-1.5 rounded-full text-[10px] font-extrabold bg-slate-800 border border-sky-400/35 text-sky-200 cursor-pointer" title="Car/Helmet Bluetooth status">BT: Off</button>
+            <button id="licenceBadgeBtn" type="button" class="px-2 py-1.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider flex items-center gap-1 gold-badge cursor-pointer">
+              <span>👑</span><span id="licenceBadgeText">PRO</span>
+            </button>
             <button id="installPwaBtn" type="button" class="px-2 py-1.5 rounded-full text-[10px] font-bold bg-sky-500/20 border border-sky-400/40 text-sky-200 cursor-pointer">Install</button>
           </div>
         </div>
 
         <div id="headerTelemetryStrip" class="header-telemetry-strip overflow-x-auto no-scrollbar">
           <div class="flex items-center gap-1.5 shrink-0">
-            <button id="weatherCompassPill" type="button" class="telemetry-chip">
-              <span id="weatherIconLabel">⛅</span><span id="weatherTempLabel" class="text-white">--°</span>
-              <span class="text-sky-400/50">|</span><span id="baroChipLabel" class="text-cyan-300">-- hPa</span>
-              <span class="text-sky-400/40">•</span><span id="uvChipLabel" class="text-amber-300">UV --</span>
-              <span class="text-sky-400/50">|</span><span id="compassNeedle" class="compass-needle" style="transform:rotate(0deg);">▲</span>
+            <button id="weatherCompassPill" type="button" class="telemetry-chip" title="Tap to refresh weather, barometer, UV & compass">
+              <span id="weatherIconLabel">⛅</span>
+              <span id="weatherTempLabel" class="text-white">--°</span>
+              <span class="text-sky-400/50">|</span>
+              <span id="baroChipLabel" class="text-cyan-300">-- hPa</span>
+              <span class="text-sky-400/40">•</span>
+              <span id="uvChipLabel" class="text-amber-300">UV --</span>
+              <span class="text-sky-400/50">|</span>
+              <span id="compassNeedle" class="compass-needle" style="transform:rotate(0deg);">▲</span>
               <span id="compassHeadingLabel" class="text-amber-300">0° N</span>
             </button>
-            <button id="clockCalendarPill" type="button" class="telemetry-chip">
-              <span class="text-sky-300">🗓️</span><span id="calendarDateLabel" class="text-sky-100">Wed, 23 Dec 2026</span>
-              <span class="text-sky-400/50">|</span><span id="clock24Label" class="text-emerald-300 font-mono">00:00:00</span>
+            <button id="clockCalendarPill" type="button" class="telemetry-chip" title="24-hour live time & calendar">
+              <span class="text-sky-300">🗓️</span>
+              <span id="calendarDateLabel" class="text-sky-100">Wed, 23 Dec 2026</span>
+              <span class="text-sky-400/50">|</span>
+              <span id="clock24Label" class="text-emerald-300 font-mono">00:00:00</span>
             </button>
           </div>
+
           <div class="flex items-center gap-2 text-[10px] text-sky-200/80 shrink-0">
             <span id="engineStatusBar" class="hidden sm:inline truncate max-w-[180px]">🟢 Clear • 🔷 Light • 🔶 Delay • 🔴 Heavy</span>
             <span id="cameraCountBadge" class="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-amber-300 font-bold">0 Cams • 0 POI</span>
@@ -146,9 +410,11 @@
       </div>
 
       <main class="flex-1 min-h-0 px-2 md:px-3 pt-2 pb-1.5 overflow-hidden">
+
         <section id="tab-drive" class="tab-panel w-full h-full relative">
           <div class="hud-card rounded-3xl p-1 w-full h-full relative overflow-hidden">
             <div id="liveMap"></div>
+
             <div class="hud-alerts-left">
               <div id="navGuidanceBanner" class="hidden pointer-events-auto rounded-2xl px-2.5 py-1.5 bg-sky-950/92 border-2 border-sky-400 text-white shadow-lg flex items-center justify-between gap-1.5">
                 <div class="flex items-center gap-1.5 min-w-0">
@@ -160,6 +426,7 @@
                 </div>
                 <button id="stopNavBannerBtn" type="button" class="px-2 py-1 rounded-lg bg-red-500/30 border border-red-300/60 text-red-100 text-[10px] font-black shrink-0 cursor-pointer">Stop</button>
               </div>
+
               <div id="proximityBanner" class="hidden pointer-events-auto rounded-2xl px-2.5 py-1.5 bg-amber-950/92 border-2 border-amber-400 text-amber-100 flex items-center justify-between gap-1.5 shadow-lg cam-radar-pulse">
                 <div class="flex items-center gap-1.5 min-w-0">
                   <span id="proximityIcon" class="text-lg shrink-0">📷</span>
@@ -170,13 +437,14 @@
                 </div>
                 <span id="proximityLimitPill" class="shrink-0 w-7 h-7 rounded-full bg-white text-black font-black text-[11px] border-2 border-red-600 flex items-center justify-center">60</span>
               </div>
+
               <div id="overspeedBanner" class="hidden pointer-events-auto rounded-xl px-2.5 py-1.5 border-2 border-red-300 text-white flex items-center gap-1.5 overspeed-flash">
                 <span class="font-black text-sm">⚠️</span>
                 <p id="overspeedText" class="text-[11px] font-black leading-tight truncate">Speed Limit 60 km/h — Slow Down</p>
               </div>
             </div>
 
-            <button id="speedSignBtn" type="button" class="hud-speed-anchor cursor-pointer">
+            <button id="speedSignBtn" type="button" class="hud-speed-anchor cursor-pointer" title="Tap to cycle speed limit">
               <span class="speed-sign w-14 h-14 text-xl"><span id="speedLimitNumber">60</span></span>
               <span id="signSourceTag" class="mt-0.5 px-1.5 py-0.5 rounded bg-slate-950/95 border border-white/15 text-[9px] font-extrabold text-amber-300">EST</span>
               <span id="nextSignCountdownLabel" class="text-[9px] font-bold text-white bg-black/80 px-1.5 rounded mt-0.5 whitespace-nowrap">Next: -- m</span>
@@ -192,13 +460,25 @@
                   <button type="button" data-poi="charging_station" class="poi-filter-btn px-2 py-1.5 rounded-lg text-[10px] font-extrabold bg-black/35 text-emerald-200 border border-white/10 text-left cursor-pointer">⚡ EV Charge</button>
                   <button type="button" data-poi="fuel" class="poi-filter-btn px-2 py-1.5 rounded-lg text-[10px] font-extrabold bg-black/35 text-sky-200 border border-white/10 text-left cursor-pointer">⛽ Fuel</button>
                   <button type="button" data-poi="parking" class="poi-filter-btn px-2 py-1.5 rounded-lg text-[10px] font-extrabold bg-black/35 text-sky-200 border border-white/10 text-left cursor-pointer">🅿️ Parking</button>
+                  <button type="button" data-poi="restaurant" class="poi-filter-btn px-2 py-1.5 rounded-lg text-[10px] font-extrabold bg-black/35 text-sky-200 border border-white/10 text-left cursor-pointer">🍽️ Food</button>
+                  <button type="button" data-poi="cafe" class="poi-filter-btn px-2 py-1.5 rounded-lg text-[10px] font-extrabold bg-black/35 text-sky-200 border border-white/10 text-left cursor-pointer">☕ Cafes</button>
+                  <button type="button" data-poi="hotel" class="poi-filter-btn px-2 py-1.5 rounded-lg text-[10px] font-extrabold bg-black/35 text-sky-200 border border-white/10 text-left cursor-pointer">🏨 Hotels</button>
+                  <button type="button" data-poi="hospital" class="poi-filter-btn px-2 py-1.5 rounded-lg text-[10px] font-extrabold bg-black/35 text-sky-200 border border-white/10 text-left cursor-pointer">🏥 Hospitals</button>
+                  <button type="button" data-poi="pharmacy" class="poi-filter-btn px-2 py-1.5 rounded-lg text-[10px] font-extrabold bg-black/35 text-sky-200 border border-white/10 text-left cursor-pointer">💊 Pharmacy</button>
+                  <button type="button" data-poi="bank" class="poi-filter-btn px-2 py-1.5 rounded-lg text-[10px] font-extrabold bg-black/35 text-sky-200 border border-white/10 text-left cursor-pointer">🏦 Banks/ATM</button>
+                  <button type="button" data-poi="shopping" class="poi-filter-btn px-2 py-1.5 rounded-lg text-[10px] font-extrabold bg-black/35 text-sky-200 border border-white/10 text-left cursor-pointer">🛍️ Shopping</button>
+                  <button type="button" data-poi="transit" class="poi-filter-btn px-2 py-1.5 rounded-lg text-[10px] font-extrabold bg-black/35 text-sky-200 border border-white/10 text-left cursor-pointer">🚉 Transit</button>
+                  <button type="button" data-poi="school" class="poi-filter-btn px-2 py-1.5 rounded-lg text-[10px] font-extrabold bg-black/35 text-sky-200 border border-white/10 text-left cursor-pointer">🎓 Schools</button>
+                  <button type="button" data-poi="car_wash" class="poi-filter-btn px-2 py-1.5 rounded-lg text-[10px] font-extrabold bg-black/35 text-sky-200 border border-white/10 text-left cursor-pointer">🚿 Wash</button>
+                  <button type="button" data-poi="park" class="poi-filter-btn px-2 py-1.5 rounded-lg text-[10px] font-extrabold bg-black/35 text-sky-200 border border-white/10 text-left cursor-pointer">🌳 Parks</button>
+                  <button type="button" data-poi="residential" class="poi-filter-btn px-2 py-1.5 rounded-lg text-[10px] font-extrabold bg-black/35 text-sky-200 border border-white/10 text-left cursor-pointer">🏠 Homes</button>
                 </div>
                 <div class="border-t border-white/10 pt-1.5">
                   <div class="flex items-center justify-between px-1 mb-1">
                     <span id="nearbyPlacesHeading" class="text-[10px] font-black uppercase tracking-wider text-sky-300">Nearby Places</span>
                     <button id="poiRefreshListBtn" type="button" class="text-[10px] font-bold text-emerald-300 cursor-pointer">Refresh</button>
                   </div>
-                  <div id="poiDropdownPlacesList" class="space-y-1"></div>
+                  <div id="poiDropdownPlacesList" class="space-y-1"><p class="text-[10px] text-sky-300/70 px-1 py-2">Scanning nearby places...</p></div>
                 </div>
               </div>
             </div>
@@ -252,18 +532,24 @@
             </div>
 
             <div class="hud-speed-dock hud-card rounded-2xl px-3 py-2 space-y-1.5">
+              <!-- Compact 4-way Drive / Moto / Walk / Hike mode bar -->
               <div class="grid grid-cols-4 gap-1 rounded-xl bg-black/35 p-0.5 border border-white/10">
                 <button type="button" data-travel-mode="drive" class="travel-mode-btn py-1 rounded-lg text-[10px] font-black bg-sky-500 text-white cursor-pointer">🚗 Drive</button>
                 <button type="button" data-travel-mode="moto" class="travel-mode-btn py-1 rounded-lg text-[10px] font-bold text-sky-200/75 cursor-pointer">🏍️ Moto</button>
                 <button type="button" data-travel-mode="walk" class="travel-mode-btn py-1 rounded-lg text-[10px] font-bold text-sky-200/75 cursor-pointer">🚶 Walk</button>
                 <button type="button" data-travel-mode="hike" class="travel-mode-btn py-1 rounded-lg text-[10px] font-bold text-sky-200/75 cursor-pointer">🥾 Hike</button>
               </div>
+
               <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2 min-w-0">
                   <svg viewBox="0 0 110 68" class="w-20 h-12 shrink-0">
                     <defs>
-                      <linearGradient id="speedGradient" x1="0%" y1="100%" x2="100%" y2="0%"><stop offset="0%" stop-color="#0077cc" /><stop offset="55%" stop-color="#00b4ff" /><stop offset="100%" stop-color="#5eead4" /></linearGradient>
-                      <linearGradient id="dangerGradient" x1="0%" y1="100%" x2="100%" y2="0%"><stop offset="0%" stop-color="#f59e0b" /><stop offset="100%" stop-color="#ef4444" /></linearGradient>
+                      <linearGradient id="speedGradient" x1="0%" y1="100%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="#0077cc" /><stop offset="55%" stop-color="#00b4ff" /><stop offset="100%" stop-color="#5eead4" />
+                      </linearGradient>
+                      <linearGradient id="dangerGradient" x1="0%" y1="100%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="#f59e0b" /><stop offset="100%" stop-color="#ef4444" />
+                      </linearGradient>
                     </defs>
                     <path d="M 12 60 A 43 43 0 1 1 98 60" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="8" stroke-linecap="round" />
                     <path id="gaugeProgressArc" class="gauge-arc" d="M 12 60 A 43 43 0 1 1 98 60" fill="none" stroke="url(#speedGradient)" stroke-width="8" stroke-linecap="round" stroke-dasharray="180" stroke-dashoffset="180" />
@@ -279,12 +565,14 @@
                     <p id="roadSourceLabel" class="text-[9px] text-sky-300 truncate">Next: -- m • Map: checking...</p>
                   </div>
                 </div>
+
                 <div class="flex items-center gap-1.5 shrink-0">
                   <button id="toggleGpsBtn" type="button" class="px-2.5 py-2 rounded-xl btn-electric text-white text-[10px] font-black cursor-pointer"><span id="gpsBtnLabel">Live GPS</span></button>
                   <button id="testVoiceBtn" type="button" class="px-2 py-2 rounded-xl bg-emerald-500/25 border border-emerald-400/50 text-emerald-200 text-[10px] font-black cursor-pointer">Voice</button>
                   <button id="toggleSimBtn" type="button" class="px-2 py-2 rounded-xl bg-white/10 border border-white/15 text-sky-100 text-[10px] font-extrabold cursor-pointer"><span id="simBtnLabel">Sim</span></button>
                 </div>
               </div>
+
               <div class="flex items-center justify-between text-[10px] font-bold text-sky-200/85 px-1">
                 <span><span id="distPrefixLabel">Dist</span>: <strong id="tripDistanceVal" class="text-white">0.0</strong> <span id="tripDistUnit">km</span></span>
                 <span><span id="timePrefixLabel">Time</span>: <strong id="tripTimeVal" class="text-white font-mono">00:00</strong></span>
@@ -294,26 +582,284 @@
           </div>
         </section>
 
-        <!-- Minimal tabs kept for parity; replace with your full sections if needed -->
+        <!-- SEARCH & SAVED PLACES TAB -->
         <section id="tab-search" class="tab-panel hidden h-full overflow-y-auto space-y-3 pb-2 max-w-4xl mx-auto w-full">
           <div class="hud-card rounded-3xl p-4 space-y-3">
-            <div class="flex items-center justify-between"><h2 id="searchHeading" class="text-base font-black text-white">Address Search &amp; Route</h2><span id="routeStatusBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/20 text-sky-300">Ready</span></div>
-            <div class="flex gap-2">
-              <input id="addressSearchInput" type="text" placeholder="Enter address, street, or landmark..." class="flex-1 px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/15 text-xs text-white" />
-              <button id="searchAddressBtn" type="button" class="px-4 py-2.5 rounded-xl btn-electric text-xs font-extrabold text-white cursor-pointer">Search</button>
+            <div class="flex items-center justify-between">
+              <h2 id="searchHeading" class="text-base font-black text-white">Address Search &amp; Route</h2>
+              <span id="routeStatusBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/20 text-sky-300">Ready</span>
             </div>
-            <div id="searchResultsList" class="space-y-2 max-h-56 overflow-y-auto"></div>
+            <div class="flex gap-2">
+              <input id="addressSearchInput" type="text" placeholder="Enter address, street, or landmark..." class="flex-1 px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/15 text-xs text-white placeholder:text-sky-200/45 focus:outline-none focus:border-sky-400" />
+              <button id="searchAddressBtn" type="button" class="px-4 py-2.5 rounded-xl btn-electric text-xs font-extrabold text-white cursor-pointer shrink-0">Search</button>
+            </div>
+            <div class="grid grid-cols-4 gap-1.5">
+              <button id="goHomeBtn" type="button" class="py-2 rounded-xl bg-white/10 text-[10px] font-extrabold text-sky-100 cursor-pointer">🏠 Home</button>
+              <button id="goWorkBtn" type="button" class="py-2 rounded-xl bg-white/10 text-[10px] font-extrabold text-sky-100 cursor-pointer">💼 Work</button>
+              <button id="goParkingBtn" type="button" class="py-2 rounded-xl bg-emerald-500/20 text-[10px] font-extrabold text-emerald-200 cursor-pointer">🅿️ Parked</button>
+              <button id="bookmarkSpotBtn" type="button" class="py-2 rounded-xl bg-amber-500/20 text-[10px] font-extrabold text-amber-200 cursor-pointer">🔖 Save</button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div class="p-2.5 rounded-2xl bg-black/30 border border-white/10 flex items-center justify-between gap-2">
+                <button id="homeCardRouteBtn" type="button" class="min-w-0 flex-1 text-left cursor-pointer"><p class="text-[10px] font-black uppercase text-sky-300">🏠 Home</p><p id="homeCardLabel" class="text-xs font-bold text-white truncate">Not set — tap Edit</p></button>
+                <button id="editHomeBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-sky-500/20 border border-sky-400/40 text-sky-100 text-[10px] font-extrabold shrink-0 cursor-pointer">Edit</button>
+              </div>
+              <div class="p-2.5 rounded-2xl bg-black/30 border border-white/10 flex items-center justify-between gap-2">
+                <button id="workCardRouteBtn" type="button" class="min-w-0 flex-1 text-left cursor-pointer"><p class="text-[10px] font-black uppercase text-amber-300">💼 Work</p><p id="workCardLabel" class="text-xs font-bold text-white truncate">Not set — tap Edit</p></button>
+                <button id="editWorkBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-sky-500/20 border border-sky-400/40 text-sky-100 text-[10px] font-extrabold shrink-0 cursor-pointer">Edit</button>
+              </div>
+            </div>
+            <div id="searchResultsList" class="space-y-2 max-h-56 overflow-y-auto"><p class="text-xs text-sky-300/70">Auto-selects VIETMAP inside Vietnam and TomTom abroad when keys are saved.</p></div>
+          </div>
+
+          <div id="selectedRouteCard" class="hidden hud-card rounded-3xl p-4 space-y-3 border border-emerald-400/40">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <p class="text-[10px] font-bold uppercase tracking-wider text-emerald-300">Selected Destination</p>
+                <p id="selectedDestName" class="text-sm font-black text-white truncate">--</p>
+                <p id="selectedDestAddress" class="text-[11px] text-sky-300/90 truncate">--</p>
+                <p id="selectedRouteSummary" class="text-xs font-bold text-sky-200 mt-0.5">Distance: -- • ETA: --</p>
+              </div>
+              <button id="clearRouteBtn" type="button" class="px-2.5 py-1 rounded-lg bg-white/10 text-sky-200 text-[11px] font-bold cursor-pointer">Clear</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button id="startNavBtn" type="button" class="py-3 rounded-2xl bg-emerald-500 text-slate-950 text-xs font-black uppercase tracking-wide cursor-pointer">Start Navigation</button>
+              <button id="simRouteBtn" type="button" class="py-3 rounded-2xl bg-amber-500/20 border border-amber-400/50 text-amber-200 text-xs font-extrabold cursor-pointer">Sim Route Drive</button>
+            </div>
+            <div class="space-y-1.5 max-h-48 overflow-y-auto pt-1" id="routeStepsList"></div>
+          </div>
+
+          <div class="hud-card rounded-3xl p-4 space-y-2">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-black text-white">Saved Places, Favorites &amp; History</h3>
+              <div class="flex items-center gap-2">
+                <button id="addCustomPlaceBtn" type="button" class="text-[10px] font-extrabold text-emerald-300 cursor-pointer">+ Add</button>
+                <button id="setHomeFromGpsBtn" type="button" class="text-[10px] font-bold text-sky-300 cursor-pointer">Set 🏠 GPS</button>
+              </div>
+            </div>
             <div id="savedPlacesList" class="space-y-1.5 max-h-64 overflow-y-auto text-xs"></div>
           </div>
         </section>
+
+        <!-- RADAR, CAR MEDIA & OFFLINE MAPS TAB -->
         <section id="tab-stats" class="tab-panel hidden h-full overflow-y-auto space-y-3.5 pb-2 max-w-4xl mx-auto w-full">
-          <div class="hud-card rounded-3xl p-4 space-y-2"><h2 id="radarHeading" class="text-lg font-black text-white">Radar &amp; Offline Maps</h2><div id="nearbySignsList"></div></div>
+          <div class="flex items-center justify-between gap-2">
+            <h2 id="radarHeading" class="text-lg font-black text-white">Radar, Media &amp; Offline Maps</h2>
+            <div class="flex items-center gap-1.5">
+              <button id="testCamAlertBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400/50 text-amber-200 text-xs font-bold cursor-pointer">Test Cam</button>
+              <button id="exportSignsBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-sky-500/20 border border-sky-400/40 text-sky-200 text-xs font-bold cursor-pointer">Export JSON</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div class="hud-card rounded-2xl p-3">
+              <p class="text-[10px] font-bold uppercase text-sky-300/80">Max Speed</p>
+              <p class="text-xl font-black text-white mt-1"><span id="statMaxSpeed">0</span> <span class="text-[10px] text-sky-300 stat-unit">km/h</span></p>
+            </div>
+            <div class="hud-card rounded-2xl p-3">
+              <p class="text-[10px] font-bold uppercase text-sky-300/80">Avg Speed</p>
+              <p class="text-xl font-black text-white mt-1"><span id="statAvgSpeed">0</span> <span class="text-[10px] text-sky-300 stat-unit">km/h</span></p>
+            </div>
+            <div class="hud-card rounded-2xl p-3">
+              <p class="text-[10px] font-bold uppercase text-cyan-300/80">Barometer</p>
+              <p class="text-lg font-black text-white mt-1"><span id="statBaroVal">--</span> <span class="text-[10px] text-cyan-300">hPa</span></p>
+              <p id="statBaroMeta" class="text-[9px] text-sky-300/80 truncate">Alt: -- m</p>
+            </div>
+            <div class="hud-card rounded-2xl p-3">
+              <p class="text-[10px] font-bold uppercase text-amber-300/80">UV Index</p>
+              <p class="text-lg font-black text-white mt-1"><span id="statUvVal">--</span> <span id="statUvRisk" class="text-[10px] text-amber-300">--</span></p>
+              <p id="statUvMeta" class="text-[9px] text-sky-300/80 truncate">Solar / Open-Meteo</p>
+            </div>
+          </div>
+
+          <div class="hud-card rounded-3xl p-4 space-y-3">
+            <h3 class="text-sm font-black text-apex-gold">Car &amp; Helmet Media</h3>
+            <div class="grid grid-cols-2 gap-2">
+              <a href="spotify:" onclick="setTimeout(()=>window.open('https://open.spotify.com','_blank'),600)" class="py-2.5 rounded-xl bg-emerald-500/25 border border-emerald-400/50 text-center text-xs font-black text-emerald-200">▶ Spotify</a>
+              <a href="youtubemusic:" onclick="setTimeout(()=>window.open('https://music.youtube.com','_blank'),600)" class="py-2.5 rounded-xl bg-red-500/25 border border-red-400/50 text-center text-xs font-black text-red-200">▶ YouTube Music</a>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button id="androidAutoInfoBtn" type="button" class="py-2 rounded-xl bg-sky-500/20 border border-sky-400/40 text-[11px] font-bold text-sky-100 cursor-pointer">Android Auto Info</button>
+              <button id="carPlayInfoBtn" type="button" class="py-2 rounded-xl bg-white/10 border border-white/15 text-[11px] font-bold text-white cursor-pointer">CarPlay Info</button>
+            </div>
+          </div>
+
+          <div class="hud-card rounded-3xl p-4 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-black text-white">Regional Offline Map Cache (Pro)</h3>
+              <span id="offlineCacheCount" class="text-[10px] font-bold text-sky-300">0 tiles</span>
+            </div>
+            <div class="flex gap-2">
+              <input id="regionNameInput" type="text" placeholder="Region (e.g. HCMC / Bien Hoa)" class="flex-1 px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs text-white" />
+              <button id="downloadRegionBtn" type="button" class="px-3 py-2 rounded-xl btn-electric text-xs font-extrabold text-white cursor-pointer">Cache</button>
+              <button id="clearOfflineCacheBtn" type="button" class="px-2.5 py-2 rounded-xl bg-red-500/20 border border-red-400/40 text-xs font-bold text-red-200 cursor-pointer">Clear</button>
+            </div>
+            <div id="savedRegionsList" class="space-y-1 text-[11px]"></div>
+          </div>
+
+          <div class="hud-card rounded-3xl p-4 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-sm font-black text-white">Active Radar Database</h3>
+              <div class="flex items-center gap-1">
+                <button id="filterAllBtn" type="button" class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-sky-500 text-white cursor-pointer">All</button>
+                <button id="filterCamBtn" type="button" class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-black/30 text-amber-300 border border-amber-400/30 cursor-pointer">Cameras</button>
+              </div>
+            </div>
+            <div id="nearbySignsList" class="space-y-2 max-h-64 overflow-y-auto pt-1"></div>
+          </div>
         </section>
+
+        <!-- PROFILE TAB -->
         <section id="tab-profile" class="tab-panel hidden h-full overflow-y-auto space-y-3.5 pb-2 max-w-4xl mx-auto w-full">
-          <div class="hud-card rounded-3xl p-4 space-y-2"><div id="businessList"></div><div id="timelineList"></div><div id="mapHistoryList"></div></div>
+          <div class="hud-card rounded-3xl p-4 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-12 h-12 rounded-2xl gold-badge flex items-center justify-center text-xl font-black shrink-0">A</div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <input id="profileNameInput" type="text" value="APEX Driver" class="bg-transparent border-b border-white/20 text-base font-black text-white focus:outline-none focus:border-sky-400 w-36 sm:w-48" />
+                  <span class="px-2 py-0.5 rounded-full text-[9px] font-black gold-badge uppercase">PRO</span>
+                </div>
+                <p id="profileEmailLabel" class="text-[11px] text-sky-300 truncate">apexmobilitysystem@gmail.com</p>
+              </div>
+            </div>
+            <button id="saveProfileNameBtn" type="button" class="px-3 py-2 rounded-xl btn-electric text-[11px] font-extrabold text-white shrink-0 cursor-pointer">Save</button>
+          </div>
+          <div class="hud-card rounded-3xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-black text-apex-gold">Your Businesses</h3>
+              <button id="openAddBusinessBtn" type="button" class="px-2.5 py-1 rounded-xl bg-emerald-500/20 border border-emerald-400/45 text-emerald-200 text-[10px] font-extrabold cursor-pointer">+ Add Business</button>
+            </div>
+            <div id="businessList" class="space-y-2 text-xs"></div>
+          </div>
+          <div class="hud-card rounded-3xl p-4 space-y-3">
+            <h3 class="text-sm font-black text-white">Map Personalization</h3>
+            <label class="flex items-center justify-between text-xs font-bold text-sky-100 cursor-pointer"><span>Auto-follow GPS while driving/riding</span><input id="prefAutoFollow" type="checkbox" checked class="w-4 h-4 accent-sky-400" /></label>
+            <label class="flex items-center justify-between text-xs font-bold text-sky-100 cursor-pointer"><span>Show live traffic overlay by default</span><input id="prefTrafficDefault" type="checkbox" checked class="w-4 h-4 accent-sky-400" /></label>
+            <label class="flex items-center justify-between text-xs font-bold text-sky-100 cursor-pointer"><span>Record trips automatically to Timeline</span><input id="prefRecordTimeline" type="checkbox" checked class="w-4 h-4 accent-sky-400" /></label>
+          </div>
+          <div class="hud-card rounded-3xl p-4 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-black text-white">Timeline (Trips &amp; Visits)</h3>
+              <div class="flex items-center gap-2">
+                <button id="logCurrentTripBtn" type="button" class="text-[10px] font-extrabold text-emerald-300 cursor-pointer">+ Log Trip</button>
+                <button id="clearTimelineBtn" type="button" class="text-[10px] font-bold text-red-300 cursor-pointer">Clear</button>
+              </div>
+            </div>
+            <div id="timelineList" class="space-y-1.5 max-h-56 overflow-y-auto text-xs"></div>
+          </div>
+          <div class="hud-card rounded-3xl p-4 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-black text-white">Map History</h3>
+              <button id="clearHistoryBtn" type="button" class="text-[10px] font-bold text-red-300 cursor-pointer">Clear</button>
+            </div>
+            <div id="mapHistoryList" class="space-y-1.5 max-h-48 overflow-y-auto text-xs"></div>
+          </div>
         </section>
+
+        <!-- SETTINGS TAB -->
         <section id="tab-settings" class="tab-panel hidden h-full overflow-y-auto space-y-3.5 pb-2 max-w-4xl mx-auto w-full">
-          <div class="hud-card rounded-3xl p-4 space-y-2"><h2 id="settingsHeading" class="text-lg font-black text-white">Settings</h2><div id="presetLimitGrid" class="grid grid-cols-3 gap-2"></div></div>
+          <h2 id="settingsHeading" class="text-lg font-black text-white">Settings, Icons &amp; APIs</h2>
+          <div class="hud-card rounded-3xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-black text-apex-gold">Navigation Vehicle Icon</h3>
+              <div id="navIconPreview" class="w-11 h-11 rounded-2xl bg-slate-900/90 border border-sky-400/40 flex items-center justify-center"></div>
+            </div>
+            <div id="vehicleTypeGrid" class="grid grid-cols-6 gap-1">
+              <button type="button" data-vtype="arrow" class="vtype-btn py-2 rounded-xl bg-sky-500 text-white text-[10px] font-extrabold cursor-pointer">Arrow</button>
+              <button type="button" data-vtype="moto" class="vtype-btn py-2 rounded-xl bg-black/30 text-sky-200 border border-white/10 text-[10px] font-extrabold cursor-pointer">Moto</button>
+              <button type="button" data-vtype="sedan" class="vtype-btn py-2 rounded-xl bg-black/30 text-sky-200 border border-white/10 text-[10px] font-extrabold cursor-pointer">Sedan</button>
+              <button type="button" data-vtype="suv" class="vtype-btn py-2 rounded-xl bg-black/30 text-sky-200 border border-white/10 text-[10px] font-extrabold cursor-pointer">SUV</button>
+              <button type="button" data-vtype="truck" class="vtype-btn py-2 rounded-xl bg-black/30 text-sky-200 border border-white/10 text-[10px] font-extrabold cursor-pointer">Truck</button>
+              <button type="button" data-vtype="van" class="vtype-btn py-2 rounded-xl bg-black/30 text-sky-200 border border-white/10 text-[10px] font-extrabold cursor-pointer">Van</button>
+            </div>
+            <div class="flex items-center justify-between gap-2 pt-1">
+              <span class="text-xs font-bold text-sky-200">Vehicle Color</span>
+              <div id="vehicleColorRow" class="flex items-center gap-2">
+                <button type="button" data-vcolor="#00b4ff" class="vcolor-btn w-7 h-7 rounded-full border-2 border-white cursor-pointer" style="background:#00b4ff"></button>
+                <button type="button" data-vcolor="#ef4444" class="vcolor-btn w-7 h-7 rounded-full border-2 border-white/30 cursor-pointer" style="background:#ef4444"></button>
+                <button type="button" data-vcolor="#ffd700" class="vcolor-btn w-7 h-7 rounded-full border-2 border-white/30 cursor-pointer" style="background:#ffd700"></button>
+                <button type="button" data-vcolor="#10b981" class="vcolor-btn w-7 h-7 rounded-full border-2 border-white/30 cursor-pointer" style="background:#10b981"></button>
+                <button type="button" data-vcolor="#111827" class="vcolor-btn w-7 h-7 rounded-full border-2 border-white/30 cursor-pointer" style="background:#111827"></button>
+                <button type="button" data-vcolor="#f8fafc" class="vcolor-btn w-7 h-7 rounded-full border-2 border-white/30 cursor-pointer" style="background:#f8fafc"></button>
+              </div>
+            </div>
+          </div>
+
+          <div class="hud-card rounded-3xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-black text-apex-gold">VIETMAP (Vietnam) + TomTom (Global)</h3>
+              <span id="regionApiPill" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300">Auto Region</span>
+            </div>
+            <p class="text-[11px] text-sky-200/80 leading-relaxed">Inside Vietnam, uses <strong>VIETMAP API</strong> when a key is saved. Outside Vietnam, uses <strong>TomTom API</strong> automatically.</p>
+            <div class="space-y-2">
+              <label class="block text-[10px] font-bold text-sky-300">VIETMAP API Key (Vietnam • maps.vietmap.vn)</label>
+              <div class="flex gap-2">
+                <input id="vietmapKeyInput" type="password" placeholder="Optional VIETMAP API Key..." class="flex-1 px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs text-white focus:outline-none focus:border-sky-400" />
+                <button id="saveVietmapKeyBtn" type="button" class="px-3.5 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-extrabold cursor-pointer">Save</button>
+              </div>
+              <p id="vietmapStatusText" class="text-[10px] text-sky-300/80">VIETMAP: Not set (using OSM/TomTom fallback)</p>
+            </div>
+            <div class="space-y-2 pt-1 border-t border-white/10">
+              <div class="flex items-center justify-between">
+                <label class="block text-[10px] font-bold text-sky-300">TomTom API Key (Global Live Traffic &amp; Search)</label>
+                <span id="tomtomStatusPill" class="text-[10px] font-bold text-sky-300">OSM Free Mode</span>
+              </div>
+              <div class="flex gap-2">
+                <input id="tomtomKeyInput" type="password" placeholder="Optional TomTom API Key..." class="flex-1 px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs text-white focus:outline-none focus:border-sky-400" />
+                <button id="saveTomtomKeyBtn" type="button" class="px-3.5 py-2 rounded-xl btn-electric text-xs font-extrabold text-white cursor-pointer">Save</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="hud-card rounded-3xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-black text-apex-gold">Car / Helmet Bluetooth Link (BLE)</h3>
+              <span id="btStatusPill" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-sky-300">Disconnected</span>
+            </div>
+            <div class="flex gap-2">
+              <button id="connectBtBtn" type="button" class="flex-1 py-2.5 rounded-xl btn-electric text-xs font-extrabold text-white cursor-pointer">Connect Bluetooth</button>
+              <button id="disconnectBtBtn" type="button" class="px-3.5 py-2.5 rounded-xl bg-red-500/20 border border-red-400/40 text-red-200 text-xs font-bold cursor-pointer">Disconnect</button>
+            </div>
+            <p id="btDeviceLabel" class="text-[10px] text-sky-300/80 truncate">Device: None</p>
+          </div>
+
+          <div class="hud-card rounded-3xl p-4 space-y-4">
+            <div class="flex items-center justify-between">
+              <div>
+                <p class="text-sm font-bold text-white">Voice Guidance + Radar Beep</p>
+                <p id="voiceEngineStatus" class="text-[11px] text-sky-200/75">Checking device voices...</p>
+              </div>
+              <button id="soundToggleBtn" type="button" class="w-14 h-8 rounded-full bg-sky-500 p-1 transition relative cursor-pointer">
+                <span id="soundToggleKnob" class="block w-6 h-6 rounded-full bg-white shadow transform translate-x-6 transition"></span>
+              </button>
+            </div>
+            <div class="space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <p id="voiceLangLabel" class="text-sm font-bold text-white">Map &amp; Voice Language</p>
+                <button id="openLanguageModalBtn" type="button" class="px-3 py-1.5 rounded-xl bg-indigo-500/25 border border-indigo-300/45 text-xs font-extrabold text-indigo-100 cursor-pointer flex items-center gap-1.5">
+                  <span id="selectedLangFlag">🇺🇸</span><span id="selectedLangName">English</span><span>▾</span>
+                </button>
+              </div>
+              <div id="langQuickStrip" class="grid grid-cols-4 gap-1"></div>
+            </div>
+            <div class="flex items-center justify-between">
+              <p class="text-sm font-bold text-white">Speed Unit</p>
+              <div class="flex rounded-xl bg-black/30 p-1 border border-white/10">
+                <button id="unitKmhBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-sky-500 text-white cursor-pointer">km/h</button>
+                <button id="unitMphBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-extrabold text-sky-200/75 cursor-pointer">mph</button>
+              </div>
+            </div>
+            <div>
+              <p class="text-sm font-bold text-white mb-2">Vietnam Preset Limits (TT 38/2024)</p>
+              <div id="presetLimitGrid" class="grid grid-cols-3 gap-2"></div>
+            </div>
+          </div>
+
+          <div class="hud-card rounded-3xl p-2 divide-y divide-white/10">
+            <a href="privacy.html" class="block p-3.5 text-sm font-bold text-white hover:bg-white/5 rounded-t-2xl">Privacy Policy ›</a>
+            <a href="terms.html" class="block p-3.5 text-sm font-bold text-white hover:bg-white/5">Terms of Service ›</a>
+            <a href="mailto:apexmobilitysystem@gmail.com" class="block p-3.5 text-sm font-bold text-white hover:bg-white/5 rounded-b-2xl">Contact Support ›</a>
+          </div>
         </section>
       </main>
 
@@ -329,6 +875,76 @@
     </div>
   </div>
 
+  <!-- MODALS -->
+  <div id="languageModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="hud-card rounded-3xl w-full max-w-md p-4 border border-sky-400/45 space-y-2.5 max-h-[88dvh] flex flex-col">
+      <div class="flex items-center justify-between shrink-0">
+        <div><h2 id="langModalTitle" class="text-base font-black text-white">Map &amp; Voice Language</h2><p id="langModalSubtitle" class="text-[11px] text-sky-300">Auto-translates HUD text &amp; voice alerts</p></div>
+        <button id="closeLanguageModalBtn" type="button" class="w-8 h-8 rounded-full bg-white/10 text-white font-bold cursor-pointer">✕</button>
+      </div>
+      <div id="languageOptionsList" class="space-y-2 overflow-y-auto pr-0.5"></div>
+    </div>
+  </div>
+
+  <div id="editPlaceModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="hud-card rounded-3xl w-full max-w-md p-5 border border-sky-400/50 space-y-3">
+      <div class="flex items-center justify-between"><h2 id="editPlaceModalTitle" class="text-base font-black text-white">Edit Saved Place</h2><button id="closeEditPlaceBtn" type="button" class="w-8 h-8 rounded-full bg-white/10 text-white font-bold cursor-pointer">✕</button></div>
+      <div class="space-y-2">
+        <select id="editPlaceTag" class="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs text-white"><option value="🏠">🏠 Home</option><option value="💼">💼 Work</option><option value="🅿️">🅿️ Parked</option><option value="🔖">🔖 Favorite</option><option value="🕒">🕒 History</option></select>
+        <input id="editPlaceName" type="text" placeholder="Place name or address..." class="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs text-white" />
+        <div class="grid grid-cols-2 gap-2">
+          <input id="editPlaceLat" type="number" step="any" placeholder="Latitude" class="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs text-white" />
+          <input id="editPlaceLon" type="number" step="any" placeholder="Longitude" class="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs text-white" />
+        </div>
+        <button id="useGpsForEditPlaceBtn" type="button" class="w-full py-2 rounded-xl bg-sky-500/20 border border-sky-400/40 text-sky-100 text-[11px] font-bold cursor-pointer">Use Current GPS Coordinates</button>
+      </div>
+      <button id="saveEditPlaceBtn" type="button" class="w-full py-2.5 rounded-xl bg-emerald-500 text-slate-950 text-xs font-black uppercase cursor-pointer">Save &amp; Resave Place</button>
+    </div>
+  </div>
+
+  <div id="businessModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="hud-card rounded-3xl w-full max-w-md p-5 border border-emerald-400/50 space-y-3">
+      <div class="flex items-center justify-between"><h2 id="businessModalTitle" class="text-base font-black text-white">Add Business</h2><button id="closeBusinessModalBtn" type="button" class="w-8 h-8 rounded-full bg-white/10 text-white font-bold cursor-pointer">✕</button></div>
+      <div class="space-y-2">
+        <input id="bizNameInput" type="text" placeholder="Business name" class="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs text-white" />
+        <input id="bizCategoryInput" type="text" placeholder="Category" class="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs text-white" />
+        <input id="bizAddressInput" type="text" placeholder="Address..." class="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs text-white" />
+        <input id="bizPhoneInput" type="text" placeholder="Phone (optional)" class="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs text-white" />
+        <div class="grid grid-cols-2 gap-2">
+          <input id="bizLatInput" type="number" step="any" placeholder="Latitude" class="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs text-white" />
+          <input id="bizLonInput" type="number" step="any" placeholder="Longitude" class="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs text-white" />
+        </div>
+        <button id="useGpsForBizBtn" type="button" class="w-full py-2 rounded-xl bg-sky-500/20 border border-sky-400/40 text-sky-100 text-[11px] font-bold cursor-pointer">Fill Current GPS</button>
+      </div>
+      <button id="saveBusinessBtn" type="button" class="w-full py-2.5 rounded-xl bg-emerald-500 text-slate-950 text-xs font-black uppercase cursor-pointer">Save Business</button>
+    </div>
+  </div>
+
+  <div id="pinModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="hud-card rounded-3xl w-full max-w-md p-5 border border-amber-400/50 space-y-3.5">
+      <div class="flex items-center justify-between"><h2 class="text-lg font-black text-white">Pin Speed Sign / Camera</h2><button id="closePinModalBtn" type="button" class="w-8 h-8 rounded-full bg-white/10 text-white font-bold cursor-pointer">✕</button></div>
+      <div class="space-y-2.5">
+        <select id="pinTypeSelect" class="w-full px-3 py-2.5 rounded-xl bg-black/40 border border-white/15 text-xs text-white"><option value="camera">📷 Speed Camera</option><option value="urban_start">🏙️ Urban Area Start</option><option value="urban_end">🛣️ Urban Area End</option><option value="speed_sign">🛑 Posted Speed Limit Sign</option></select>
+        <select id="pinLimitSelect" class="w-full px-3 py-2.5 rounded-xl bg-black/40 border border-white/15 text-xs text-white"><option value="40">40 km/h</option><option value="50">50 km/h</option><option value="60" selected>60 km/h</option><option value="70">70 km/h</option><option value="80">80 km/h</option><option value="90">90 km/h</option><option value="100">100 km/h</option><option value="120">120 km/h</option></select>
+        <select id="pinAnchorSelect" class="w-full px-3 py-2.5 rounded-xl bg-black/40 border border-white/15 text-xs text-white"><option value="gps">Anchor: Current GPS Position</option><option value="center">Anchor: Map Center</option></select>
+        <input id="pinNoteInput" type="text" placeholder="Optional road/location note..." class="w-full px-3 py-2.5 rounded-xl bg-black/40 border border-white/15 text-xs text-white" />
+      </div>
+      <button id="confirmPinBtn" type="button" class="w-full py-3 rounded-xl gold-badge text-xs font-black uppercase cursor-pointer">Save Pin &amp; Activate Radar Alert</button>
+    </div>
+  </div>
+
+  <div id="licenceModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="hud-card rounded-3xl w-full max-w-md p-5 border border-apex-gold/40 space-y-4">
+      <div class="flex items-start justify-between gap-2"><div><h2 class="text-xl font-black text-white">PRO Licence &amp; Status</h2><p class="text-[11px] text-sky-200/80">Pro Lifetime active • Editable places, Businesses, Timeline &amp; Offline Maps.</p></div><button id="closeLicenceModalBtn" type="button" class="w-8 h-8 rounded-full bg-white/10 text-white font-bold cursor-pointer">✕</button></div>
+      <div class="p-3.5 rounded-2xl bg-sky-500/15 border border-sky-400/40"><p id="modalActivePlanTitle" class="text-base font-black text-white">PRO LIFETIME ACTIVE</p></div>
+      <button id="buyProLifetimeBtn" type="button" class="w-full py-2.5 rounded-xl gold-badge text-xs font-black uppercase cursor-pointer">Activate / Verify Pro Lifetime</button>
+      <div class="flex gap-2">
+        <button id="simulateExpiredBtn" type="button" class="flex-1 py-2 rounded-xl bg-red-500/20 border border-red-400/40 text-red-200 text-xs font-bold cursor-pointer">Simulate Basic</button>
+        <button id="resetTrialBtn" type="button" class="flex-1 py-2 rounded-xl bg-sky-500/20 border border-sky-400/40 text-sky-200 text-xs font-bold cursor-pointer">Reset 30d Trial</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     (function () {
       'use strict';
@@ -336,35 +952,1004 @@
         window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
       }
 
+      const SPEED_PRESETS = [40, 50, 60, 80, 100, 120];
+      const GAUGE_ARC_LENGTH = 180;
       const STORAGE_KEY = 'apex_world_nav_v10';
+      const CUSTOM_SIGNS_KEY = 'apex_world_custom_signs_v1';
+      const SAVED_PLACES_KEY = 'apex_world_saved_places_v1';
+      const BUSINESSES_KEY = 'apex_world_businesses_v1';
+      const TIMELINE_KEY = 'apex_world_timeline_v1';
+      const HISTORY_KEY = 'apex_world_history_v1';
+      const REGIONS_KEY = 'apex_world_regions_v1';
+      const OFFLINE_CACHE = 'apex-map-tiles-v1';
+      const TRIAL_MS = 30 * 24 * 60 * 60 * 1000;
+      const DRIVABLE_HIGHWAYS = new Set([
+        'motorway','motorway_link','trunk','trunk_link','primary','primary_link',
+        'secondary','secondary_link','tertiary','tertiary_link','unclassified','residential','living_street'
+      ]);
+      const OVERPASS_MIRRORS = [
+        'https://overpass-api.de/api/interpreter',
+        'https://overpass.kumi.systems/api/interpreter',
+        'https://maps.mail.ru/osm/tools/overpass/api/interpreter'
+      ];
+
+      const LANG_META = [
+        { code: 'en', flag: '🇺🇸', short: 'EN', label: 'English', bcp47: 'en-US', locale: 'en-GB' },
+        { code: 'vi', flag: '🇻🇳', short: 'VI', label: 'Tiếng Việt (Vietnam)', bcp47: 'vi-VN', locale: 'vi-VN' },
+        { code: 'zh', flag: '🇨🇳', short: 'ZH', label: '中文 (Chinese)', bcp47: 'zh-CN', locale: 'zh-CN' },
+        { code: 'ja', flag: '🇯🇵', short: 'JA', label: '日本語 (Japanese)', bcp47: 'ja-JP', locale: 'ja-JP' },
+        { code: 'fr', flag: '🇫🇷', short: 'FR', label: 'Français (France)', bcp47: 'fr-FR', locale: 'fr-FR' },
+        { code: 'es', flag: '🇪🇸', short: 'ES', label: 'Español (Spanish)', bcp47: 'es-ES', locale: 'es-ES' },
+        { code: 'ko', flag: '🇰🇷', short: 'KO', label: '한국어 (Korean)', bcp47: 'ko-KR', locale: 'ko-KR' },
+        { code: 'de', flag: '🇩🇪', short: 'DE', label: 'Deutsch (German)', bcp47: 'de-DE', locale: 'de-DE' }
+      ];
+
+      const I18N = {
+        en: { gps: 'Live GPS', stopGps: 'Stop GPS', voice: 'Voice', sim: 'Sim', simOn: 'Sim ON', traffic: 'Traffic', lock: 'Lock', free: 'Free', map: 'Map', scan: 'Scan', pin: '+ Pin', dist: 'Dist', time: 'Time', nearby: 'Nearby Places', refresh: 'Refresh', routeVisit: 'Route & Visit', searchPlace: 'Search Place', stop: 'Stop', searchHeading: 'Address Search & Route', searchBtn: 'Search', radarHeading: 'Radar, Media & Offline Maps', settingsHeading: 'Settings, Icons & APIs', voiceLangLabel: 'Map & Voice Language', langModalTitle: 'Map & Voice Language', langModalSubtitle: 'Auto-translates HUD text & voice alerts', voiceTest: 'APEX voice guidance active. Speed limit {limit} {unit}.', speedLimitAlert: 'Speed limit {limit} {unit}', aheadAlert: '{label} in {meters} meters', arrivedAlert: 'You have arrived. Parking spot saved.', switchedToast: 'Language: {label}', modeToast: 'Mode: {mode}' },
+        vi: { gps: 'GPS Trực tiếp', stopGps: 'Tắt GPS', voice: 'Giọng nói', sim: 'Mô phỏng', simOn: 'Đang mô phỏng', traffic: 'Giao thông', lock: 'Khóa', free: 'Tự do', map: 'Bản đồ', scan: 'Quét', pin: '+ Ghim', dist: 'Quãng đường', time: 'Thời gian', nearby: 'Địa điểm gần đây', refresh: 'Làm mới', routeVisit: 'Dẫn đường', searchPlace: 'Tìm địa điểm', stop: 'Dừng', searchHeading: 'Tìm địa chỉ & Lộ trình', searchBtn: 'Tìm', radarHeading: 'Radar, Media & Bản đồ Offline', settingsHeading: 'Cài đặt, Biểu tượng & API', voiceLangLabel: 'Ngôn ngữ bản đồ & giọng nói', langModalTitle: 'Ngôn ngữ bản đồ & giọng nói', langModalSubtitle: 'Tự động dịch giao diện & cảnh báo giọng nói', voiceTest: 'Cảnh báo giọng nói APEX đã bật. Giới hạn {limit} {unit}.', speedLimitAlert: 'Giới hạn tốc độ {limit} {unit}', aheadAlert: 'Phía trước còn {meters} mét có {label}', arrivedAlert: 'Bạn đã đến đích. Đã lưu vị trí đỗ xe.', switchedToast: 'Ngôn ngữ: {label}', modeToast: 'Chế độ: {mode}' },
+        zh: { gps: '实时 GPS', stopGps: '停止 GPS', voice: '语音', sim: '模拟', simOn: '模拟中', traffic: '路况', lock: '锁定', free: '自由', map: '地图', scan: '扫描', pin: '+ 标记', dist: '距离', time: '时间', nearby: '附近地点', refresh: '刷新', routeVisit: '路线导航', searchPlace: '搜索地点', stop: '停止', searchHeading: '地址搜索与路线', searchBtn: '搜索', radarHeading: '雷达、媒体与离线地图', settingsHeading: '设置、图标与 API', voiceLangLabel: '地图与语音语言', langModalTitle: '地图与语音语言', langModalSubtitle: '自动翻译界面文本与语音播报', voiceTest: 'APEX 语音导航已启用，限速 {limit} {unit}。', speedLimitAlert: '限速 {limit} {unit}', aheadAlert: '{meters} 米前方有 {label}', arrivedAlert: '您已到达目的地，已保存停车位置。', switchedToast: '语言：{label}', modeToast: '模式：{mode}' },
+        ja: { gps: 'ライブ GPS', stopGps: 'GPS 停止', voice: '音声', sim: 'シミュ', simOn: 'シミュ中', traffic: '交通', lock: '追従', free: '自由', map: '地図', scan: 'スキャン', pin: '+ ピン', dist: '距離', time: '時間', nearby: '近くのスポット', refresh: '更新', routeVisit: 'ルート案内', searchPlace: '場所を検索', stop: '停止', searchHeading: '住所検索とルート', searchBtn: '検索', radarHeading: 'レーダー・メディア・オフライン地図', settingsHeading: '設定・アイコン・API', voiceLangLabel: '地図と音声の言語', langModalTitle: '地図と音声の言語', langModalSubtitle: '表示テキストと音声案内を自動翻訳', voiceTest: 'APEX 音声案内が有効です。制限速度は {limit} {unit} です。', speedLimitAlert: '制限速度 {limit} {unit}', aheadAlert: '{meters}m 先に {label}', arrivedAlert: '目的地に到着しました。駐車位置を保存しました。', switchedToast: '言語：{label}', modeToast: 'モード：{mode}' },
+        fr: { gps: 'GPS Direct', stopGps: 'Stop GPS', voice: 'Voix', sim: 'Sim', simOn: 'Sim ACTIF', traffic: 'Trafic', lock: 'Suivi', free: 'Libre', map: 'Carte', scan: 'Scan', pin: '+ Épingle', dist: 'Dist.', time: 'Temps', nearby: 'À proximité', refresh: 'Actualiser', routeVisit: 'Itinéraire', searchPlace: 'Chercher lieu', stop: 'Stop', searchHeading: 'Recherche d’adresse & Itinéraire', searchBtn: 'Chercher', radarHeading: 'Radar, Média & Cartes Hors ligne', settingsHeading: 'Paramètres, Icônes & API', voiceLangLabel: 'Langue carte & voix', langModalTitle: 'Langue carte & voix', langModalSubtitle: 'Traduit automatiquement l’HUD et la voix', voiceTest: 'Guidage vocal APEX actif. Limite {limit} {unit}.', speedLimitAlert: 'Limite de vitesse {limit} {unit}', aheadAlert: '{label} dans {meters} mètres', arrivedAlert: 'Vous êtes arrivé. Place de parking enregistrée.', switchedToast: 'Langue : {label}', modeToast: 'Mode : {mode}' },
+        es: { gps: 'GPS Vivo', stopGps: 'Parar GPS', voice: 'Voz', sim: 'Sim', simOn: 'Sim ON', traffic: 'Tráfico', lock: 'Seguir', free: 'Libre', map: 'Mapa', scan: 'Escanear', pin: '+ Pin', dist: 'Dist.', time: 'Tiempo', nearby: 'Cerca de ti', refresh: 'Actualizar', routeVisit: 'Ruta y visita', searchPlace: 'Buscar lugar', stop: 'Parar', searchHeading: 'Buscar dirección y ruta', searchBtn: 'Buscar', radarHeading: 'Radar, Medios y Mapas Offline', settingsHeading: 'Ajustes, Iconos y API', voiceLangLabel: 'Idioma de mapa y voz', langModalTitle: 'Idioma de mapa y voz', langModalSubtitle: 'Traduce automáticamente texto y voz', voiceTest: 'Guía de voz APEX activa. Límite {limit} {unit}.', speedLimitAlert: 'Límite de velocidad {limit} {unit}', aheadAlert: '{label} en {meters} metros', arrivedAlert: 'Has llegado. Estacionamiento guardado.', switchedToast: 'Idioma: {label}', modeToast: 'Modo: {mode}' },
+        ko: { gps: '실시간 GPS', stopGps: 'GPS 중지', voice: '음성', sim: '시뮬', simOn: '시뮬 작동', traffic: '교통', lock: '고정', free: '자유', map: '지도', scan: '스캔', pin: '+ 핀', dist: '거리', time: '시간', nearby: '주변 장소', refresh: '새로고침', routeVisit: '경로 안내', searchPlace: '장소 검색', stop: '중지', searchHeading: '주소 검색 및 경로', searchBtn: '검색', radarHeading: '레이더·미디어·오프라인 지도', settingsHeading: '설정·아이콘·API', voiceLangLabel: '지도 및 음성 언어', langModalTitle: '지도 및 음성 언어', langModalSubtitle: 'HUD 텍스트 및 음성 안내 자동 번역', voiceTest: 'APEX 음성 안내가 활성화되었습니다. 제한속도 {limit} {unit}.', speedLimitAlert: '제한속도 {limit} {unit}', aheadAlert: '{meters}m 앞 {label}', arrivedAlert: '목적지에 도착했습니다. 주차 위치가 저장되었습니다.', switchedToast: '언어: {label}', modeToast: '모드: {mode}' },
+        de: { gps: 'Live-GPS', stopGps: 'GPS Stopp', voice: 'Stimme', sim: 'Sim', simOn: 'Sim AN', traffic: 'Verkehr', lock: 'Folgen', free: 'Frei', map: 'Karte', scan: 'Scan', pin: '+ Pin', dist: 'Dist.', time: 'Zeit', nearby: 'In der Nähe', refresh: 'Neu laden', routeVisit: 'Route starten', searchPlace: 'Ort suchen', stop: 'Stopp', searchHeading: 'Adresssuche & Route', searchBtn: 'Suchen', radarHeading: 'Radar, Medien & Offline-Karten', settingsHeading: 'Einstellungen, Symbole & APIs', voiceLangLabel: 'Karten- & Sprachsprache', langModalTitle: 'Karten- & Sprachsprache', langModalSubtitle: 'Übersetzt HUD-Text & Sprachansagen automatisch', voiceTest: 'APEX Sprachführung aktiv. Tempolimit {limit} {unit}.', speedLimitAlert: 'Tempolimit {limit} {unit}', aheadAlert: '{label} in {meters} Metern', arrivedAlert: 'Sie sind am Ziel. Parkplatz gespeichert.', switchedToast: 'Sprache: {label}', modeToast: 'Modus: {mode}' }
+      };
+
+      const FLOW_COLORS = {
+        clear:  { hex: '#10b981', icon: '🟢', label: 'Clear' },
+        light:  { hex: '#00b4ff', icon: '🔷', label: 'Light' },
+        delay:  { hex: '#facc15', icon: '🔶', label: 'Delay' },
+        heavy:  { hex: '#ef4444', icon: '🔴', label: 'Heavy' }
+      };
+
+      const POI_META = {
+        all: { icon: '📍', label: 'All POI' }, charging_station: { icon: '⚡', label: 'EV Charging' },
+        fuel: { icon: '⛽', label: 'Fuel / Gas' }, parking: { icon: '🅿️', label: 'Parking' },
+        restaurant: { icon: '🍽️', label: 'Food' }, cafe: { icon: '☕', label: 'Cafe' },
+        hotel: { icon: '🏨', label: 'Hotel' }, hospital: { icon: '🏥', label: 'Hospital' },
+        pharmacy: { icon: '💊', label: 'Pharmacy' }, bank: { icon: '🏦', label: 'Bank / ATM' },
+        shopping: { icon: '🛍️', label: 'Shopping' }, transit: { icon: '🚉', label: 'Transit' },
+        school: { icon: '🎓', label: 'School' }, car_wash: { icon: '🚿', label: 'Car Wash' },
+        park: { icon: '🌳', label: 'Park' }, residential: { icon: '🏠', label: 'Residential' }
+      };
+
       const state = Object.assign({
-        licenceMode: 'trial', trialStartedAt: Date.now(),
+        licenceMode: 'pro', trialDaysLeft: 30, trialStartedAt: Date.now(),
         roadSpeedLimitKmh: 60, unit: 'km/h', lang: 'en', travelMode: 'drive',
         soundAlerts: true, simMode: false, tomtomKey: '', vietmapKey: '',
         vehicleType: 'arrow', vehicleColor: '#00b4ff', profileName: 'APEX Driver',
         prefAutoFollow: true, prefTrafficDefault: true, prefRecordTimeline: true
-      }, JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'));
+      }, JSON.parse(localStorage.getItem(STORAGE_KEY) || localStorage.getItem('apex_world_nav_v9') || '{}'));
 
-      // Never trust localStorage to unlock Play Billing Pro on startup; native bridge flips this after verification.
-      window.__APEX_PLAY_PRO__ = false;
-
-      let currentLat = 10.9035, currentLon = 106.8950, followGps = Boolean(state.prefAutoFollow);
-      let timelineLogs = JSON.parse(localStorage.getItem('apex_world_timeline_v1') || '[]');
-      const map = L.map('liveMap', { zoomControl: false, preferCanvas: true }).setView([currentLat, currentLon], 16);
-      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
-
-      function renderTimeline() {
-        const el = document.getElementById('timelineList');
-        if (!el) return;
-        el.innerHTML = timelineLogs.map(entry => `<div class="p-2 rounded-xl bg-black/30 border border-white/10 flex items-center justify-between gap-2"><span class="font-bold text-white truncate">${entry.title}</span><span class="text-[10px] text-emerald-300">${entry.distKm} km</span></div>`).join('');
+      window.__APEX_PLAY_PRO__ = state.licenceMode === 'pro';
+      function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} }
+      function getLangMeta(code) { return LANG_META.find(x => x.code === code) || LANG_META[0]; }
+      function t(key, vars = {}) {
+        const pack = I18N[state.lang] || I18N.en;
+        let str = pack[key] || I18N.en[key] || key;
+        Object.keys(vars).forEach(k => { str = str.replace(`{${k}}`, String(vars[k])); });
+        return str;
       }
-      renderTimeline();
+      function isInVietnam(lat, lon) { return lat >= 8.1 && lat <= 23.5 && lon >= 102.1 && lon <= 109.6; }
+      function getTrialDaysRemaining() { return Math.max(0, Math.ceil((TRIAL_MS - (Date.now() - Number(state.trialStartedAt || Date.now()))) / 86400000)); }
+      function hasVerifiedPlayPro() { return window.__APEX_PLAY_PRO__ === true; }
+      function isProActive() { return (state.licenceMode === 'pro' && hasVerifiedPlayPro()) || (state.licenceMode !== 'basic' && getTrialDaysRemaining() > 0); }
 
-      document.querySelectorAll('.nav-tab-btn').forEach(btn => btn.addEventListener('click', () => {
-        const tab = btn.getAttribute('data-tab');
-        document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('hidden', p.id !== `tab-${tab}`));
-        if (tab === 'drive') setTimeout(() => map.invalidateSize(), 120);
+      let currentLat = 10.9035, currentLon = 106.8950, prevLat = null, prevLon = null, currentHeading = 0, continuousHeading = 0, followGps = Boolean(state.prefAutoFollow);
+      let currentSpeedKmh = 0, activeLimitKmh = state.roadSpeedLimitKmh || 60, upcomingSign = null;
+      let maxSpeedKmh = 0, speedSamples = [], tripDistanceKm = 0, tripSeconds = 0;
+      let pressureHpa = null, pressureSource = 'pending', baroSensor = null;
+      let uvIndexVal = null, uvSource = 'Open-Meteo';
+      let gpsWatchId = null, lastOverpassFetch = 0, overpassMirrorIdx = 0, lastTomtomFetch = 0, lastWeatherFetch = 0;
+      let lastVoiceTime = 0, lastBeepTime = 0, lastAnnouncedSignId = '', listFilter = 'all', poiFilter = 'all';
+      let staticSigns = [], liveOsmSigns = [], livePois = [], selectedPoi = null;
+      let customSigns = JSON.parse(localStorage.getItem(CUSTOM_SIGNS_KEY) || '[]');
+      let savedPlaces = JSON.parse(localStorage.getItem(SAVED_PLACES_KEY) || '[]');
+      let businesses = JSON.parse(localStorage.getItem(BUSINESSES_KEY) || '[]');
+      let timelineLogs = JSON.parse(localStorage.getItem(TIMELINE_KEY) || '[]');
+      let mapHistory = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+      let savedRegions = JSON.parse(localStorage.getItem(REGIONS_KEY) || '[]');
+      let editPlaceIndex = -1, editBizIndex = -1;
+      let trafficIndex = 1;
+      const trafficStates = [{ label: 'Clear', color: 'text-emerald-400' }, { label: 'Moderate', color: 'text-amber-400' }, { label: 'Heavy', color: 'text-red-400' }];
+
+      let activeRoute = null, routeSegments = [], navigating = false, simRouteTimer = null, simRouteIdx = 0, navStartLat = null, navStartLon = null, navStartedAt = 0;
+      let btDevice = null, btServer = null, btTxCharacteristic = null, btConnecting = false, lastBtSend = 0;
+      let audioCtx = null, audioSuspendTimer = null, ttsWatchdogTimer = null, lastUtteranceStartedAt = 0;
+      let trafficEnabled = state.prefTrafficDefault !== false, tomtomErrorNotified = false;
+
+      const el = {
+        saveParkingBtn: document.getElementById('saveParkingBtn'), headerLangBtn: document.getElementById('headerLangBtn'),
+        openLanguageModalBtn: document.getElementById('openLanguageModalBtn'), selectedLangFlag: document.getElementById('selectedLangFlag'),
+        selectedLangName: document.getElementById('selectedLangName'), langQuickStrip: document.getElementById('langQuickStrip'),
+        languageModal: document.getElementById('languageModal'), closeLanguageModalBtn: document.getElementById('closeLanguageModalBtn'),
+        languageOptionsList: document.getElementById('languageOptionsList'), langModalTitle: document.getElementById('langModalTitle'),
+        langModalSubtitle: document.getElementById('langModalSubtitle'), voiceLangLabel: document.getElementById('voiceLangLabel'),
+        headerBtBtn: document.getElementById('headerBtBtn'), btStatusPill: document.getElementById('btStatusPill'),
+        btDeviceLabel: document.getElementById('btDeviceLabel'), connectBtBtn: document.getElementById('connectBtBtn'),
+        disconnectBtBtn: document.getElementById('disconnectBtBtn'), navIconPreview: document.getElementById('navIconPreview'),
+        regionApiPill: document.getElementById('regionApiPill'), vietmapKeyInput: document.getElementById('vietmapKeyInput'),
+        saveVietmapKeyBtn: document.getElementById('saveVietmapKeyBtn'), vietmapStatusText: document.getElementById('vietmapStatusText'),
+        licenceBadgeBtn: document.getElementById('licenceBadgeBtn'), licenceBadgeText: document.getElementById('licenceBadgeText'),
+        modalActivePlanTitle: document.getElementById('modalActivePlanTitle'), installPwaBtn: document.getElementById('installPwaBtn'),
+        toastBox: document.getElementById('toastBox'), toastMessage: document.getElementById('toastMessage'), toastCloseBtn: document.getElementById('toastCloseBtn'),
+        cameraCountBadge: document.getElementById('cameraCountBadge'), engineStatusBar: document.getElementById('engineStatusBar'),
+        navGuidanceBanner: document.getElementById('navGuidanceBanner'), navManeuverIcon: document.getElementById('navManeuverIcon'),
+        navInstructionText: document.getElementById('navInstructionText'), navMetaText: document.getElementById('navMetaText'),
+        stopNavBannerBtn: document.getElementById('stopNavBannerBtn'), proximityBanner: document.getElementById('proximityBanner'),
+        proximityIcon: document.getElementById('proximityIcon'), proximityTitle: document.getElementById('proximityTitle'),
+        proximityDist: document.getElementById('proximityDist'), proximityLimitPill: document.getElementById('proximityLimitPill'),
+        overspeedBanner: document.getElementById('overspeedBanner'), overspeedText: document.getElementById('overspeedText'),
+        poiMenuWrap: document.getElementById('poiMenuWrap'), poiDropdownToggleBtn: document.getElementById('poiDropdownToggleBtn'),
+        poiDropdownPanel: document.getElementById('poiDropdownPanel'), poiActiveLabel: document.getElementById('poiActiveLabel'),
+        poiDropdownCaret: document.getElementById('poiDropdownCaret'), poiDropdownPlacesList: document.getElementById('poiDropdownPlacesList'),
+        nearbyPlacesHeading: document.getElementById('nearbyPlacesHeading'), poiRefreshListBtn: document.getElementById('poiRefreshListBtn'),
+        weatherCompassPill: document.getElementById('weatherCompassPill'), weatherIconLabel: document.getElementById('weatherIconLabel'),
+        weatherTempLabel: document.getElementById('weatherTempLabel'), baroChipLabel: document.getElementById('baroChipLabel'),
+        uvChipLabel: document.getElementById('uvChipLabel'), compassNeedle: document.getElementById('compassNeedle'),
+        compassHeadingLabel: document.getElementById('compassHeadingLabel'), clockCalendarPill: document.getElementById('clockCalendarPill'),
+        calendarDateLabel: document.getElementById('calendarDateLabel'), clock24Label: document.getElementById('clock24Label'),
+        poiDetailCard: document.getElementById('poiDetailCard'), poiDetailCategory: document.getElementById('poiDetailCategory'),
+        poiDetailName: document.getElementById('poiDetailName'), poiDetailAddress: document.getElementById('poiDetailAddress'),
+        poiDetailDist: document.getElementById('poiDetailDist'), closePoiDetailBtn: document.getElementById('closePoiDetailBtn'),
+        poiDetailRouteBtn: document.getElementById('poiDetailRouteBtn'), poiDetailSearchBtn: document.getElementById('poiDetailSearchBtn'),
+        gpsStatusDot: document.getElementById('gpsStatusDot'), gpsStatusLabel: document.getElementById('gpsStatusLabel'),
+        testVoiceBtn: document.getElementById('testVoiceBtn'), scanRadarNowBtn: document.getElementById('scanRadarNowBtn'),
+        voiceEngineStatus: document.getElementById('voiceEngineStatus'), accuracyLabel: document.getElementById('accuracyLabel'),
+        gaugeProgressArc: document.getElementById('gaugeProgressArc'), speedValueText: document.getElementById('speedValueText'),
+        speedUnitText: document.getElementById('speedUnitText'), speedSignBtn: document.getElementById('speedSignBtn'),
+        speedLimitNumber: document.getElementById('speedLimitNumber'), signSourceTag: document.getElementById('signSourceTag'),
+        nextSignCountdownLabel: document.getElementById('nextSignCountdownLabel'), roadNameLabel: document.getElementById('roadNameLabel'),
+        roadSourceLabel: document.getElementById('roadSourceLabel'), toggleTrafficBtn: document.getElementById('toggleTrafficBtn'),
+        centerMapBtn: document.getElementById('centerMapBtn'), switchMapBtn: document.getElementById('switchMapBtn'),
+        toggleGpsBtn: document.getElementById('toggleGpsBtn'), gpsBtnLabel: document.getElementById('gpsBtnLabel'),
+        toggleSimBtn: document.getElementById('toggleSimBtn'), simBtnLabel: document.getElementById('simBtnLabel'),
+        distPrefixLabel: document.getElementById('distPrefixLabel'), timePrefixLabel: document.getElementById('timePrefixLabel'),
+        trafficPrefixLabel: document.getElementById('trafficPrefixLabel'), routeTrafficBar: document.getElementById('routeTrafficBar'),
+        routeFlowTitle: document.getElementById('routeFlowTitle'), routeFlowMetrics: document.getElementById('routeFlowMetrics'),
+        routeTrafficTrack: document.getElementById('routeTrafficTrack'), routeArrowMarker: document.getElementById('routeArrowMarker'),
+        routeFlowRemaining: document.getElementById('routeFlowRemaining'), routeFlowUpdated: document.getElementById('routeFlowUpdated'),
+        simSliderContainer: document.getElementById('simSliderContainer'), simSliderLabel: document.getElementById('simSliderLabel'),
+        simSpeedSlider: document.getElementById('simSpeedSlider'), simSliderReadout: document.getElementById('simSliderReadout'),
+        tripDistanceVal: document.getElementById('tripDistanceVal'), tripDistUnit: document.getElementById('tripDistUnit'),
+        tripTimeVal: document.getElementById('tripTimeVal'), cycleTrafficBtn: document.getElementById('cycleTrafficBtn'),
+        trafficStatusText: document.getElementById('trafficStatusText'), searchHeading: document.getElementById('searchHeading'),
+        addressSearchInput: document.getElementById('addressSearchInput'), searchAddressBtn: document.getElementById('searchAddressBtn'),
+        goHomeBtn: document.getElementById('goHomeBtn'), goWorkBtn: document.getElementById('goWorkBtn'),
+        goParkingBtn: document.getElementById('goParkingBtn'), bookmarkSpotBtn: document.getElementById('bookmarkSpotBtn'),
+        homeCardRouteBtn: document.getElementById('homeCardRouteBtn'), workCardRouteBtn: document.getElementById('workCardRouteBtn'),
+        homeCardLabel: document.getElementById('homeCardLabel'), workCardLabel: document.getElementById('workCardLabel'),
+        editHomeBtn: document.getElementById('editHomeBtn'), editWorkBtn: document.getElementById('editWorkBtn'),
+        addCustomPlaceBtn: document.getElementById('addCustomPlaceBtn'), setHomeFromGpsBtn: document.getElementById('setHomeFromGpsBtn'),
+        savedPlacesList: document.getElementById('savedPlacesList'), searchResultsList: document.getElementById('searchResultsList'),
+        routeStatusBadge: document.getElementById('routeStatusBadge'), selectedRouteCard: document.getElementById('selectedRouteCard'),
+        selectedDestName: document.getElementById('selectedDestName'), selectedDestAddress: document.getElementById('selectedDestAddress'),
+        selectedRouteSummary: document.getElementById('selectedRouteSummary'), clearRouteBtn: document.getElementById('clearRouteBtn'),
+        startNavBtn: document.getElementById('startNavBtn'), simRouteBtn: document.getElementById('simRouteBtn'),
+        routeStepsList: document.getElementById('routeStepsList'), radarHeading: document.getElementById('radarHeading'),
+        statMaxSpeed: document.getElementById('statMaxSpeed'), statAvgSpeed: document.getElementById('statAvgSpeed'),
+        statBaroVal: document.getElementById('statBaroVal'), statBaroMeta: document.getElementById('statBaroMeta'),
+        statUvVal: document.getElementById('statUvVal'), statUvRisk: document.getElementById('statUvRisk'),
+        statUvMeta: document.getElementById('statUvMeta'), filterAllBtn: document.getElementById('filterAllBtn'),
+        filterCamBtn: document.getElementById('filterCamBtn'), nearbySignsList: document.getElementById('nearbySignsList'),
+        testCamAlertBtn: document.getElementById('testCamAlertBtn'), exportSignsBtn: document.getElementById('exportSignsBtn'),
+        profileNameInput: document.getElementById('profileNameInput'), saveProfileNameBtn: document.getElementById('saveProfileNameBtn'),
+        openAddBusinessBtn: document.getElementById('openAddBusinessBtn'), businessList: document.getElementById('businessList'),
+        prefAutoFollow: document.getElementById('prefAutoFollow'), prefTrafficDefault: document.getElementById('prefTrafficDefault'),
+        prefRecordTimeline: document.getElementById('prefRecordTimeline'), timelineList: document.getElementById('timelineList'),
+        logCurrentTripBtn: document.getElementById('logCurrentTripBtn'), clearTimelineBtn: document.getElementById('clearTimelineBtn'),
+        mapHistoryList: document.getElementById('mapHistoryList'), clearHistoryBtn: document.getElementById('clearHistoryBtn'),
+        regionNameInput: document.getElementById('regionNameInput'), downloadRegionBtn: document.getElementById('downloadRegionBtn'),
+        clearOfflineCacheBtn: document.getElementById('clearOfflineCacheBtn'), offlineCacheCount: document.getElementById('offlineCacheCount'),
+        savedRegionsList: document.getElementById('savedRegionsList'), androidAutoInfoBtn: document.getElementById('androidAutoInfoBtn'),
+        carPlayInfoBtn: document.getElementById('carPlayInfoBtn'), tomtomKeyInput: document.getElementById('tomtomKeyInput'),
+        saveTomtomKeyBtn: document.getElementById('saveTomtomKeyBtn'), tomtomStatusPill: document.getElementById('tomtomStatusPill'),
+        soundToggleBtn: document.getElementById('soundToggleBtn'), soundToggleKnob: document.getElementById('soundToggleKnob'),
+        settingsHeading: document.getElementById('settingsHeading'), unitKmhBtn: document.getElementById('unitKmhBtn'),
+        unitMphBtn: document.getElementById('unitMphBtn'), presetLimitGrid: document.getElementById('presetLimitGrid'),
+        quickReportBtn: document.getElementById('quickReportBtn'), editPlaceModal: document.getElementById('editPlaceModal'),
+        editPlaceModalTitle: document.getElementById('editPlaceModalTitle'), closeEditPlaceBtn: document.getElementById('closeEditPlaceBtn'),
+        editPlaceTag: document.getElementById('editPlaceTag'), editPlaceName: document.getElementById('editPlaceName'),
+        editPlaceLat: document.getElementById('editPlaceLat'), editPlaceLon: document.getElementById('editPlaceLon'),
+        useGpsForEditPlaceBtn: document.getElementById('useGpsForEditPlaceBtn'), saveEditPlaceBtn: document.getElementById('saveEditPlaceBtn'),
+        businessModal: document.getElementById('businessModal'), businessModalTitle: document.getElementById('businessModalTitle'),
+        closeBusinessModalBtn: document.getElementById('closeBusinessModalBtn'), bizNameInput: document.getElementById('bizNameInput'),
+        bizCategoryInput: document.getElementById('bizCategoryInput'), bizAddressInput: document.getElementById('bizAddressInput'),
+        bizPhoneInput: document.getElementById('bizPhoneInput'), bizLatInput: document.getElementById('bizLatInput'),
+        bizLonInput: document.getElementById('bizLonInput'), useGpsForBizBtn: document.getElementById('useGpsForBizBtn'),
+        saveBusinessBtn: document.getElementById('saveBusinessBtn'), pinModal: document.getElementById('pinModal'),
+        closePinModalBtn: document.getElementById('closePinModalBtn'), pinTypeSelect: document.getElementById('pinTypeSelect'),
+        pinLimitSelect: document.getElementById('pinLimitSelect'), pinAnchorSelect: document.getElementById('pinAnchorSelect'),
+        pinNoteInput: document.getElementById('pinNoteInput'), confirmPinBtn: document.getElementById('confirmPinBtn'),
+        licenceModal: document.getElementById('licenceModal'), closeLicenceModalBtn: document.getElementById('closeLicenceModalBtn'),
+        buyProLifetimeBtn: document.getElementById('buyProLifetimeBtn'), simulateExpiredBtn: document.getElementById('simulateExpiredBtn'),
+        resetTrialBtn: document.getElementById('resetTrialBtn'),
+      };
+
+      function isMotorizedMode() { return state.travelMode === 'drive' || state.travelMode === 'moto'; }
+      function getGaugeMaxKmh() { return isMotorizedMode() ? 160 : 25; }
+      function getOsrmProfile() { return isMotorizedMode() ? 'driving' : 'foot'; }
+      function getHeadingLockSpeedKmh() {
+        if (state.travelMode === 'moto') return 5;
+        if (state.travelMode === 'drive') return 3;
+        return 10;
+      }
+      function estimateAltitudeMeters(hpa) {
+        if (typeof hpa !== 'number' || Number.isNaN(hpa) || hpa <= 0) return null;
+        return Math.round(44330 * (1 - Math.pow(hpa / 1013.25, 0.1903)));
+      }
+      function uvRiskLabel(uv) {
+        if (typeof uv !== 'number' || Number.isNaN(uv)) return '--';
+        if (uv < 3) return 'Low';
+        if (uv < 6) return 'Mod';
+        if (uv < 8) return 'High';
+        if (uv < 11) return 'V.High';
+        return 'Extreme';
+      }
+      function renderBaroAndUvUi() {
+        if (typeof pressureHpa === 'number' && !Number.isNaN(pressureHpa)) {
+          const rounded = Math.round(pressureHpa);
+          if (el.baroChipLabel) el.baroChipLabel.textContent = `${rounded} hPa`;
+          if (el.statBaroVal) el.statBaroVal.textContent = String(rounded);
+          const alt = estimateAltitudeMeters(pressureHpa);
+          if (el.statBaroMeta) el.statBaroMeta.textContent = `${alt !== null ? `Alt: ${alt} m • ` : ''}${pressureSource}`;
+        } else {
+          if (el.baroChipLabel) el.baroChipLabel.textContent = '-- hPa';
+          if (el.statBaroVal) el.statBaroVal.textContent = '--';
+          if (el.statBaroMeta) el.statBaroMeta.textContent = 'Alt: -- m';
+        }
+        if (typeof uvIndexVal === 'number' && !Number.isNaN(uvIndexVal)) {
+          const uvRounded = uvIndexVal.toFixed(1).replace(/\.0$/, '');
+          const risk = uvRiskLabel(uvIndexVal);
+          if (el.uvChipLabel) el.uvChipLabel.textContent = `UV ${uvRounded}`;
+          if (el.statUvVal) el.statUvVal.textContent = uvRounded;
+          if (el.statUvRisk) el.statUvRisk.textContent = risk;
+          if (el.statUvMeta) el.statUvMeta.textContent = `${risk} • ${uvSource}`;
+        } else {
+          if (el.uvChipLabel) el.uvChipLabel.textContent = 'UV --';
+          if (el.statUvVal) el.statUvVal.textContent = '--';
+          if (el.statUvRisk) el.statUvRisk.textContent = '--';
+          if (el.statUvMeta) el.statUvMeta.textContent = 'Solar / Open-Meteo';
+        }
+      }
+      function initHardwareBarometer() {
+        if (typeof window.Barometer !== 'function') return;
+        try {
+          const sensor = new window.Barometer({ frequency: 1 });
+          sensor.addEventListener('reading', () => {
+            if (typeof sensor.pressure === 'number' && !Number.isNaN(sensor.pressure)) {
+              pressureHpa = sensor.pressure * 10; // kPa -> hPa
+              pressureSource = 'HW Barometer';
+              renderBaroAndUvUi();
+            }
+          });
+          sensor.addEventListener('error', () => {});
+          sensor.start();
+          baroSensor = sensor;
+        } catch (e) {}
+      }
+
+      function renderTravelModeUi() {
+        document.querySelectorAll('.travel-mode-btn').forEach(btn => {
+          const act = btn.getAttribute('data-travel-mode') === state.travelMode;
+          btn.className = act
+            ? 'travel-mode-btn py-1 rounded-lg text-[10px] font-black bg-sky-500 text-white cursor-pointer'
+            : 'travel-mode-btn py-1 rounded-lg text-[10px] font-bold text-sky-200/75 cursor-pointer';
+        });
+        el.simSpeedSlider.max = String(getGaugeMaxKmh());
+        if (Number(el.simSpeedSlider.value) > getGaugeMaxKmh()) el.simSpeedSlider.value = String(getGaugeMaxKmh());
+        const motorized = isMotorizedMode();
+        el.speedSignBtn.classList.toggle('opacity-45', !motorized);
+        if (!motorized) el.overspeedBanner.classList.add('hidden');
+        renderSpeedHUD();
+      }
+      document.querySelectorAll('.travel-mode-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.travelMode = btn.getAttribute('data-travel-mode') || 'drive';
+          if (state.travelMode === 'moto' && state.vehicleType === 'arrow') state.vehicleType = 'moto';
+          saveState();
+          renderVehiclePickerUi();
+          renderTravelModeUi();
+          const modeMap = { drive: 'Drive', moto: 'Moto', walk: 'Walk', hike: 'Hike' };
+          showToast(t('modeToast', { mode: modeMap[state.travelMode] || 'Drive' }));
+          if (activeRoute) buildRouteTo({ lat: activeRoute.lat, lon: activeRoute.lon, display_name: activeRoute.address || activeRoute.name });
+        });
+      });
+
+      function updateRegionApiBadge() {
+        const vn = isInVietnam(currentLat, currentLon), hasVm = Boolean((state.vietmapKey || '').trim()), hasTt = Boolean((state.tomtomKey || '').trim());
+        if (vn && hasVm) { el.regionApiPill.textContent = 'VN: VIETMAP'; el.regionApiPill.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300'; }
+        else if (hasTt) { el.regionApiPill.textContent = vn ? 'VN: TomTom' : 'Global: TomTom'; el.regionApiPill.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/20 text-sky-300'; }
+        else { el.regionApiPill.textContent = vn ? 'VN: OSM Free' : 'Global: OSM Free'; el.regionApiPill.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-sky-300'; }
+        el.vietmapStatusText.textContent = hasVm ? 'VIETMAP: Active (Vietnam search & satellite tiles)' : 'VIETMAP: Not set (using TomTom/OSM fallback)';
+      }
+
+      const CARDINALS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+      let lastWeatherSummary = '', lastCalendarDayKey = '';
+      function updateRealtimeClockAndCalendar() {
+        const now = new Date(), pad = n => String(n).padStart(2, '0');
+        if (el.clock24Label) el.clock24Label.textContent = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+        const meta = getLangMeta(state.lang), dayKey = `${state.lang}-${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
+        if (dayKey !== lastCalendarDayKey || !el.calendarDateLabel.textContent) {
+          lastCalendarDayKey = dayKey;
+          try { el.calendarDateLabel.textContent = now.toLocaleDateString(meta.locale, { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' }); }
+          catch (e) { el.calendarDateLabel.textContent = now.toLocaleDateString('en-GB', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' }); }
+        }
+      }
+      function headingToCardinal(deg) { return CARDINALS[Math.round((((Number(deg) || 0) % 360 + 360) % 360) / 45) % 8]; }
+      function updateCompassReadout(deg) {
+        const norm = ((Number(deg) || 0) % 360 + 360) % 360;
+        if (el.compassNeedle) el.compassNeedle.style.transform = `rotate(${norm.toFixed(0)}deg)`;
+        if (el.compassHeadingLabel) el.compassHeadingLabel.textContent = `${Math.round(norm)}° ${headingToCardinal(norm)}`;
+      }
+      function weatherCodeToIcon(code) {
+        if (code === 0) return '☀️'; if (code <= 3) return '⛅'; if (code <= 48) return '🌫️';
+        if (code <= 67) return '🌧️'; if (code <= 77) return '❄️'; if (code <= 82) return '🌦️'; return '⛈️';
+      }
+      async function pullRealtimeWeather(lat, lon, force = false) {
+        const now = Date.now(); if (!force && now - lastWeatherFetch < 600000) return; lastWeatherFetch = now;
+        try {
+          const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}&current=temperature_2m,weather_code,wind_speed_10m,surface_pressure,uv_index,uv_index_clear_sky&timezone=auto`;
+          const res = await fetchWithTimeout(url, {}, 6000); if (!res.ok) return;
+          const cur = (await res.json()).current; if (!cur || typeof cur.temperature_2m !== 'number') return;
+          const tempC = Math.round(cur.temperature_2m), tempDisplay = state.unit === 'mph' ? `${Math.round(tempC * 1.8 + 32)}°F` : `${tempC}°C`;
+          const icon = weatherCodeToIcon(Number(cur.weather_code || 0)), wind = Math.round(Number(cur.wind_speed_10m || 0));
+          if (el.weatherIconLabel) el.weatherIconLabel.textContent = icon;
+          if (el.weatherTempLabel) el.weatherTempLabel.textContent = tempDisplay;
+          if ((!baroSensor || !baroSensor.hasReading) && typeof cur.surface_pressure === 'number') {
+            pressureHpa = cur.surface_pressure; pressureSource = 'Open-Meteo';
+          }
+          if (typeof cur.uv_index === 'number' && !Number.isNaN(cur.uv_index)) {
+            uvIndexVal = cur.uv_index; uvSource = 'Open-Meteo';
+          } else if (typeof cur.uv_index_clear_sky === 'number' && !Number.isNaN(cur.uv_index_clear_sky)) {
+            uvIndexVal = cur.uv_index_clear_sky; uvSource = 'Clear-Sky Est';
+          }
+          renderBaroAndUvUi();
+          lastWeatherSummary = `${icon} ${tempDisplay} • Wind ${wind} km/h${pressureHpa ? ` • ${Math.round(pressureHpa)} hPa` : ''}${uvIndexVal !== null ? ` • UV ${uvIndexVal.toFixed(1)}` : ''}`;
+          if (el.weatherCompassPill) el.weatherCompassPill.title = `${lastWeatherSummary} • Tap to refresh`;
+        } catch (e) {}
+      }
+      function handleDeviceOrientation(e) {
+        if (currentSpeedKmh >= getHeadingLockSpeedKmh()) return;
+        let heading = null;
+        if (typeof e.webkitCompassHeading === 'number' && !Number.isNaN(e.webkitCompassHeading) && e.webkitCompassHeading >= 0) heading = e.webkitCompassHeading;
+        else if (e.absolute && typeof e.alpha === 'number' && !Number.isNaN(e.alpha)) heading = (360 - e.alpha) % 360;
+        if (heading !== null) { updateCompassReadout(heading); applyVehicleHeading(heading); }
+      }
+      window.addEventListener('deviceorientationabsolute', handleDeviceOrientation, true);
+      window.addEventListener('deviceorientation', handleDeviceOrientation, true);
+      if (el.weatherCompassPill) el.weatherCompassPill.addEventListener('click', (e) => { e.stopPropagation(); pullRealtimeWeather(currentLat, currentLon, true); showToast(lastWeatherSummary || 'Refreshing weather, barometer, UV & compass...'); });
+      if (el.clockCalendarPill) el.clockCalendarPill.addEventListener('click', (e) => { e.stopPropagation(); lastCalendarDayKey = ''; updateRealtimeClockAndCalendar(); showToast(`${el.calendarDateLabel.textContent} • ${el.clock24Label.textContent}`); });
+
+      function getVehicleSvg(type, color) {
+        const trim = color === '#111827' ? '#94a3b8' : '#e2e8f0', glass = '#0b172a', uid = `${type}-${color.replace('#', '')}`;
+        switch (type) {
+          case 'moto': return `<svg viewBox="0 0 48 48" width="40" height="40"><rect x="21.5" y="4" width="5" height="40" rx="2.5" fill="#1e293b" stroke="${trim}" stroke-width="1.2"/><path d="M16 18 Q24 14 32 18 L30 34 Q24 41 18 34 Z" fill="${color}" stroke="#ffffff" stroke-width="1.5"/><circle cx="24" cy="11" r="4" fill="#fef08a"/></svg>`;
+          case 'sedan': return `<svg viewBox="0 0 48 48" width="40" height="40"><defs><linearGradient id="g-${uid}" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="${color}"/><stop offset="50%" stop-color="#ffffff" stop-opacity="0.32"/><stop offset="100%" stop-color="${color}"/></linearGradient></defs><path d="M15 7 Q24 3 33 7 L35 16 L35 37 Q35 42 24 42 Q13 42 13 37 L13 16 Z" fill="url(#g-${uid})" stroke="${trim}" stroke-width="1.6"/><path d="M16.5 14 Q24 11.5 31.5 14 L30.5 21 L17.5 21 Z" fill="${glass}"/><ellipse cx="17.5" cy="7.5" rx="2.5" ry="1.4" fill="#fef08a"/><ellipse cx="30.5" cy="7.5" rx="2.5" ry="1.4" fill="#fef08a"/></svg>`;
+          case 'suv': return `<svg viewBox="0 0 48 48" width="42" height="42"><defs><linearGradient id="g-${uid}" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="${color}"/><stop offset="50%" stop-color="#ffffff" stop-opacity="0.28"/><stop offset="100%" stop-color="${color}"/></linearGradient></defs><rect x="12.5" y="5" width="23" height="38" rx="6" fill="url(#g-${uid})" stroke="${trim}" stroke-width="1.7"/><path d="M14.5 12.5 L33.5 12.5 L32 19.5 L16 19.5 Z" fill="${glass}"/><rect x="14" y="6" width="6.5" height="2.2" rx="1" fill="#fef9c3"/><rect x="27.5" y="6" width="6.5" height="2.2" rx="1" fill="#fef9c3"/></svg>`;
+          case 'truck': return `<svg viewBox="0 0 48 48" width="42" height="42"><defs><linearGradient id="g-${uid}" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="${color}"/><stop offset="50%" stop-color="#ffffff" stop-opacity="0.3"/><stop offset="100%" stop-color="${color}"/></linearGradient></defs><rect x="13" y="4" width="22" height="14" rx="3.5" fill="url(#g-${uid})" stroke="${trim}" stroke-width="1.6"/><rect x="11.5" y="19" width="25" height="25" rx="2.5" fill="#cbd5e1" stroke="${trim}" stroke-width="1.6"/></svg>`;
+          case 'van': return `<svg viewBox="0 0 48 48" width="42" height="42"><defs><linearGradient id="g-${uid}" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="${color}"/><stop offset="50%" stop-color="#ffffff" stop-opacity="0.28"/><stop offset="100%" stop-color="${color}"/></linearGradient></defs><rect x="13" y="4" width="22" height="40" rx="5.5" fill="url(#g-${uid})" stroke="${trim}" stroke-width="1.7"/><path d="M15 10.5 Q24 8 33 10.5 L32 16.5 L16 16.5 Z" fill="${glass}"/></svg>`;
+          default: return `<svg viewBox="0 0 44 44" width="38" height="38"><defs><linearGradient id="a-${uid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="35%" stop-color="${color}"/><stop offset="100%" stop-color="#0f172a"/></linearGradient></defs><path d="M22 4 L36 37 L22 29.5 L8 37 Z" fill="url(#a-${uid})" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/></svg>`;
+        }
+      }
+      function shortestAngleDelta(fromDeg, toDeg) { return ((toDeg - fromDeg + 540) % 360) - 180; }
+      function applyVehicleHeading(targetHeadingDeg, instant = false) {
+        const normalized = ((targetHeadingDeg % 360) + 360) % 360;
+        continuousHeading += shortestAngleDelta(currentHeading, normalized) * (instant ? 1 : 0.45);
+        currentHeading = ((continuousHeading % 360) + 360) % 360;
+        const node = document.getElementById('apexVehicleRotator');
+        if (node) node.style.transform = `rotate(${continuousHeading.toFixed(1)}deg)`;
+        updateCompassReadout(currentHeading);
+      }
+      function getRouteSnappedBearing(lat, lon) {
+        if (!navigating || !activeRoute || !Array.isArray(activeRoute.coords) || activeRoute.coords.length < 2) return null;
+        let bestIdx = -1, bestDist = Infinity;
+        for (let i = 0; i < activeRoute.coords.length - 1; i += 1) {
+          const d = distanceMeters(lat, lon, activeRoute.coords[i][0], activeRoute.coords[i][1]);
+          if (d < bestDist) { bestDist = d; bestIdx = i; }
+        }
+        if (bestIdx < 0 || bestDist > 35) return null;
+        const a = activeRoute.coords[bestIdx], b = activeRoute.coords[Math.min(bestIdx + 1, activeRoute.coords.length - 1)];
+        return distanceMeters(a[0], a[1], b[0], b[1]) < 2 ? null : bearingDeg(a[0], a[1], b[0], b[1]);
+      }
+      function syncHudOffsets() {
+        const alertBox = document.querySelector('.hud-alerts-left'), speedBox = document.querySelector('.hud-speed-anchor'), rightRail = document.querySelector('.hud-right-rail');
+        const speedH = speedBox ? speedBox.getBoundingClientRect().height : 96, alertH = alertBox ? alertBox.getBoundingClientRect().height : 0;
+        const topOffset = Math.max(106, Math.round(Math.max(alertH, speedH) + 20));
+        document.documentElement.style.setProperty('--hud-top-offset', `${topOffset}px`);
+        if (rightRail) rightRail.style.top = `${Math.max(speedH + 26, topOffset + 40)}px`;
+      }
+      function showToast(msg) { el.toastMessage.textContent = msg; el.toastBox.classList.remove('hidden'); clearTimeout(showToast._t); showToast._t = setTimeout(() => el.toastBox.classList.add('hidden'), 3400); }
+      el.toastCloseBtn.addEventListener('click', () => el.toastBox.classList.add('hidden'));
+
+      function switchTab(tabName) {
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('hidden', p.id !== `tab-${tabName}`));
+        document.querySelectorAll('.nav-tab-btn').forEach(b => {
+          const act = b.getAttribute('data-tab') === tabName;
+          b.className = act ? 'nav-tab-btn py-2 rounded-2xl text-[10px] font-extrabold text-sky-400 bg-sky-500/15 border border-sky-400/30 cursor-pointer' : 'nav-tab-btn py-2 rounded-2xl text-[10px] font-extrabold text-sky-200/65 hover:text-white cursor-pointer';
+        });
+        if (tabName === 'drive') setTimeout(() => { map.invalidateSize(); syncHudOffsets(); updateRouteTrafficBar(); }, 150);
+        if (tabName === 'stats') { refreshMapAndSignList(); updateOfflineStats(); renderBaroAndUvUi(); }
+        if (tabName === 'profile') { renderBusinesses(); renderTimeline(); renderHistory(); }
+      }
+      document.querySelectorAll('.nav-tab-btn').forEach(btn => btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab'))));
+
+      function renderLanguageModalList() {
+        if (!el.languageOptionsList) return;
+        el.languageOptionsList.innerHTML = LANG_META.map(m => `<button type="button" data-lang-code="${m.code}" class="lang-option-btn ${state.lang === m.code ? 'active' : ''}"><span class="flex items-center gap-3 min-w-0"><span class="text-xl shrink-0">${m.flag}</span><span class="truncate">${m.label}</span></span><span class="lang-radio"></span></button>`).join('');
+        el.languageOptionsList.querySelectorAll('[data-lang-code]').forEach(btn => btn.addEventListener('click', () => { setAppLanguage(btn.dataset.langCode, true); el.languageModal.classList.add('hidden'); }));
+      }
+      function renderLangQuickStrip() {
+        if (!el.langQuickStrip) return;
+        el.langQuickStrip.innerHTML = LANG_META.map(m => `<button type="button" data-lang-quick="${m.code}" class="py-1.5 px-1 rounded-lg text-[10px] font-extrabold cursor-pointer ${state.lang === m.code ? 'bg-sky-500 text-white' : 'bg-black/35 text-sky-200 border border-white/10'}">${m.flag} ${m.short}</button>`).join('');
+        el.langQuickStrip.querySelectorAll('[data-lang-quick]').forEach(btn => btn.addEventListener('click', () => setAppLanguage(btn.dataset.langQuick, true)));
+      }
+      function applyLanguageUi() {
+        const meta = getLangMeta(state.lang); document.documentElement.lang = meta.code;
+        if (el.headerLangBtn) el.headerLangBtn.textContent = `${meta.flag} ${meta.short}`;
+        if (el.selectedLangFlag) el.selectedLangFlag.textContent = meta.flag;
+        if (el.selectedLangName) el.selectedLangName.textContent = meta.label;
+        if (el.langModalTitle) el.langModalTitle.textContent = t('langModalTitle');
+        if (el.langModalSubtitle) el.langModalSubtitle.textContent = t('langModalSubtitle');
+        if (el.voiceLangLabel) el.voiceLangLabel.textContent = t('voiceLangLabel');
+        if (el.gpsBtnLabel) el.gpsBtnLabel.textContent = gpsWatchId !== null ? t('stopGps') : t('gps');
+        if (el.testVoiceBtn) el.testVoiceBtn.textContent = t('voice');
+        if (el.simBtnLabel) el.simBtnLabel.textContent = state.simMode ? t('simOn') : t('sim');
+        if (el.toggleTrafficBtn) el.toggleTrafficBtn.textContent = trafficEnabled ? t('traffic') : `${t('traffic')}: Off`;
+        if (el.centerMapBtn) el.centerMapBtn.textContent = followGps ? t('lock') : t('free');
+        if (el.switchMapBtn) el.switchMapBtn.textContent = t('map');
+        if (el.scanRadarNowBtn) el.scanRadarNowBtn.textContent = t('scan');
+        if (el.quickReportBtn) el.quickReportBtn.textContent = t('pin');
+        if (el.distPrefixLabel) el.distPrefixLabel.textContent = t('dist');
+        if (el.timePrefixLabel) el.timePrefixLabel.textContent = t('time');
+        if (el.trafficPrefixLabel) el.trafficPrefixLabel.textContent = t('traffic');
+        if (el.nearbyPlacesHeading) el.nearbyPlacesHeading.textContent = t('nearby');
+        if (el.poiRefreshListBtn) el.poiRefreshListBtn.textContent = t('refresh');
+        if (el.poiDetailRouteBtn) el.poiDetailRouteBtn.textContent = t('routeVisit');
+        if (el.poiDetailSearchBtn) el.poiDetailSearchBtn.textContent = t('searchPlace');
+        if (el.stopNavBannerBtn) el.stopNavBannerBtn.textContent = t('stop');
+        if (el.searchHeading) el.searchHeading.textContent = t('searchHeading');
+        if (el.searchAddressBtn) el.searchAddressBtn.textContent = t('searchBtn');
+        if (el.radarHeading) el.radarHeading.textContent = t('radarHeading');
+        if (el.settingsHeading) el.settingsHeading.textContent = t('settingsHeading');
+        lastCalendarDayKey = ''; updateRealtimeClockAndCalendar(); renderLanguageModalList(); renderLangQuickStrip();
+      }
+      function setAppLanguage(code, speakConfirm = false) {
+        const meta = getLangMeta(code); state.lang = meta.code; saveState(); applyLanguageUi(); refreshVoices();
+        showToast(t('switchedToast', { label: meta.label }));
+        if (speakConfirm) speakLocalizedAlert(t('voiceTest', { limit: convertSpeed(activeLimitKmh), unit: state.unit }), 0, true);
+      }
+      if (el.headerLangBtn) el.headerLangBtn.addEventListener('click', () => { renderLanguageModalList(); el.languageModal.classList.remove('hidden'); });
+      if (el.openLanguageModalBtn) el.openLanguageModalBtn.addEventListener('click', () => { renderLanguageModalList(); el.languageModal.classList.remove('hidden'); });
+      if (el.closeLanguageModalBtn) el.closeLanguageModalBtn.addEventListener('click', () => el.languageModal.classList.add('hidden'));
+
+      function setPoiDropdownOpen(open) { el.poiDropdownPanel.classList.toggle('hidden', !open); el.poiDropdownToggleBtn.setAttribute('aria-expanded', String(open)); el.poiDropdownCaret.textContent = open ? '▴' : '▾'; if (open) renderPoiDropdownPlaces(); }
+      el.poiDropdownToggleBtn.addEventListener('click', (e) => { e.stopPropagation(); setPoiDropdownOpen(el.poiDropdownPanel.classList.contains('hidden')); });
+      el.poiRefreshListBtn.addEventListener('click', (e) => { e.stopPropagation(); showToast('Refreshing nearby POIs...'); pullRealtimeOverpassData(currentLat, currentLon, true); });
+      document.addEventListener('click', (e) => { if (el.poiMenuWrap && !el.poiMenuWrap.contains(e.target)) setPoiDropdownOpen(false); });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { setPoiDropdownOpen(false); el.poiDetailCard.classList.add('hidden'); el.languageModal.classList.add('hidden'); el.editPlaceModal.classList.add('hidden'); el.businessModal.classList.add('hidden'); } });
+
+      async function resolvePoiAddress(poi) {
+        if (poi.address) return poi.address;
+        try {
+          const res = await fetchWithTimeout(`https://nominatim.openstreetmap.org/reverse?format=json&zoom=18&addressdetails=1&lat=${poi.lat}&lon=${poi.lon}`, { headers: { Accept: 'application/json' } }, 5000);
+          if (res.ok) { const d = await res.json(); if (d && d.display_name) { poi.address = d.display_name.split(',').slice(0, 4).join(', '); return poi.address; } }
+        } catch (e) {}
+        poi.address = `${poi.lat.toFixed(5)}, ${poi.lon.toFixed(5)}`; return poi.address;
+      }
+      async function openPoiCard(poi) {
+        selectedPoi = poi; const meta = POI_META[poi.kind] || { icon: '📍', label: 'Place' };
+        followGps = false; el.centerMapBtn.textContent = t('free'); map.setView([poi.lat, poi.lon], Math.max(map.getZoom(), 17), { animate: true });
+        el.poiDetailCategory.textContent = `${meta.icon} ${meta.label}`; el.poiDetailName.textContent = poi.name;
+        el.poiDetailAddress.textContent = poi.address || 'Resolving address...'; el.poiDetailDist.textContent = `${Math.round(distanceMeters(currentLat, currentLon, poi.lat, poi.lon))} m`;
+        el.poiDetailCard.classList.remove('hidden');
+        const addr = await resolvePoiAddress(poi); if (selectedPoi === poi) el.poiDetailAddress.textContent = addr;
+      }
+      el.closePoiDetailBtn.addEventListener('click', () => el.poiDetailCard.classList.add('hidden'));
+      el.poiDetailRouteBtn.addEventListener('click', () => { if (!selectedPoi) return; upsertPlace('🕒', selectedPoi.name, selectedPoi.lat, selectedPoi.lon); el.poiDetailCard.classList.add('hidden'); buildRouteTo({ lat: selectedPoi.lat, lon: selectedPoi.lon, display_name: `${selectedPoi.name}, ${selectedPoi.address || selectedPoi.name}` }); });
+      el.poiDetailSearchBtn.addEventListener('click', () => { if (!selectedPoi) return; el.poiDetailCard.classList.add('hidden'); el.addressSearchInput.value = `${selectedPoi.name} ${selectedPoi.address || ''}`.trim(); switchTab('search'); searchAddresses(el.addressSearchInput.value); });
+      function renderPoiDropdownPlaces() {
+        const list = livePois.filter(p => poiFilter === 'all' || p.kind === poiFilter).map(p => Object.assign({}, p, { dist: Math.round(distanceMeters(currentLat, currentLon, p.lat, p.lon)) })).sort((a, b) => a.dist - b.dist).slice(0, 35);
+        if (!list.length) { el.poiDropdownPlacesList.innerHTML = '<p class="text-[10px] text-sky-300/70 px-1 py-2">No places in this category yet.</p>'; return; }
+        el.poiDropdownPlacesList.innerHTML = list.map((p, idx) => { const meta = POI_META[p.kind] || { icon: '📍', label: 'POI' }; return `<button type="button" data-poi-idx="${idx}" class="poi-place-item w-full text-left px-2.5 py-2 rounded-xl bg-black/35 hover:bg-sky-500/20 border border-white/10 cursor-pointer"><div class="flex items-center justify-between gap-2"><span class="text-[11px] font-extrabold text-white truncate">${meta.icon} ${p.name}</span><span class="text-[9px] font-bold text-emerald-300 shrink-0">${p.dist} m</span></div><p class="text-[9px] text-sky-300/80 truncate mt-0.5">${p.address || meta.label}</p></button>`; }).join('');
+        el.poiDropdownPlacesList.querySelectorAll('.poi-place-item').forEach(btn => btn.addEventListener('click', (e) => { e.stopPropagation(); const chosen = list[Number(btn.dataset.poiIdx)]; setPoiDropdownOpen(false); openPoiCard(livePois.find(x => x.id === chosen.id) || chosen); }));
+      }
+
+      function requirePro(fn) { if (isProActive()) return fn(); el.licenceModal.classList.remove('hidden'); showToast('30-day trial ended. Purchase Pro Lifetime to unlock.'); }
+      function enforceLicenceGate(autoOpen) {
+        const days = getTrialDaysRemaining(), active = isProActive(); state.trialDaysLeft = days;
+        const text = (state.licenceMode === 'pro' && hasVerifiedPlayPro()) ? 'PRO' : (active ? `TRIAL: ${days}d` : 'BASIC');
+        el.licenceBadgeText.textContent = text; el.modalActivePlanTitle.textContent = active ? `${text} LIFETIME ACTIVE` : '30-Day Trial Ended — Pro Locked';
+        [el.exportSignsBtn, el.saveTomtomKeyBtn, el.saveVietmapKeyBtn, el.downloadRegionBtn].forEach(x => x.classList.toggle('opacity-50', !active));
+        if (!active && autoOpen) el.licenceModal.classList.remove('hidden');
+      }
+
+      function updateBtUi(connected, name) {
+        el.headerBtBtn.textContent = connected ? 'BT: On' : 'BT: Off';
+        el.headerBtBtn.className = connected ? 'px-2 py-1.5 rounded-full text-[10px] font-extrabold bg-emerald-500/25 border border-emerald-400/50 text-emerald-200 cursor-pointer' : 'px-2 py-1.5 rounded-full text-[10px] font-extrabold bg-slate-800 border border-sky-400/35 text-sky-200 cursor-pointer';
+        el.btStatusPill.textContent = connected ? 'Connected' : 'Disconnected';
+        el.btDeviceLabel.textContent = `Device: ${connected ? (name || 'BLE Bridge') : 'None'}`;
+      }
+      function cleanupBtHandles() { btTxCharacteristic = null; btServer = null; updateBtUi(false); }
+      async function connectCarBluetooth() {
+        if (btConnecting || !navigator.bluetooth || typeof navigator.bluetooth.requestDevice !== 'function') return showToast('Use Android Bluetooth Audio (A2DP) for car/helmet speakers.');
+        btConnecting = true;
+        try {
+          const device = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: ['0000ffe0-0000-1000-8000-00805f9b34fb', 'battery_service'] });
+          btDevice = device; device.addEventListener('gattserverdisconnected', () => { cleanupBtHandles(); showToast('Bluetooth disconnected.'); });
+          btServer = await device.gatt.connect();
+          try { const svc = await btServer.getPrimaryService('0000ffe0-0000-1000-8000-00805f9b34fb'); btTxCharacteristic = await svc.getCharacteristic('0000ffe1-0000-1000-8000-00805f9b34fb'); } catch (e) { btTxCharacteristic = null; }
+          updateBtUi(true, device.name); showToast(`Connected to ${device.name || 'Bluetooth device'}`);
+        } catch (e) { cleanupBtHandles(); showToast('BLE cancelled.'); } finally { btConnecting = false; }
+      }
+      function sendTelemetryOverBt() {
+        if (!btTxCharacteristic || !btDevice || !btDevice.gatt || !btDevice.gatt.connected || Date.now() - lastBtSend < 1500) return;
+        lastBtSend = Date.now();
+        const payload = new TextEncoder().encode(`MODE:${state.travelMode.toUpperCase()},SPD:${Math.round(currentSpeedKmh)},LIM:${activeLimitKmh},HPA:${Math.round(pressureHpa || 0)},UV:${uvIndexVal !== null ? uvIndexVal.toFixed(1) : 0}\n`);
+        Promise.resolve(typeof btTxCharacteristic.writeValueWithoutResponse === 'function' ? btTxCharacteristic.writeValueWithoutResponse(payload) : btTxCharacteristic.writeValue(payload)).catch(() => { btTxCharacteristic = null; });
+      }
+      el.connectBtBtn.addEventListener('click', connectCarBluetooth);
+      el.headerBtBtn.addEventListener('click', () => (btDevice && btDevice.gatt && btDevice.gatt.connected) ? showToast(`Connected: ${btDevice.name || 'BT'}`) : connectCarBluetooth());
+      el.disconnectBtBtn.addEventListener('click', () => { try { if (btDevice && btDevice.gatt && btDevice.gatt.connected) btDevice.gatt.disconnect(); } catch (e) {} cleanupBtHandles(); });
+
+      let cachedVoices = [];
+      async function ensureAudioCtxForBeep() {
+        try { const Ctx = window.AudioContext || window.webkitAudioContext; if (!Ctx) return null; if (!audioCtx || audioCtx.state === 'closed') audioCtx = new Ctx(); if (audioCtx.state === 'suspended') await audioCtx.resume(); return audioCtx; } catch (e) { return null; }
+      }
+      function scheduleAudioCtxSuspend() { clearTimeout(audioSuspendTimer); audioSuspendTimer = setTimeout(() => { if (audioCtx && audioCtx.state === 'running') audioCtx.suspend().catch(() => {}); }, 2500); }
+      function refreshVoices() {
+        if (!('speechSynthesis' in window)) return (el.voiceEngineStatus.textContent = 'Voice API not supported');
+        cachedVoices = window.speechSynthesis.getVoices() || [];
+        const meta = getLangMeta(state.lang), prefix = meta.bcp47.split('-')[0].toLowerCase();
+        el.voiceEngineStatus.textContent = cachedVoices.length ? `${cachedVoices.length} voices • ${meta.short} ${cachedVoices.some(v => (v.lang || '').toLowerCase().startsWith(prefix)) ? 'ready' : 'fallback'}` : 'Tap Voice to unlock audio';
+      }
+      if ('speechSynthesis' in window) { refreshVoices(); window.speechSynthesis.onvoiceschanged = refreshVoices; }
+      async function playRadarBeep(force = false) {
+        if (!force && !state.soundAlerts) return; const now = Date.now(); if (!force && now - lastBeepTime < 2600) return; lastBeepTime = now;
+        try { const ctx = await ensureAudioCtxForBeep(); if (!ctx) return; const osc = ctx.createOscillator(), g = ctx.createGain(); osc.type = 'triangle'; osc.frequency.value = 1180; g.gain.setValueAtTime(0.001, ctx.currentTime); g.gain.exponentialRampToValueAtTime(0.14, ctx.currentTime + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.18); osc.connect(g); g.connect(ctx.destination); osc.start(); osc.stop(ctx.currentTime + 0.19); scheduleAudioCtxSuspend(); } catch (e) {}
+      }
+      function resetHungSpeechSynthesis() { if ('speechSynthesis' in window) try { window.speechSynthesis.resume(); window.speechSynthesis.cancel(); } catch (e) {} }
+      function speakLocalizedAlert(text, minGapMs = 6500, force = false) {
+        if (!force && !state.soundAlerts) return; const now = Date.now(); if (!force && now - lastVoiceTime < minGapMs) return; lastVoiceTime = now;
+        playRadarBeep(force); const meta = getLangMeta(state.lang);
+        if (window.ApexNative && typeof window.ApexNative.speak === 'function') { try { window.ApexNative.speak(text, meta.bcp47); return; } catch (e) {} }
+        if (!('speechSynthesis' in window)) return;
+        try {
+          if (!cachedVoices.length) refreshVoices();
+          const prefix = meta.bcp47.split('-')[0].toLowerCase();
+          const voice = cachedVoices.find(v => (v.lang || '').toLowerCase() === meta.bcp47.toLowerCase()) || cachedVoices.find(v => (v.lang || '').toLowerCase().startsWith(prefix)) || cachedVoices.find(v => (v.lang || '').toLowerCase().startsWith('en'));
+          if (window.speechSynthesis.speaking && now - lastUtteranceStartedAt > 5000) resetHungSpeechSynthesis(); else if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+          const utter = new SpeechSynthesisUtterance(text); if (voice) { utter.voice = voice; utter.lang = voice.lang; } else utter.lang = meta.bcp47;
+          utter.rate = 1.02; utter.volume = 1.0; utter.onstart = () => { lastUtteranceStartedAt = Date.now(); }; utter.onend = () => clearTimeout(ttsWatchdogTimer); utter.onerror = () => { clearTimeout(ttsWatchdogTimer); resetHungSpeechSynthesis(); };
+          if (force) { window.speechSynthesis.cancel(); setTimeout(() => { try { window.speechSynthesis.speak(utter); } catch (e) {} }, 90); } else window.speechSynthesis.speak(utter);
+          clearTimeout(ttsWatchdogTimer); ttsWatchdogTimer = setTimeout(() => { if (window.speechSynthesis.speaking) resetHungSpeechSynthesis(); }, 7000);
+        } catch (e) { resetHungSpeechSynthesis(); }
+      }
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { lastCalendarDayKey = ''; updateRealtimeClockAndCalendar(); refreshVoices(); resetHungSpeechSynthesis(); if (btDevice && btDevice.gatt && !btDevice.gatt.connected) cleanupBtHandles(); } });
+      window.addEventListener('focus', () => { lastCalendarDayKey = ''; updateRealtimeClockAndCalendar(); });
+      el.testVoiceBtn.addEventListener('click', () => { ensureAudioCtxForBeep(); refreshVoices(); resetHungSpeechSynthesis(); speakLocalizedAlert(t('voiceTest', { limit: convertSpeed(activeLimitKmh), unit: state.unit }), 0, true); showToast(`${getLangMeta(state.lang).flag} ${t('voice')}`); });
+
+      const map = L.map('liveMap', { zoomControl: false, preferCanvas: true }).setView([currentLat, currentLon], 16);
+      map.on('dragstart', () => { followGps = false; el.centerMapBtn.textContent = t('free'); });
+      el.centerMapBtn.addEventListener('click', () => { followGps = true; el.centerMapBtn.textContent = t('lock'); map.setView([currentLat, currentLon], Math.max(map.getZoom(), 16), { animate: true }); });
+      const trafficPane = map.createPane('trafficPane'); trafficPane.style.zIndex = '350'; trafficPane.style.pointerEvents = 'none'; trafficPane.style.filter = 'none';
+
+      function getTileSources() {
+        const list = [
+          { name: 'Esri Street', url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', opts: { maxZoom: 19, attribution: '&copy; Esri' }, darkFilter: true },
+          { name: 'OSM Standard', url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', opts: { maxZoom: 19, attribution: '&copy; OpenStreetMap' }, darkFilter: true },
+          { name: 'OSM Hot', url: 'https://a.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png', opts: { maxZoom: 19, attribution: '&copy; OSM HOT' }, darkFilter: true },
+        ];
+        if ((state.vietmapKey || '').trim()) list.push({ name: 'VIETMAP Satellite', url: `https://maps.vietmap.vn/maps/tiles/st/{z}/{x}/{y}.png?apikey=${encodeURIComponent(state.vietmapKey.trim())}`, opts: { maxZoom: 19, attribution: '&copy; VIETMAP' }, darkFilter: false });
+        list.push({ name: 'Radar Grid (Offline)', url: null, opts: {}, darkFilter: false });
+        return list;
+      }
+      let tileSourceIdx = 0, baseTileLayer = null, tomtomTrafficLayer = null, radarRingsLayer = L.layerGroup().addTo(map), routeLayer = L.layerGroup().addTo(map), poiMarkersLayer = L.layerGroup().addTo(map);
+      let tileOkCount = 0, tileErrCount = 0, autoSwitchTimer = null;
+      function drawOfflineRadarFallback() { radarRingsLayer.clearLayers(); [300, 600, 1500, 3500].forEach(r => L.circle([currentLat, currentLon], { radius: r, color: r === 600 ? '#f59e0b' : '#00b4ff', weight: r === 600 ? 1.5 : 1, opacity: r === 600 ? 0.55 : 0.3, fill: false, dashArray: '4 6' }).addTo(radarRingsLayer)); }
+      function updateMapStatusSubline() { const src = getTileSources()[tileSourceIdx % getTileSources().length]; el.roadSourceLabel.textContent = `${upcomingSign ? `Next: ${Math.round(upcomingSign.dist)} m` : 'Next: -- m'} • ${src.url ? `${src.name} (${tileOkCount}/${tileErrCount})` : 'Radar Grid'}`; }
+      function mountBaseTileLayer() {
+        clearTimeout(autoSwitchTimer); if (baseTileLayer) { map.removeLayer(baseTileLayer); baseTileLayer = null; }
+        const src = getTileSources()[tileSourceIdx % getTileSources().length]; tileOkCount = 0; tileErrCount = 0; drawOfflineRadarFallback();
+        const pane = map.getPane('tilePane'); if (pane) pane.style.filter = src.darkFilter ? 'invert(92%) hue-rotate(180deg) brightness(92%) contrast(105%)' : 'none';
+        if (!src.url) { updateMapStatusSubline(); applyTomtomTileLayer(); return; }
+        baseTileLayer = L.tileLayer(src.url, src.opts);
+        baseTileLayer.on('tileload', () => { tileOkCount += 1; clearTimeout(autoSwitchTimer); updateMapStatusSubline(); });
+        baseTileLayer.on('tileerror', () => { tileErrCount += 1; updateMapStatusSubline(); if (tileOkCount === 0 && tileErrCount >= 2 && tileSourceIdx < getTileSources().length - 1) { tileSourceIdx += 1; mountBaseTileLayer(); } });
+        baseTileLayer.addTo(map); updateMapStatusSubline(); applyTomtomTileLayer();
+        autoSwitchTimer = setTimeout(() => { if (tileOkCount === 0 && tileErrCount >= 2 && tileSourceIdx < getTileSources().length - 1) { tileSourceIdx += 1; mountBaseTileLayer(); } }, 4500);
+      }
+      el.switchMapBtn.addEventListener('click', () => { tileSourceIdx = (tileSourceIdx + 1) % getTileSources().length; mountBaseTileLayer(); showToast(`Map: ${getTileSources()[tileSourceIdx].name}`); });
+
+      function classifyFlow(ratio) { return ratio >= 0.85 ? 'clear' : ratio >= 0.65 ? 'light' : ratio >= 0.42 ? 'delay' : 'heavy'; }
+      function buildRouteSegments(coords, baseStateKey) {
+        const segCount = Math.min(8, Math.max(3, Math.floor(coords.length / 12))), chunk = Math.max(1, Math.floor(coords.length / segCount)), keys = ['clear', 'light', 'delay', 'heavy'], segs = [];
+        for (let i = 0; i < segCount; i += 1) {
+          const pts = coords.slice(i * chunk, (i === segCount - 1 ? coords.length - 1 : Math.min(coords.length - 1, (i + 1) * chunk)) + 1);
+          if (pts.length < 2) continue;
+          let lenM = 0; for (let j = 1; j < pts.length; j += 1) lenM += distanceMeters(pts[j - 1][0], pts[j - 1][1], pts[j][0], pts[j][1]);
+          segs.push({ pts, lenM, stateKey: i === 0 ? baseStateKey : keys[(keys.indexOf(baseStateKey) + (i % 3 === 0 ? 1 : 0)) % keys.length] });
+        }
+        return segs;
+      }
+      function drawColoredRoute(coords, baseStateKey) {
+        routeLayer.clearLayers(); if (!coords || coords.length < 2) return;
+        routeSegments = buildRouteSegments(coords, baseStateKey || (trafficIndex === 0 ? 'clear' : trafficIndex === 2 ? 'heavy' : 'light'));
+        routeSegments.forEach(seg => L.polyline(seg.pts, { color: (FLOW_COLORS[seg.stateKey] || FLOW_COLORS.light).hex, weight: 7, opacity: 0.94, lineCap: 'round', lineJoin: 'round' }).addTo(routeLayer));
+      }
+      function updateRouteTrafficBar() {
+        const show = Boolean(activeRoute) || state.simMode; el.routeTrafficBar.classList.toggle('hidden', !show); el.simSliderContainer.classList.toggle('hidden', !state.simMode); if (!show) return;
+        if (!activeRoute) {
+          const info = FLOW_COLORS[trafficIndex === 0 ? 'clear' : trafficIndex === 2 ? 'heavy' : 'light'];
+          el.routeFlowTitle.textContent = `${state.travelMode.toUpperCase()} • ${info.icon} ${info.label}`;
+          el.routeFlowMetrics.textContent = `${convertSpeed(currentSpeedKmh)} ${state.unit}`;
+          el.routeTrafficTrack.innerHTML = `<div class="route-traffic-seg" style="width:100%;background:${info.hex};"></div>`;
+          el.routeArrowMarker.style.left = `${Math.min(96, Math.max(4, (currentSpeedKmh / getGaugeMaxKmh()) * 100))}%`;
+          el.routeFlowRemaining.textContent = 'Select a destination for route flow'; el.routeFlowUpdated.textContent = 'Sim / Live'; return;
+        }
+        let bestIdx = 0, bestDist = Infinity;
+        for (let i = 0; i < activeRoute.coords.length; i += 1) { const d = distanceMeters(currentLat, currentLon, activeRoute.coords[i][0], activeRoute.coords[i][1]); if (d < bestDist) { bestDist = d; bestIdx = i; } }
+        const progressPct = Math.min(100, Math.max(0, (bestIdx / Math.max(1, activeRoute.coords.length - 1)) * 100));
+        const remKm = Math.max(0, (activeRoute.distanceM / 1000) * (1 - progressPct / 100));
+        const segs = routeSegments.length ? routeSegments : buildRouteSegments(activeRoute.coords, 'light'), totalLen = Math.max(1, segs.reduce((a, s) => a + s.lenM, 0));
+        el.routeTrafficTrack.innerHTML = segs.map(s => `<div class="route-traffic-seg" style="width:${Math.max(6, (s.lenM / totalLen) * 100).toFixed(1)}%;background:${(FLOW_COLORS[s.stateKey] || FLOW_COLORS.light).hex};"></div>`).join('');
+        const activeSeg = segs[Math.min(segs.length - 1, Math.floor((progressPct / 100) * segs.length))] || segs[0];
+        const flowInfo = FLOW_COLORS[(activeSeg && activeSeg.stateKey) || 'light'];
+        const defaultSpeed = state.travelMode === 'hike' ? 4.2 : state.travelMode === 'walk' ? 5.0 : state.travelMode === 'moto' ? 36 : Math.max(25, activeLimitKmh * 0.85);
+        const effSpeed = Math.max(3.5, (currentSpeedKmh || defaultSpeed) * (activeSeg && activeSeg.stateKey === 'heavy' ? 0.55 : 1));
+        el.routeFlowTitle.textContent = `${activeRoute.name} • ${flowInfo.icon} ${flowInfo.label}`;
+        el.routeFlowMetrics.textContent = `${convertDist(remKm)} ${state.unit === 'mph' ? 'mi' : 'km'} • ETA ${Math.max(1, Math.round((remKm / effSpeed) * 60))}m`;
+        el.routeArrowMarker.style.left = `${progressPct.toFixed(1)}%`;
+        el.routeFlowRemaining.textContent = `Traveled ${Math.round(progressPct)}% • ${flowInfo.label}`;
+        el.routeFlowUpdated.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+      }
+      function applyTomtomTileLayer() {
+        if (tomtomTrafficLayer) { map.removeLayer(tomtomTrafficLayer); tomtomTrafficLayer = null; }
+        const key = (state.tomtomKey || '').trim(); if (!key || !trafficEnabled) { el.tomtomStatusPill.textContent = key ? 'Traffic Off' : 'OSM Free Mode'; return; }
+        tomtomErrorNotified = false; const style = getTileSources()[tileSourceIdx % getTileSources().length].darkFilter ? 'relative0-dark' : 'relative0';
+        tomtomTrafficLayer = L.tileLayer(`https://api.tomtom.com/traffic/map/4/tile/flow/${style}/{z}/{x}/{y}.png?key=${encodeURIComponent(key)}&tileSize=256`, { pane: 'trafficPane', maxZoom: 19, opacity: 0.82 });
+        tomtomTrafficLayer.on('tileerror', () => { el.tomtomStatusPill.textContent = 'Key/Quota Check'; if (!tomtomErrorNotified) { tomtomErrorNotified = true; showToast('TomTom flow tiles failed.'); } });
+        tomtomTrafficLayer.on('tileload', () => { el.tomtomStatusPill.textContent = 'TomTom Live'; });
+        tomtomTrafficLayer.addTo(map); el.tomtomStatusPill.textContent = 'TomTom Live';
+      }
+      async function fetchFlowAt(lat, lon, key) {
+        const res = await fetch(`https://api.tomtom.com/traffic/services/4/flowSegmentData/absolute/10/json?point=${lat},${lon}&unit=KMPH&key=${encodeURIComponent(key)}`);
+        if (!res.ok) return null; const f = (await res.json()).flowSegmentData;
+        return (!f || typeof f.currentSpeed !== 'number' || !f.freeFlowSpeed || (typeof f.confidence === 'number' && f.confidence < 0.4)) ? null : f;
+      }
+      async function pullTomtomFlowData(lat, lon) {
+        const key = (state.tomtomKey || '').trim(); if (!key || !trafficEnabled || Date.now() - lastTomtomFetch < 15000) { updateRouteTrafficBar(); return; }
+        lastTomtomFetch = Date.now();
+        try {
+          const here = await fetchFlowAt(lat, lon, key); if (!here) return;
+          const flowKey = classifyFlow(here.currentSpeed / here.freeFlowSpeed);
+          trafficIndex = flowKey === 'heavy' ? 2 : flowKey === 'clear' ? 0 : 1; renderTrafficWidget();
+          if (activeRoute && activeRoute.coords) drawColoredRoute(activeRoute.coords, flowKey);
+          updateRouteTrafficBar();
+        } catch (e) {}
+      }
+      el.toggleTrafficBtn.addEventListener('click', () => { trafficEnabled = !trafficEnabled; el.toggleTrafficBtn.textContent = trafficEnabled ? t('traffic') : `${t('traffic')}: Off`; applyTomtomTileLayer(); updateRouteTrafficBar(); });
+
+      function makeCarIcon() { return L.divIcon({ className: '', html: `<div id="apexVehicleRotator" class="apex-vehicle-rotator" style="transform:rotate(${continuousHeading.toFixed(1)}deg);">${getVehicleSvg(state.vehicleType, state.vehicleColor)}</div>`, iconSize: [44, 44], iconAnchor: [22, 22] }); }
+      const carMarker = L.marker([currentLat, currentLon], { icon: makeCarIcon() }).addTo(map);
+      const signMarkersLayer = L.layerGroup().addTo(map);
+      function renderVehiclePickerUi() {
+        if (el.navIconPreview) el.navIconPreview.innerHTML = getVehicleSvg(state.vehicleType, state.vehicleColor);
+        document.querySelectorAll('.vtype-btn').forEach(b => { b.className = b.getAttribute('data-vtype') === state.vehicleType ? 'vtype-btn py-2 rounded-xl bg-sky-500 text-white text-[10px] font-extrabold cursor-pointer' : 'vtype-btn py-2 rounded-xl bg-black/30 text-sky-200 border border-white/10 text-[10px] font-extrabold cursor-pointer'; });
+        document.querySelectorAll('.vcolor-btn').forEach(b => { const act = b.getAttribute('data-vcolor').toLowerCase() === String(state.vehicleColor).toLowerCase(); b.style.borderColor = act ? '#ffffff' : 'rgba(255,255,255,0.28)'; b.style.transform = act ? 'scale(1.12)' : 'scale(1)'; });
+        carMarker.setIcon(makeCarIcon());
+      }
+      document.querySelectorAll('.vtype-btn').forEach(b => b.addEventListener('click', () => { state.vehicleType = b.getAttribute('data-vtype'); saveState(); renderVehiclePickerUi(); }));
+      document.querySelectorAll('.vcolor-btn').forEach(b => b.addEventListener('click', () => { state.vehicleColor = b.getAttribute('data-vcolor'); saveState(); renderVehiclePickerUi(); }));
+
+      function renderPoiMarkers() {
+        poiMarkersLayer.clearLayers();
+        livePois.filter(p => poiFilter === 'all' || p.kind === poiFilter).forEach(p => {
+          const meta = POI_META[p.kind] || { icon: '📍' }, borderColor = p.kind === 'charging_station' ? '#10b981' : '#00b4ff';
+          const m = L.marker([p.lat, p.lon], { icon: L.divIcon({ className: '', html: `<div style="background:#081b3e;color:#fff;padding:2px 6px;border-radius:999px;border:1.5px solid ${borderColor};font-size:11px;white-space:nowrap;">${meta.icon}</div>`, iconSize: [26, 26], iconAnchor: [13, 13] }) }).addTo(poiMarkersLayer);
+          m.on('click', () => openPoiCard(p));
+        });
+      }
+      document.querySelectorAll('.poi-filter-btn').forEach(b => b.addEventListener('click', (e) => {
+        e.stopPropagation(); poiFilter = b.getAttribute('data-poi'); const meta = POI_META[poiFilter] || { icon: '📍', label: 'All POI' };
+        el.poiActiveLabel.textContent = poiFilter === 'all' ? 'All POI' : `${meta.icon} ${meta.label}`;
+        document.querySelectorAll('.poi-filter-btn').forEach(x => { x.className = x.getAttribute('data-poi') === poiFilter ? 'poi-filter-btn px-2 py-1.5 rounded-lg text-[10px] font-extrabold bg-sky-500 text-white text-left cursor-pointer' : 'poi-filter-btn px-2 py-1.5 rounded-lg text-[10px] font-extrabold bg-black/35 text-sky-200 border border-white/10 text-left cursor-pointer'; });
+        renderPoiMarkers(); renderPoiDropdownPlaces();
       }));
+
+      function recordHistory(name, lat, lon) { mapHistory = [{ name, lat: Number(lat), lon: Number(lon), at: new Date().toLocaleString() }, ...mapHistory.filter(h => h.name !== name)].slice(0, 30); try { localStorage.setItem(HISTORY_KEY, JSON.stringify(mapHistory)); } catch (e) {} renderHistory(); }
+      function renderHomeWorkCards() { el.homeCardLabel.textContent = (savedPlaces.find(x => x.tag === '🏠') || {}).name || 'Not set — tap Edit'; el.workCardLabel.textContent = (savedPlaces.find(x => x.tag === '💼') || {}).name || 'Not set — tap Edit'; }
+      function openEditPlaceModal(index, defaultTag) {
+        editPlaceIndex = index;
+        if (index >= 0 && savedPlaces[index]) { const p = savedPlaces[index]; el.editPlaceModalTitle.textContent = 'Edit & Resave Place'; el.editPlaceTag.value = p.tag || '🔖'; el.editPlaceName.value = p.name || ''; el.editPlaceLat.value = p.lat; el.editPlaceLon.value = p.lon; }
+        else { el.editPlaceModalTitle.textContent = 'Add Saved Place'; el.editPlaceTag.value = defaultTag || '🔖'; el.editPlaceName.value = el.addressSearchInput.value.trim() || ''; el.editPlaceLat.value = currentLat.toFixed(6); el.editPlaceLon.value = currentLon.toFixed(6); }
+        el.editPlaceModal.classList.remove('hidden');
+      }
+      el.closeEditPlaceBtn.addEventListener('click', () => el.editPlaceModal.classList.add('hidden'));
+      el.useGpsForEditPlaceBtn.addEventListener('click', () => { el.editPlaceLat.value = currentLat.toFixed(6); el.editPlaceLon.value = currentLon.toFixed(6); if (!el.editPlaceName.value.trim()) el.editPlaceName.value = `GPS (${currentLat.toFixed(4)}, ${currentLon.toFixed(4)})`; });
+      el.saveEditPlaceBtn.addEventListener('click', () => {
+        const tag = el.editPlaceTag.value, name = el.editPlaceName.value.trim() || 'Saved Place', lat = Number(el.editPlaceLat.value), lon = Number(el.editPlaceLon.value);
+        if (Number.isNaN(lat) || Number.isNaN(lon)) return showToast('Enter valid coordinates.');
+        if (tag === '🏠' || tag === '💼' || tag === '🅿️') savedPlaces = savedPlaces.filter((x, idx) => x.tag !== tag || idx === editPlaceIndex);
+        const entry = { tag, name, lat, lon }; if (editPlaceIndex >= 0 && editPlaceIndex < savedPlaces.length) savedPlaces[editPlaceIndex] = entry; else savedPlaces.unshift(entry);
+        localStorage.setItem(SAVED_PLACES_KEY, JSON.stringify(savedPlaces.slice(0, 60))); el.editPlaceModal.classList.add('hidden'); renderSavedPlaces(); showToast(`Saved ${tag} ${name}`);
+      });
+      function renderSavedPlaces() {
+        renderHomeWorkCards();
+        el.savedPlacesList.innerHTML = savedPlaces.map((p, i) => `<div class="flex items-center justify-between gap-1.5 p-2 rounded-xl bg-black/30 border border-white/10"><button type="button" data-i="${i}" class="go-place text-left font-bold text-white truncate cursor-pointer flex-1 min-w-0">${p.tag} ${p.name}</button><button type="button" data-edit="${i}" class="edit-place px-2 py-0.5 rounded bg-sky-500/20 text-sky-200 text-[10px] font-bold cursor-pointer shrink-0">Edit</button><button type="button" data-del="${i}" class="del-place px-1.5 py-0.5 text-red-300 text-[10px] font-bold cursor-pointer shrink-0">✕</button></div>`).join('') || '<p class="text-sky-300/70">No saved addresses yet.</p>';
+        el.savedPlacesList.querySelectorAll('.go-place').forEach(b => b.addEventListener('click', () => { const p = savedPlaces[Number(b.dataset.i)]; buildRouteTo({ lat: p.lat, lon: p.lon, display_name: p.name }); switchTab('drive'); }));
+        el.savedPlacesList.querySelectorAll('.edit-place').forEach(b => b.addEventListener('click', () => openEditPlaceModal(Number(b.dataset.edit))));
+        el.savedPlacesList.querySelectorAll('.del-place').forEach(b => b.addEventListener('click', () => { savedPlaces.splice(Number(b.dataset.del), 1); localStorage.setItem(SAVED_PLACES_KEY, JSON.stringify(savedPlaces)); renderSavedPlaces(); }));
+      }
+      function upsertPlace(tag, name, lat, lon) { if (tag === '🏠' || tag === '💼' || tag === '🅿️') savedPlaces = savedPlaces.filter(x => x.tag !== tag); savedPlaces.unshift({ tag, name, lat: Number(lat), lon: Number(lon) }); localStorage.setItem(SAVED_PLACES_KEY, JSON.stringify(savedPlaces.slice(0, 60))); renderSavedPlaces(); }
+      el.editHomeBtn.addEventListener('click', () => openEditPlaceModal(savedPlaces.findIndex(x => x.tag === '🏠'), '🏠'));
+      el.editWorkBtn.addEventListener('click', () => openEditPlaceModal(savedPlaces.findIndex(x => x.tag === '💼'), '💼'));
+      el.addCustomPlaceBtn.addEventListener('click', () => openEditPlaceModal(-1, '🔖'));
+      el.homeCardRouteBtn.addEventListener('click', () => el.goHomeBtn.click());
+      el.workCardRouteBtn.addEventListener('click', () => el.goWorkBtn.click());
+      el.saveParkingBtn.addEventListener('click', () => { upsertPlace('🅿️', `Parked (${currentLat.toFixed(4)}, ${currentLon.toFixed(4)})`, currentLat, currentLon); showToast('Parking spot saved.'); });
+      el.setHomeFromGpsBtn.addEventListener('click', () => { upsertPlace('🏠', 'Home (GPS)', currentLat, currentLon); showToast('Home updated.'); });
+      el.bookmarkSpotBtn.addEventListener('click', () => { upsertPlace('🔖', el.addressSearchInput.value.trim() || 'Bookmarked Spot', currentLat, currentLon); showToast('Bookmarked.'); });
+      el.goHomeBtn.addEventListener('click', () => { const h = savedPlaces.find(x => x.tag === '🏠'); if (!h) return openEditPlaceModal(-1, '🏠'); buildRouteTo({ lat: h.lat, lon: h.lon, display_name: h.name }); switchTab('drive'); });
+      el.goWorkBtn.addEventListener('click', () => { const w = savedPlaces.find(x => x.tag === '💼'); if (!w) return openEditPlaceModal(-1, '💼'); buildRouteTo({ lat: w.lat, lon: w.lon, display_name: w.name }); switchTab('drive'); });
+      el.goParkingBtn.addEventListener('click', () => { const p = savedPlaces.find(x => x.tag === '🅿️'); if (!p) return showToast('No parked spot saved yet.'); buildRouteTo({ lat: p.lat, lon: p.lon, display_name: p.name }); switchTab('drive'); });
+
+      function renderBusinesses() {
+        el.businessList.innerHTML = businesses.map((b, i) => `<div class="p-2.5 rounded-xl bg-black/30 border border-white/10 flex items-center justify-between gap-2"><div class="min-w-0 flex-1"><p class="font-extrabold text-white truncate">🏢 ${b.name} <span class="text-[10px] text-emerald-300 font-semibold">• ${b.category || 'Business'}</span></p><p class="text-[10px] text-sky-300 truncate">${b.address || `${b.lat}, ${b.lon}`}</p></div><div class="flex items-center gap-1 shrink-0"><button type="button" data-route-biz="${i}" class="px-2 py-1 rounded bg-emerald-500/20 text-emerald-200 text-[10px] font-bold cursor-pointer">Go</button><button type="button" data-edit-biz="${i}" class="px-2 py-1 rounded bg-sky-500/20 text-sky-200 text-[10px] font-bold cursor-pointer">Edit</button><button type="button" data-del-biz="${i}" class="px-1.5 py-1 text-red-300 text-[10px] font-bold cursor-pointer">✕</button></div></div>`).join('') || '<p class="text-sky-300/70">No businesses added yet.</p>';
+        el.businessList.querySelectorAll('[data-route-biz]').forEach(btn => btn.addEventListener('click', () => { const b = businesses[Number(btn.dataset.routeBiz)]; buildRouteTo({ lat: b.lat, lon: b.lon, display_name: `${b.name}, ${b.address || ''}` }); switchTab('drive'); }));
+        el.businessList.querySelectorAll('[data-edit-biz]').forEach(btn => btn.addEventListener('click', () => openBusinessModal(Number(btn.dataset.editBiz))));
+        el.businessList.querySelectorAll('[data-del-biz]').forEach(btn => btn.addEventListener('click', () => { businesses.splice(Number(btn.dataset.delBiz), 1); localStorage.setItem(BUSINESSES_KEY, JSON.stringify(businesses)); renderBusinesses(); }));
+      }
+      function openBusinessModal(idx) {
+        editBizIndex = idx;
+        if (idx >= 0 && businesses[idx]) { const b = businesses[idx]; el.businessModalTitle.textContent = 'Edit Business'; el.bizNameInput.value = b.name || ''; el.bizCategoryInput.value = b.category || ''; el.bizAddressInput.value = b.address || ''; el.bizPhoneInput.value = b.phone || ''; el.bizLatInput.value = b.lat || currentLat; el.bizLonInput.value = b.lon || currentLon; }
+        else { el.businessModalTitle.textContent = 'Add Business'; el.bizNameInput.value = ''; el.bizCategoryInput.value = ''; el.bizAddressInput.value = ''; el.bizPhoneInput.value = ''; el.bizLatInput.value = currentLat.toFixed(6); el.bizLonInput.value = currentLon.toFixed(6); }
+        el.businessModal.classList.remove('hidden');
+      }
+      el.openAddBusinessBtn.addEventListener('click', () => openBusinessModal(-1));
+      el.closeBusinessModalBtn.addEventListener('click', () => el.businessModal.classList.add('hidden'));
+      el.useGpsForBizBtn.addEventListener('click', () => { el.bizLatInput.value = currentLat.toFixed(6); el.bizLonInput.value = currentLon.toFixed(6); });
+      el.saveBusinessBtn.addEventListener('click', () => {
+        const name = el.bizNameInput.value.trim(); if (!name) return showToast('Enter a business name.');
+        const entry = { name, category: el.bizCategoryInput.value.trim() || 'Business', address: el.bizAddressInput.value.trim(), phone: el.bizPhoneInput.value.trim(), lat: Number(el.bizLatInput.value) || currentLat, lon: Number(el.bizLonInput.value) || currentLon };
+        if (editBizIndex >= 0 && editBizIndex < businesses.length) businesses[editBizIndex] = entry; else businesses.unshift(entry);
+        localStorage.setItem(BUSINESSES_KEY, JSON.stringify(businesses)); el.businessModal.classList.add('hidden'); renderBusinesses(); showToast('Business saved.');
+      });
+      function addTimelineEntry(title, distKm, durMin) { if (!state.prefRecordTimeline) return; timelineLogs = [{ title, distKm: Number(distKm || 0).toFixed(1), durMin: Math.max(1, Math.round(durMin || 1)), at: new Date().toLocaleString() }, ...timelineLogs].slice(0, 50); try { localStorage.setItem(TIMELINE_KEY, JSON.stringify(timelineLogs)); } catch (e) {} renderTimeline(); }
+      function renderTimeline() { el.timelineList.innerHTML = timelineLogs.map(t => `<div class="p-2 rounded-xl bg-black/30 border border-white/10 flex items-center justify-between gap-2"><div class="min-w-0"><p class="font-bold text-white truncate">🛣️ ${t.title}</p><p class="text-[10px] text-sky-300/80">${t.at}</p></div><span class="text-[10px] font-extrabold text-emerald-300 shrink-0">${t.distKm} km • ${t.durMin}m</span></div>`).join('') || '<p class="text-sky-300/70">No trips recorded yet.</p>'; }
+      el.logCurrentTripBtn.addEventListener('click', () => { addTimelineEntry(`${state.travelMode.toUpperCase()} to ${activeRoute ? activeRoute.name : 'GPS'}`, tripDistanceKm || 0.5, tripSeconds / 60 || 2); showToast('Trip added to Timeline.'); });
+      el.clearTimelineBtn.addEventListener('click', () => { timelineLogs = []; localStorage.setItem(TIMELINE_KEY, '[]'); renderTimeline(); });
+      function renderHistory() {
+        el.mapHistoryList.innerHTML = mapHistory.map((h, i) => `<div class="p-2 rounded-xl bg-black/30 border border-white/10 flex items-center justify-between gap-2"><button type="button" data-hist="${i}" class="go-hist text-left font-bold text-white truncate flex-1 cursor-pointer">🕒 ${h.name}</button><span class="text-[9px] text-sky-300/70 shrink-0">${h.at}</span></div>`).join('') || '<p class="text-sky-300/70">No map history yet.</p>';
+        el.mapHistoryList.querySelectorAll('.go-hist').forEach(btn => btn.addEventListener('click', () => { const h = mapHistory[Number(btn.dataset.hist)]; buildRouteTo({ lat: h.lat, lon: h.lon, display_name: h.name }); switchTab('drive'); }));
+      }
+      el.clearHistoryBtn.addEventListener('click', () => { mapHistory = []; localStorage.setItem(HISTORY_KEY, '[]'); renderHistory(); });
+      el.profileNameInput.value = state.profileName || 'APEX Driver';
+      el.saveProfileNameBtn.addEventListener('click', () => { state.profileName = el.profileNameInput.value.trim() || 'APEX Driver'; saveState(); showToast('Profile saved.'); });
+      el.prefAutoFollow.checked = state.prefAutoFollow !== false; el.prefTrafficDefault.checked = state.prefTrafficDefault !== false; el.prefRecordTimeline.checked = state.prefRecordTimeline !== false;
+      el.prefAutoFollow.addEventListener('change', () => { state.prefAutoFollow = el.prefAutoFollow.checked; followGps = state.prefAutoFollow; saveState(); });
+      el.prefTrafficDefault.addEventListener('change', () => { state.prefTrafficDefault = el.prefTrafficDefault.checked; trafficEnabled = state.prefTrafficDefault; applyTomtomTileLayer(); saveState(); });
+      el.prefRecordTimeline.addEventListener('change', () => { state.prefRecordTimeline = el.prefRecordTimeline.checked; saveState(); });
+
+      function maneuverIcon(type, modifier) { if (type === 'arrive') return '🏁'; if (modifier && /left/i.test(modifier)) return '↰'; if (modifier && /right/i.test(modifier)) return '↱'; return '⬆'; }
+      function formatManeuverText(step) { const road = step.name ? ` onto ${step.name}` : ''; if (step.maneuver && step.maneuver.type === 'arrive') return 'Arrive at destination'; const mod = (step.maneuver && step.maneuver.modifier) || ''; if (/left/i.test(mod)) return `Turn left${road}`; if (/right/i.test(mod)) return `Turn right${road}`; return `Continue straight${road}`; }
+      async function fetchWithTimeout(url, opts = {}, ms = 7000) { const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), ms); try { return await fetch(url, Object.assign({}, opts, { signal: ctrl.signal })); } finally { clearTimeout(t); } }
+      async function searchVietmap(q) { const key = (state.vietmapKey || '').trim(); if (!key) return []; try { const res = await fetchWithTimeout(`https://maps.vietmap.vn/api/search/v3?apikey=${encodeURIComponent(key)}&text=${encodeURIComponent(q)}&focus=${currentLat},${currentLon}`); if (!res.ok) return []; const data = await res.json(); const out = []; for (const it of (data || []).slice(0, 5)) { if (it.ref_id) { const pr = await fetchWithTimeout(`https://maps.vietmap.vn/api/place/v3?apikey=${encodeURIComponent(key)}&refid=${encodeURIComponent(it.ref_id)}`, {}, 5000); if (pr.ok) { const p = await pr.json(); if (typeof p.lat === 'number' && typeof p.lng === 'number') out.push({ lat: p.lat, lon: p.lng, display_name: p.display || it.display || q, source: 'VIETMAP' }); } } } return out; } catch (e) { return []; } }
+      async function searchTomtom(q) { const key = (state.tomtomKey || '').trim(); if (!key) return []; try { const res = await fetchWithTimeout(`https://api.tomtom.com/search/2/search/${encodeURIComponent(q)}.json?key=${encodeURIComponent(key)}&limit=6&lat=${currentLat}&lon=${currentLon}`); if (!res.ok) return []; return (((await res.json()).results) || []).map(r => ({ lat: r.position.lat, lon: r.position.lon, display_name: (r.address && r.address.freeformAddress) || q, source: 'TomTom' })); } catch (e) { return []; } }
+      async function searchNominatim(q) { const urls = isInVietnam(currentLat, currentLon) ? [`https://nominatim.openstreetmap.org/search?format=json&limit=6&addressdetails=1&countrycodes=vn&q=${encodeURIComponent(q)}`, `https://nominatim.openstreetmap.org/search?format=json&limit=6&addressdetails=1&q=${encodeURIComponent(q)}`] : [`https://nominatim.openstreetmap.org/search?format=json&limit=6&addressdetails=1&q=${encodeURIComponent(q)}`]; for (const u of urls) { try { const res = await fetchWithTimeout(u, { headers: { Accept: 'application/json' } }); if (!res.ok) continue; const data = await res.json(); if (Array.isArray(data) && data.length) return data.map(it => ({ lat: Number(it.lat), lon: Number(it.lon), display_name: it.display_name, source: 'OSM' })); } catch (e) {} } return []; }
+      async function searchPhoton(q) { try { const res = await fetchWithTimeout(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6&lat=${currentLat}&lon=${currentLon}`); if (!res.ok) return []; return (((await res.json()).features) || []).map(f => { const [lon, lat] = (f.geometry && f.geometry.coordinates) || [], p = f.properties || {}; return (typeof lat === 'number' && typeof lon === 'number') ? { lat, lon, display_name: [p.name, p.street, p.city || p.state, p.country].filter(Boolean).join(', ') || q, source: 'Photon' } : null; }).filter(Boolean); } catch (e) { return []; } }
+      async function searchAddresses(query) {
+        const q = query.trim(); if (!q) return showToast('Enter an address to search.'); el.routeStatusBadge.textContent = 'Searching...';
+        const pipeline = isInVietnam(currentLat, currentLon) ? [searchVietmap, searchTomtom, searchNominatim, searchPhoton] : [searchTomtom, searchNominatim, searchPhoton, searchVietmap];
+        let items = []; for (const fn of pipeline) { items = await fn(q); if (items.length) break; }
+        if (!items.length) { el.routeStatusBadge.textContent = 'No match'; el.searchResultsList.innerHTML = '<p class="text-xs text-amber-300">No results found.</p>'; return; }
+        el.routeStatusBadge.textContent = `${items[0].source || 'Found'}: ${items.length}`;
+        el.searchResultsList.innerHTML = items.map((it, idx) => `<div class="p-2.5 rounded-xl bg-black/35 border border-white/10 space-y-2"><button type="button" data-route-idx="${idx}" class="w-full text-left cursor-pointer"><p class="text-xs font-extrabold text-white line-clamp-2">${it.display_name}</p><p class="text-[9px] text-sky-300/75 mt-0.5">${it.source || 'Search'}</p></button><div class="flex gap-1.5"><button type="button" data-route-idx="${idx}" class="flex-1 py-1.5 rounded-lg bg-emerald-500/25 border border-emerald-400/50 text-emerald-200 text-[10px] font-extrabold cursor-pointer">Route</button><button type="button" data-home-idx="${idx}" class="px-2.5 py-1.5 rounded-lg bg-sky-500/20 border border-sky-400/40 text-sky-100 text-[10px] font-bold cursor-pointer">Set Home</button><button type="button" data-work-idx="${idx}" class="px-2.5 py-1.5 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-200 text-[10px] font-bold cursor-pointer">Set Work</button></div></div>`).join('');
+        el.searchResultsList.querySelectorAll('[data-route-idx]').forEach(btn => btn.addEventListener('click', () => { const c = items[Number(btn.dataset.routeIdx)]; upsertPlace('🕒', c.display_name.split(',').slice(0, 2).join(', '), c.lat, c.lon); buildRouteTo(c); }));
+        el.searchResultsList.querySelectorAll('[data-home-idx]').forEach(btn => btn.addEventListener('click', () => { const c = items[Number(btn.dataset.homeIdx)]; upsertPlace('🏠', c.display_name.split(',').slice(0, 2).join(', '), c.lat, c.lon); showToast('Home set.'); }));
+        el.searchResultsList.querySelectorAll('[data-work-idx]').forEach(btn => btn.addEventListener('click', () => { const c = items[Number(btn.dataset.workIdx)]; upsertPlace('💼', c.display_name.split(',').slice(0, 2).join(', '), c.lat, c.lon); showToast('Work set.'); }));
+      }
+
+      async function buildRouteTo(destItem) {
+        const destLat = Number(destItem.lat), destLon = Number(destItem.lon), parts = destItem.display_name.split(',').map(s => s.trim()).filter(Boolean);
+        const destName = parts.slice(0, 2).join(', ') || 'Destination', destAddress = parts.join(', ');
+        recordHistory(destName, destLat, destLon); el.routeStatusBadge.textContent = 'Routing...';
+        try {
+          const profile = getOsrmProfile();
+          const res = await fetchWithTimeout(`https://router.project-osrm.org/route/v1/${profile}/${currentLon},${currentLat};${destLon},${destLat}?overview=full&geometries=geojson&steps=true`, {}, 9000);
+          const route = res.ok ? ((await res.json()).routes || [])[0] : null;
+          if (!route) { el.routeStatusBadge.textContent = 'Route Error'; return showToast('Could not calculate route.'); }
+          const coords = route.geometry.coordinates.map(([lon, lat]) => [lat, lon]), steps = (route.legs[0] && route.legs[0].steps) || [];
+          activeRoute = { name: destName, address: destAddress, lat: destLat, lon: destLon, coords, distanceM: route.distance, durationS: route.duration, steps };
+          drawColoredRoute(coords, isMotorizedMode() ? (trafficIndex === 0 ? 'clear' : trafficIndex === 2 ? 'heavy' : 'light') : 'clear');
+          L.marker([destLat, destLon], { icon: L.divIcon({ className: '', html: `<div style="background:#ffd700;color:#030f26;font-weight:900;font-size:11px;padding:3px 7px;border-radius:999px;border:2px solid #fff;">🏁</div>`, iconSize: [28, 28], iconAnchor: [14, 14] }) }).bindPopup(`<strong>${destName}</strong><br/>${destAddress}`).addTo(routeLayer);
+          map.fitBounds(L.latLngBounds(coords), { padding: [24, 24] });
+          el.selectedDestName.textContent = destName; el.selectedDestAddress.textContent = destAddress;
+          el.selectedRouteSummary.textContent = `${state.travelMode.toUpperCase()} (${profile}) • ${(route.distance / 1000).toFixed(1)} km • ETA: ${Math.max(1, Math.round(route.duration / 60))} min`;
+          el.routeStepsList.innerHTML = steps.slice(0, 12).map(s => `<div class="p-2 rounded-xl bg-black/30 border border-white/10 flex items-center justify-between gap-2 text-[11px]"><span class="text-white font-semibold truncate">${maneuverIcon(s.maneuver && s.maneuver.type, s.maneuver && s.maneuver.modifier)} ${formatManeuverText(s)}</span><span class="text-sky-300 font-bold shrink-0">${Math.round(s.distance)} m</span></div>`).join('');
+          el.selectedRouteCard.classList.remove('hidden'); el.routeStatusBadge.textContent = 'Route Ready';
+          updateRouteTrafficBar(); pullRealtimeOverpassData(currentLat, currentLon, true); if (isMotorizedMode()) pullTomtomFlowData(currentLat, currentLon);
+        } catch (e) { el.routeStatusBadge.textContent = 'Route Error'; showToast('Routing timed out.'); }
+      }
+
+      function stopNavigation() { navigating = false; if (simRouteTimer) { clearInterval(simRouteTimer); simRouteTimer = null; } el.navGuidanceBanner.classList.add('hidden'); el.startNavBtn.textContent = 'Start Navigation'; syncHudOffsets(); }
+      function updateNavigationGuidance(lat, lon) {
+        updateRouteTrafficBar(); if (!navigating || !activeRoute) return;
+        const remM = distanceMeters(lat, lon, activeRoute.lat, activeRoute.lon);
+        if (remM < 45) {
+          upsertPlace('🅿️', `Parked at ${activeRoute.name}`, lat, lon);
+          addTimelineEntry(`Arrived at ${activeRoute.name}`, navStartLat !== null ? distanceMeters(navStartLat, navStartLon, lat, lon) / 1000 : (activeRoute.distanceM || 500) / 1000, (Date.now() - navStartedAt) / 60000);
+          speakLocalizedAlert(t('arrivedAlert'), 0, true); showToast('Arrived & logged to Timeline.'); stopNavigation(); return;
+        }
+        const steps = activeRoute.steps || [], activeStep = steps[0] || null;
+        const fallbackSpeed = state.travelMode === 'hike' ? 4.2 : state.travelMode === 'walk' ? 5.0 : state.travelMode === 'moto' ? 36 : 50;
+        const etaMin = Math.max(1, Math.round((remM / 1000) / Math.max(4, currentSpeedKmh || fallbackSpeed) * 60));
+        el.navInstructionText.textContent = activeStep ? formatManeuverText(activeStep) : `Head to ${activeRoute.name}`;
+        el.navMetaText.textContent = `${(remM / 1000).toFixed(1)} km left • ETA ~${etaMin} min`;
+        el.navGuidanceBanner.classList.remove('hidden'); syncHudOffsets();
+      }
+
+      el.searchAddressBtn.addEventListener('click', () => searchAddresses(el.addressSearchInput.value));
+      el.addressSearchInput.addEventListener('keydown', e => { if (e.key === 'Enter') searchAddresses(el.addressSearchInput.value); });
+      el.clearRouteBtn.addEventListener('click', () => { stopNavigation(); activeRoute = null; routeSegments = []; routeLayer.clearLayers(); el.selectedRouteCard.classList.add('hidden'); updateRouteTrafficBar(); });
+      el.startNavBtn.addEventListener('click', () => { if (!activeRoute) return; if (navigating) return stopNavigation(); navigating = true; followGps = state.prefAutoFollow !== false; navStartLat = currentLat; navStartLon = currentLon; navStartedAt = Date.now(); el.startNavBtn.textContent = 'Stop Navigation'; switchTab('drive'); updateNavigationGuidance(currentLat, currentLon); });
+      el.stopNavBannerBtn.addEventListener('click', stopNavigation);
+      el.simRouteBtn.addEventListener('click', () => {
+        if (!activeRoute || !activeRoute.coords.length) return showToast('Search & select a route first.');
+        if (simRouteTimer) { clearInterval(simRouteTimer); simRouteTimer = null; return; }
+        navigating = true; followGps = state.prefAutoFollow !== false; navStartLat = currentLat; navStartLon = currentLon; navStartedAt = Date.now(); simRouteIdx = 0; switchTab('drive');
+        const simSpeed = state.travelMode === 'drive' ? 52 : state.travelMode === 'moto' ? 42 : state.travelMode === 'hike' ? 4.5 : 5.5;
+        simRouteTimer = setInterval(() => {
+          if (simRouteIdx >= activeRoute.coords.length) { clearInterval(simRouteTimer); simRouteTimer = null; updateNavigationGuidance(activeRoute.lat, activeRoute.lon); return; }
+          const [lat, lon] = activeRoute.coords[simRouteIdx]; simRouteIdx += Math.max(1, Math.floor(activeRoute.coords.length / 80));
+          const segBearing = bearingDeg(currentLat, currentLon, lat, lon); prevLat = currentLat; prevLon = currentLon; currentLat = lat; currentLon = lon;
+          currentSpeedKmh = simSpeed; el.simSpeedSlider.value = String(Math.min(getGaugeMaxKmh(), Math.round(simSpeed)));
+          carMarker.setLatLng([currentLat, currentLon]); applyVehicleHeading(segBearing); drawOfflineRadarFallback(); map.panTo([currentLat, currentLon], { animate: true });
+          renderSpeedHUD(); updateNavigationGuidance(currentLat, currentLon); checkProximitySigns(currentLat, currentLon, currentHeading, true);
+        }, 700);
+      });
+
+      function getAllSigns() { const merged = [...staticSigns, ...customSigns, ...liveOsmSigns], deduped = []; for (const s of merged) { if (!deduped.some(x => x.type === s.type && distanceMeters(x.lat, x.lon, s.lat, s.lon) < 35)) deduped.push(s); } return deduped; }
+      function distanceMeters(lat1, lon1, lat2, lon2) { const R = 6371000, toRad = d => d * Math.PI / 180, a = Math.sin(toRad(lat2 - lat1) / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(toRad(lon2 - lon1) / 2) ** 2; return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)); }
+      function bearingDeg(lat1, lon1, lat2, lon2) { const toRad = d => d * Math.PI / 180; return (Math.atan2(Math.sin(toRad(lon2 - lon1)) * Math.cos(toRad(lat2)), Math.cos(toRad(lat1)) * Math.sin(toRad(lat2)) - Math.sin(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.cos(toRad(lon2 - lon1))) * 180 / Math.PI + 360) % 360; }
+      function angleDiff(a, b) { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; }
+      function refreshMapAndSignList() {
+        const all = getAllSigns(), camCount = all.filter(s => s.type === 'camera').length; signMarkersLayer.clearLayers(); el.cameraCountBadge.textContent = `${camCount} Cams • ${livePois.length} POI`;
+        all.forEach(s => { const html = s.type === 'camera' ? `<div style="background:#f59e0b;color:#000;font-weight:900;font-size:10px;padding:2px 6px;border-radius:999px;border:2px solid #fff;">📷${s.limitKmh || ''}</div>` : `<div style="background:#fff;color:#000;font-weight:900;font-size:10px;width:24px;height:24px;border-radius:50%;border:3px solid #dc2626;display:flex;align-items:center;justify-content:center;">${s.limitKmh || 60}</div>`; L.marker([s.lat, s.lon], { icon: L.divIcon({ className: '', html, iconSize: [28, 28], iconAnchor: [14, 14] }) }).bindPopup(`<strong>${s.label}</strong>`).addTo(signMarkersLayer); });
+        const filtered = all.map(s => Object.assign({}, s, { dist: Math.round(distanceMeters(currentLat, currentLon, s.lat, s.lon)) })).filter(s => listFilter === 'all' || s.type === 'camera').sort((a, b) => a.dist - b.dist);
+        el.nearbySignsList.innerHTML = filtered.slice(0, 50).map(s => `<div class="p-2.5 rounded-xl bg-black/30 border border-white/10 flex items-center justify-between gap-2 text-xs"><div class="min-w-0"><p class="font-bold text-white truncate">${s.type === 'camera' ? '📷' : '🛑'} ${s.label}</p><p class="text-[10px] text-sky-300">In ${s.dist} m</p></div><span class="w-8 h-8 rounded-full bg-white text-black font-black text-xs border-[3px] border-red-600 flex items-center justify-center">${s.limitKmh || 60}</span></div>`).join('') || '<p class="text-xs text-sky-300/70">No cameras/signs yet.</p>';
+      }
+      fetch('./data/vn-signs.json').then(r => r.ok ? r.json() : []).then(list => { staticSigns = (Array.isArray(list) ? list : []).map(x => Object.assign({ source: 'APEX VN DB' }, x)); refreshMapAndSignList(); }).catch(() => {});
+
+      function renderProximityBanner(closest) {
+        upcomingSign = closest || null;
+        if (!closest || !isMotorizedMode()) { el.proximityBanner.classList.add('hidden'); el.nextSignCountdownLabel.textContent = 'Next: -- m'; lastAnnouncedSignId = ''; updateMapStatusSubline(); syncHudOffsets(); return; }
+        const meters = Math.round(closest.dist), signLimit = Number(closest.limitKmh) || state.roadSpeedLimitKmh || 60;
+        el.nextSignCountdownLabel.textContent = `Next: ${meters} m → ${convertSpeed(signLimit)}`;
+        el.proximityTitle.textContent = closest.label; el.proximityDist.textContent = `In ${meters} m • Limit ${convertSpeed(signLimit)} ${state.unit}`; el.proximityLimitPill.textContent = convertSpeed(signLimit);
+        el.proximityBanner.classList.remove('hidden'); if (closest.type === 'camera') playRadarBeep();
+        if (lastAnnouncedSignId !== closest.id) { lastAnnouncedSignId = closest.id; speakLocalizedAlert(t('aheadAlert', { label: closest.label, meters }), 3500); }
+        updateMapStatusSubline(); syncHudOffsets();
+      }
+      function checkProximitySigns(lat, lon, heading, movedEnough) {
+        if (!isMotorizedMode()) return renderProximityBanner(null);
+        let closest = null;
+        for (const s of getAllSigns()) { const dist = distanceMeters(lat, lon, s.lat, s.lon), radius = s.alertRadiusM || (s.type === 'camera' ? 750 : 500); if (dist > radius) continue; if (movedEnough && typeof heading === 'number' && !Number.isNaN(heading) && angleDiff(heading, bearingDeg(lat, lon, s.lat, s.lon)) > 85) continue; if (!closest || dist < closest.dist) closest = Object.assign({}, s, { dist }); }
+        renderProximityBanner(closest);
+      }
+      function parseMaxspeedTag(rawTag) { const parsed = parseInt(String(rawTag || ''), 10); return (Number.isNaN(parsed) || parsed < 10 || parsed > 200) ? null : parsed; }
+      function inferVnRoadLimit(tags) { const hw = (tags && tags.highway) || ''; return hw === 'motorway' ? 120 : (hw === 'trunk' || hw === 'primary') ? 80 : (hw === 'secondary' || hw === 'tertiary') ? 60 : 50; }
+      function formatOsmAddress(tags) { if (!tags) return ''; return [[tags['addr:housenumber'], tags['addr:street']].filter(Boolean).join(' '), tags['addr:suburb'] || tags['addr:district'] || tags['addr:city'] || ''].filter(Boolean).join(', '); }
+
+      async function pullRealtimeOverpassData(lat, lon, force = false) {
+        const now = Date.now(); if (!force && now - lastOverpassFetch < 16000) return; lastOverpassFetch = now;
+        const q = `[out:json][timeout:18];(way(around:45,${lat},${lon})["highway"];node(around:4000,${lat},${lon})["highway"="speed_camera"];node(around:4000,${lat},${lon})["enforcement"="maxspeed"];node(around:4000,${lat},${lon})["traffic_sign"~"maxspeed|speed|city_limit",i];nwr(around:2600,${lat},${lon})["amenity"~"charging_station|fuel|parking|restaurant|fast_food|cafe|hospital|clinic|pharmacy|bank|atm|car_wash|school"];nwr(around:2600,${lat},${lon})["shop"~"mall|supermarket|convenience|department_store"];nwr(around:2600,${lat},${lon})["public_transport"="station"];nwr(around:2600,${lat},${lon})["railway"="station"];nwr(around:2600,${lat},${lon})["tourism"="hotel"];nwr(around:2600,${lat},${lon})["leisure"="park"];nwr(around:2600,${lat},${lon})["landuse"="residential"];);out center 180;`;
+        for (let attempt = 0; attempt < OVERPASS_MIRRORS.length; attempt += 1) {
+          try {
+            const res = await fetch(`${OVERPASS_MIRRORS[(overpassMirrorIdx + attempt) % OVERPASS_MIRRORS.length]}?data=${encodeURIComponent(q)}`); if (!res.ok) continue;
+            const els = (await res.json()).elements || [], road = els.find(e => e.type === 'way' && e.tags && DRIVABLE_HIGHWAYS.has(e.tags.highway));
+            if (road) { el.roadNameLabel.textContent = `Road: ${road.tags.name || road.tags.ref || road.tags.highway}`; const parsed = parseMaxspeedTag(road.tags['maxspeed:forward'] || road.tags.maxspeed); const est = parsed || inferVnRoadLimit(road.tags); state.roadSpeedLimitKmh = est; activeLimitKmh = est; el.signSourceTag.textContent = parsed ? 'OSM' : 'EST'; saveState(); renderPresetButtons(); renderSpeedHUD(); }
+            liveOsmSigns = els.filter(e => e.type === 'node' && e.tags && (e.tags.highway === 'speed_camera' || e.tags.enforcement === 'maxspeed' || e.tags.traffic_sign)).map(n => { const isCam = n.tags.highway === 'speed_camera' || n.tags.enforcement === 'maxspeed', lim = parseMaxspeedTag(n.tags.maxspeed) || state.roadSpeedLimitKmh; return { id: `osm-${n.id}`, type: isCam ? 'camera' : 'speed_sign', label: `${isCam ? 'Camera' : 'Sign'} (${lim})`, limitKmh: lim, lat: n.lat, lon: n.lon, source: 'OSM Live' }; });
+            livePois = els.map(e => { const latP = e.lat || (e.center && e.center.lat), lonP = e.lon || (e.center && e.center.lon), t = e.tags || {}; if (!latP || !lonP) return null; let kind = null, fallbackName = null; if (t.amenity === 'charging_station') { kind = 'charging_station'; fallbackName = 'EV Charging'; } else if (t.amenity === 'fuel') { kind = 'fuel'; fallbackName = 'Fuel'; } else if (t.amenity === 'parking') { kind = 'parking'; fallbackName = 'Parking'; } else if (t.amenity === 'restaurant' || t.amenity === 'fast_food') { kind = 'restaurant'; fallbackName = 'Food'; } else if (t.amenity === 'cafe') { kind = 'cafe'; fallbackName = 'Cafe'; } else if (t.amenity === 'hospital' || t.amenity === 'clinic') { kind = 'hospital'; fallbackName = 'Hospital'; } else if (t.amenity === 'pharmacy') { kind = 'pharmacy'; fallbackName = 'Pharmacy'; } else if (t.amenity === 'bank' || t.amenity === 'atm') { kind = 'bank'; fallbackName = 'Bank/ATM'; } else if (t.amenity === 'school') { kind = 'school'; fallbackName = 'School'; } else if (t.amenity === 'car_wash') { kind = 'car_wash'; fallbackName = 'Car Wash'; } else if (t.shop) { kind = 'shopping'; fallbackName = 'Shop'; } else if (t.public_transport === 'station' || t.railway === 'station') { kind = 'transit'; fallbackName = 'Transit'; } else if (t.tourism === 'hotel') { kind = 'hotel'; fallbackName = 'Hotel'; } else if (t.leisure === 'park') { kind = 'park'; fallbackName = 'Park'; } else if (t.landuse === 'residential') { kind = 'residential'; fallbackName = 'Homes'; } return kind ? { id: `${e.type}-${e.id}`, lat: latP, lon: lonP, kind, name: t.name || fallbackName, address: formatOsmAddress(t) } : null; }).filter(Boolean);
+            renderPoiMarkers(); if (!el.poiDropdownPanel.classList.contains('hidden')) renderPoiDropdownPlaces(); refreshMapAndSignList(); checkProximitySigns(currentLat, currentLon, currentHeading, prevLat !== null); return;
+          } catch (e) {}
+        }
+      }
+
+      async function updateOfflineStats() { if (!('caches' in window)) return; const c = await caches.open(OFFLINE_CACHE), keys = await c.keys(); el.offlineCacheCount.textContent = `${keys.length} tiles`; el.savedRegionsList.innerHTML = savedRegions.map(r => `<div class="p-1.5 rounded-lg bg-black/30 border border-white/10">${r.name} (z${r.zoom})</div>`).join('') || '<p class="text-sky-300/70">No cached regions yet.</p>'; }
+      el.downloadRegionBtn.addEventListener('click', () => requirePro(async () => { if (!('caches' in window)) return showToast('Cache unavailable.'); const c = await caches.open(OFFLINE_CACHE), z = map.getZoom(), center = map.getCenter(), lon2tile = (l, z) => Math.floor((l + 180) / 360 * (1 << z)), lat2tile = (a, z) => Math.floor((1 - Math.log(Math.tan(a * Math.PI / 180) + 1 / Math.cos(a * Math.PI / 180)) / Math.PI) / 2 * (1 << z)), cx = lon2tile(center.lng, z), cy = lat2tile(center.lat, z), urls = []; for (let dx = -1; dx <= 1; dx += 1) for (let dy = -1; dy <= 1; dy += 1) urls.push(`https://tile.openstreetmap.org/${z}/${cx + dx}/${cy + dy}.png`); await Promise.all(urls.map(u => fetch(u).then(res => res.ok && c.put(u, res)).catch(() => {}))); savedRegions.unshift({ name: el.regionNameInput.value.trim() || 'Current Area', zoom: z }); localStorage.setItem(REGIONS_KEY, JSON.stringify(savedRegions.slice(0, 10))); updateOfflineStats(); showToast('Regional tiles cached.'); }));
+      el.clearOfflineCacheBtn.addEventListener('click', async () => { if ('caches' in window) await caches.delete(OFFLINE_CACHE); savedRegions = []; localStorage.setItem(REGIONS_KEY, '[]'); updateOfflineStats(); showToast('Offline cache cleared.'); });
+      el.androidAutoInfoBtn.addEventListener('click', () => showToast('Android Auto requires native Car App Library in APK; audio streams via BT.'));
+      el.carPlayInfoBtn.addEventListener('click', () => showToast('CarPlay requires Apple CarPlay entitlement; audio streams via BT.'));
+
+      function convertSpeed(kmh) { return state.unit === 'mph' ? Math.round(kmh * 0.621371) : Math.round(kmh); }
+      function convertDist(km) { return state.unit === 'mph' ? (km * 0.621371).toFixed(1) : km.toFixed(1); }
+      function renderTrafficWidget() { const c = trafficStates[trafficIndex]; el.trafficStatusText.textContent = c.label; el.trafficStatusText.className = `font-black ${c.color}`; }
+
+      function renderSpeedHUD() {
+        const displaySpeed = convertSpeed(currentSpeedKmh), displayLimit = convertSpeed(activeLimitKmh), gaugeMax = getGaugeMaxKmh();
+        const isOverspeed = isMotorizedMode() && currentSpeedKmh > activeLimitKmh;
+        el.speedValueText.textContent = displaySpeed; el.speedUnitText.textContent = state.unit; el.speedLimitNumber.textContent = displayLimit;
+        el.simSliderReadout.textContent = `${displaySpeed} ${state.unit}`;
+        el.gaugeProgressArc.style.strokeDashoffset = GAUGE_ARC_LENGTH - (Math.min(Math.max(currentSpeedKmh / gaugeMax, 0), 1) * GAUGE_ARC_LENGTH);
+        el.gaugeProgressArc.setAttribute('stroke', isOverspeed ? 'url(#dangerGradient)' : 'url(#speedGradient)');
+        if (isOverspeed) { el.overspeedText.textContent = t('speedLimitAlert', { limit: displayLimit, unit: state.unit }); el.overspeedBanner.classList.remove('hidden'); speakLocalizedAlert(t('speedLimitAlert', { limit: displayLimit, unit: state.unit })); }
+        else el.overspeedBanner.classList.add('hidden');
+        updateRouteTrafficBar(); syncHudOffsets();
+        if (currentSpeedKmh > maxSpeedKmh) maxSpeedKmh = currentSpeedKmh;
+        if (currentSpeedKmh > 0) { speedSamples.push(currentSpeedKmh); if (speedSamples.length > 200) speedSamples.shift(); }
+        el.statMaxSpeed.textContent = convertSpeed(maxSpeedKmh); el.statAvgSpeed.textContent = convertSpeed(speedSamples.length ? speedSamples.reduce((a, b) => a + b, 0) / speedSamples.length : 0);
+        el.tripDistanceVal.textContent = convertDist(tripDistanceKm); el.tripDistUnit.textContent = state.unit === 'mph' ? 'mi' : 'km';
+        document.querySelectorAll('.stat-unit').forEach(n => { n.textContent = state.unit; });
+        sendTelemetryOverBt();
+      }
+      function renderPresetButtons() { el.presetLimitGrid.innerHTML = ''; SPEED_PRESETS.forEach(limit => { const btn = document.createElement('button'); btn.type = 'button'; btn.className = activeLimitKmh === limit ? 'py-2.5 rounded-xl bg-red-600 text-white font-black text-sm border-2 border-white cursor-pointer' : 'py-2.5 rounded-xl bg-black/30 text-sky-100 font-bold text-sm border border-white/15 cursor-pointer'; btn.textContent = `${convertSpeed(limit)}`; btn.addEventListener('click', () => { state.roadSpeedLimitKmh = limit; activeLimitKmh = limit; el.signSourceTag.textContent = 'MAN'; saveState(); renderPresetButtons(); renderSpeedHUD(); }); el.presetLimitGrid.appendChild(btn); }); }
+
+      el.cycleTrafficBtn.addEventListener('click', () => { trafficIndex = (trafficIndex + 1) % trafficStates.length; renderTrafficWidget(); if (activeRoute && activeRoute.coords) drawColoredRoute(activeRoute.coords, trafficIndex === 0 ? 'clear' : trafficIndex === 2 ? 'heavy' : 'light'); updateRouteTrafficBar(); });
+      el.speedSignBtn.addEventListener('click', () => { const nextLimit = SPEED_PRESETS[(SPEED_PRESETS.indexOf(activeLimitKmh) + 1) % SPEED_PRESETS.length]; state.roadSpeedLimitKmh = nextLimit; activeLimitKmh = nextLimit; el.signSourceTag.textContent = 'MAN'; saveState(); renderPresetButtons(); renderSpeedHUD(); });
+      el.toggleSimBtn.addEventListener('click', () => { state.simMode = !state.simMode; saveState(); el.simBtnLabel.textContent = state.simMode ? t('simOn') : t('sim'); updateRouteTrafficBar(); });
+      el.simSpeedSlider.addEventListener('input', e => { currentSpeedKmh = Number(e.target.value); renderSpeedHUD(); });
+      el.scanRadarNowBtn.addEventListener('click', () => { showToast('Scanning cameras, POIs, weather, barometer & UV...'); pullRealtimeOverpassData(currentLat, currentLon, true); pullTomtomFlowData(currentLat, currentLon); pullRealtimeWeather(currentLat, currentLon, true); });
+
+      el.toggleGpsBtn.addEventListener('click', () => {
+        ensureAudioCtxForBeep(); refreshVoices();
+        if (gpsWatchId !== null) { navigator.geolocation.clearWatch(gpsWatchId); gpsWatchId = null; el.gpsBtnLabel.textContent = t('gps'); el.gpsStatusDot.className = 'w-2 h-2 rounded-full bg-amber-400'; el.gpsStatusLabel.textContent = 'STOP'; return; }
+        if (!('geolocation' in navigator)) return showToast('GPS not supported.');
+        el.gpsBtnLabel.textContent = t('stopGps'); el.gpsStatusDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse'; el.gpsStatusLabel.textContent = 'LIVE';
+        gpsWatchId = navigator.geolocation.watchPosition(pos => {
+          const newLat = pos.coords.latitude, newLon = pos.coords.longitude, moved = prevLat !== null ? distanceMeters(prevLat, prevLon, newLat, newLon) : 0;
+          const speedKmh = (typeof pos.coords.speed === 'number' && !Number.isNaN(pos.coords.speed)) ? Math.max(0, pos.coords.speed * 3.6) : currentSpeedKmh;
+          const snapped = getRouteSnappedBearing(newLat, newLon);
+          if (snapped !== null) applyVehicleHeading(snapped);
+          else if (speedKmh >= getHeadingLockSpeedKmh() && typeof pos.coords.heading === 'number' && !Number.isNaN(pos.coords.heading)) applyVehicleHeading(pos.coords.heading);
+          else if (moved > 5) applyVehicleHeading(bearingDeg(prevLat, prevLon, newLat, newLon));
+          prevLat = currentLat; prevLon = currentLon; currentLat = newLat; currentLon = newLon;
+          carMarker.setLatLng([currentLat, currentLon]); drawOfflineRadarFallback();
+          if (followGps) map.panTo([currentLat, currentLon], { animate: true });
+          el.accuracyLabel.textContent = `±${pos.coords.accuracy ? Math.round(pos.coords.accuracy) : '--'}m`;
+          if (typeof pos.coords.speed === 'number' && !Number.isNaN(pos.coords.speed)) { currentSpeedKmh = speedKmh; el.simSpeedSlider.value = String(Math.min(getGaugeMaxKmh(), Math.round(currentSpeedKmh))); renderSpeedHUD(); }
+          updateRegionApiBadge(); updateNavigationGuidance(currentLat, currentLon); checkProximitySigns(currentLat, currentLon, currentHeading, moved > 5);
+          pullRealtimeOverpassData(currentLat, currentLon, false); pullTomtomFlowData(currentLat, currentLon); pullRealtimeWeather(currentLat, currentLon, false);
+        }, () => showToast('GPS unavailable.'), { enableHighAccuracy: true, maximumAge: 1000, timeout: 10000 });
+      });
+
+      setInterval(() => {
+        updateRealtimeClockAndCalendar();
+        if (currentSpeedKmh > 0) { tripSeconds += 1; tripDistanceKm += currentSpeedKmh / 3600; el.tripTimeVal.textContent = `${String(Math.floor(tripSeconds / 60)).padStart(2, '0')}:${String(tripSeconds % 60).padStart(2, '0')}`; el.tripDistanceVal.textContent = convertDist(tripDistanceKm); }
+      }, 1000);
+
+      el.filterAllBtn.addEventListener('click', () => { listFilter = 'all'; refreshMapAndSignList(); });
+      el.filterCamBtn.addEventListener('click', () => { listFilter = 'camera'; refreshMapAndSignList(); });
+      el.testCamAlertBtn.addEventListener('click', () => { switchTab('drive'); lastAnnouncedSignId = ''; renderProximityBanner({ id: 'test-cam', type: 'camera', label: 'Speed Camera Test (60)', limitKmh: 60, dist: 320 }); });
+      el.quickReportBtn.addEventListener('click', () => el.pinModal.classList.remove('hidden'));
+      el.closePinModalBtn.addEventListener('click', () => el.pinModal.classList.add('hidden'));
+      el.confirmPinBtn.addEventListener('click', () => { const anchor = el.pinAnchorSelect.value === 'gps' ? { lat: currentLat, lng: currentLon } : map.getCenter(); customSigns.push({ id: `pin-${Date.now()}`, type: el.pinTypeSelect.value, label: el.pinNoteInput.value.trim() || `${el.pinTypeSelect.value} ${el.pinLimitSelect.value}`, limitKmh: Number(el.pinLimitSelect.value), lat: anchor.lat, lon: anchor.lng, source: 'User Pinned' }); localStorage.setItem(CUSTOM_SIGNS_KEY, JSON.stringify(customSigns)); el.pinNoteInput.value = ''; el.pinModal.classList.add('hidden'); refreshMapAndSignList(); showToast('Pin saved.'); });
+      el.exportSignsBtn.addEventListener('click', () => requirePro(() => { const blob = new Blob([JSON.stringify({ signs: getAllSigns(), savedPlaces, businesses, timelineLogs }, null, 2)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'apex-pro-backup.json'; a.click(); }));
+      el.vietmapKeyInput.value = state.vietmapKey || '';
+      el.saveVietmapKeyBtn.addEventListener('click', () => requirePro(() => { state.vietmapKey = el.vietmapKeyInput.value.trim(); saveState(); updateRegionApiBadge(); showToast('VIETMAP key saved.'); }));
+      el.tomtomKeyInput.value = state.tomtomKey || '';
+      el.saveTomtomKeyBtn.addEventListener('click', () => requirePro(() => { state.tomtomKey = el.tomtomKeyInput.value.trim(); saveState(); applyTomtomTileLayer(); pullTomtomFlowData(currentLat, currentLon); updateRegionApiBadge(); showToast('TomTom key saved.'); }));
+      el.soundToggleBtn.addEventListener('click', () => { state.soundAlerts = !state.soundAlerts; saveState(); el.soundToggleKnob.style.transform = state.soundAlerts ? 'translateX(24px)' : 'translateX(0px)'; });
+      function renderUnitButtons() { el.unitKmhBtn.className = state.unit === 'km/h' ? 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-sky-500 text-white cursor-pointer' : 'px-3 py-1.5 rounded-lg text-xs font-extrabold text-sky-200/75 cursor-pointer'; el.unitMphBtn.className = state.unit === 'mph' ? 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-sky-500 text-white cursor-pointer' : 'px-3 py-1.5 rounded-lg text-xs font-extrabold text-sky-200/75 cursor-pointer'; }
+      el.unitKmhBtn.addEventListener('click', () => { state.unit = 'km/h'; saveState(); renderUnitButtons(); renderPresetButtons(); renderSpeedHUD(); pullRealtimeWeather(currentLat, currentLon, true); });
+      el.unitMphBtn.addEventListener('click', () => { state.unit = 'mph'; saveState(); renderUnitButtons(); renderPresetButtons(); renderSpeedHUD(); pullRealtimeWeather(currentLat, currentLon, true); });
+      el.licenceBadgeBtn.addEventListener('click', () => el.licenceModal.classList.remove('hidden'));
+      el.closeLicenceModalBtn.addEventListener('click', () => el.licenceModal.classList.add('hidden'));
+      el.buyProLifetimeBtn.addEventListener('click', () => { if (window.ApexBilling && typeof window.ApexBilling.launchProPurchase === 'function') return window.ApexBilling.launchProPurchase(); state.licenceMode = 'pro'; window.__APEX_PLAY_PRO__ = true; saveState(); enforceLicenceGate(false); el.licenceModal.classList.add('hidden'); showToast('PRO Lifetime active.'); });
+      el.simulateExpiredBtn.addEventListener('click', () => { state.licenceMode = 'basic'; window.__APEX_PLAY_PRO__ = false; saveState(); enforceLicenceGate(true); });
+      el.resetTrialBtn.addEventListener('click', () => { state.licenceMode = 'trial'; state.trialStartedAt = Date.now(); saveState(); enforceLicenceGate(false); });
+
+      let deferredInstallPrompt = null;
+      window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstallPrompt = e; });
+      el.installPwaBtn.addEventListener('click', async () => { if (!deferredInstallPrompt) return showToast('Open browser menu → Add to Home Screen.'); deferredInstallPrompt.prompt(); await deferredInstallPrompt.userChoice; deferredInstallPrompt = null; });
+      window.addEventListener('resize', () => { syncHudOffsets(); map.invalidateSize(); });
+
+      mountBaseTileLayer(); updateBtUi(false); renderVehiclePickerUi(); updateRegionApiBadge(); updateCompassReadout(0);
+      applyLanguageUi(); enforceLicenceGate(false); renderUnitButtons(); renderPresetButtons(); renderTrafficWidget();
+      renderTravelModeUi(); initHardwareBarometer(); renderBaroAndUvUi();
+      renderSavedPlaces(); renderBusinesses(); renderTimeline(); renderHistory(); refreshMapAndSignList(); updateOfflineStats();
+      pullRealtimeOverpassData(currentLat, currentLon, true); pullRealtimeWeather(currentLat, currentLon, true);
+      syncHudOffsets(); setTimeout(() => map.invalidateSize(), 120);
     })();
   </script>
 </body>
