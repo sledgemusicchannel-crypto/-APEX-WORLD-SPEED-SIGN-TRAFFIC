@@ -445,9 +445,9 @@
               </div>
             </div>
 
-            <button id="speedSignBtn" type="button" class="hud-speed-anchor cursor-pointer" title="Tap to cycle speed limit">
+            <button id="speedSignBtn" type="button" class="hud-speed-anchor cursor-pointer" title="Tap to cycle speed limit • Hold to save road override">
               <span class="speed-sign w-14 h-14 text-xl"><span id="speedLimitNumber">60</span></span>
-              <span id="signSourceTag" class="mt-0.5 px-1.5 py-0.5 rounded bg-slate-950/95 border border-white/15 text-[9px] font-extrabold text-amber-300">EST</span>
+              <span id="signSourceTag" class="mt-0.5 px-1.5 py-0.5 rounded bg-slate-950/95 border border-white/15 text-[9px] font-extrabold text-amber-300">EST?</span>
               <span id="nextSignCountdownLabel" class="text-[9px] font-bold text-white bg-black/80 px-1.5 rounded mt-0.5 whitespace-nowrap">Next: -- m</span>
             </button>
 
@@ -957,6 +957,7 @@
       const GAUGE_ARC_LENGTH = 180;
       const STORAGE_KEY = 'apex_world_nav_v10';
       const CUSTOM_SIGNS_KEY = 'apex_world_custom_signs_v1';
+      const ROAD_OVERRIDE_KEY = 'apex_world_road_overrides_v1';
       const SAVED_PLACES_KEY = 'apex_world_saved_places_v1';
       const BUSINESSES_KEY = 'apex_world_businesses_v1';
       const TIMELINE_KEY = 'apex_world_timeline_v1';
@@ -1071,13 +1072,15 @@
       let currentLat = 10.9035, currentLon = 106.8950, prevLat = null, prevLon = null, currentHeading = 0, continuousHeading = 0, followGps = Boolean(state.prefAutoFollow);
       let lastAutoZoomAt = 0;
       let currentSpeedKmh = 0, activeLimitKmh = state.roadSpeedLimitKmh || 60, upcomingSign = null;
+      let currentRoadName = 'road', lastRoadUrbanZone = false, pendingLimitCandidate = null, pendingLimitCount = 0;
       let maxSpeedKmh = 0, speedSamples = [], tripDistanceKm = 0, tripSeconds = 0;
-      let pressureHpa = null, pressureSource = 'pending', baroSensor = null;
+      let pressureHpa = null, pressureSource = 'pending', baroSensor = null, baroHasReading = false;
       let uvIndexVal = null, uvSource = 'Open-Meteo';
       let gpsWatchId = null, lastOverpassFetch = 0, overpassMirrorIdx = 0, lastTomtomFetch = 0, lastWeatherFetch = 0;
       let lastVoiceTime = 0, lastBeepTime = 0, lastAnnouncedSignId = '', listFilter = 'all', poiFilter = 'all';
       let staticSigns = [], liveOsmSigns = [], livePois = [], selectedPoi = null;
       let customSigns = safeJsonParse(localStorage.getItem(CUSTOM_SIGNS_KEY) || '[]', []);
+      let roadOverrides = safeJsonParse(localStorage.getItem(ROAD_OVERRIDE_KEY) || '{}', {});
       let savedPlaces = safeJsonParse(localStorage.getItem(SAVED_PLACES_KEY) || '[]', []);
       let businesses = safeJsonParse(localStorage.getItem(BUSINESSES_KEY) || '[]', []);
       let timelineLogs = safeJsonParse(localStorage.getItem(TIMELINE_KEY) || '[]', []);
@@ -1254,6 +1257,7 @@
             if (typeof sensor.pressure === 'number' && !Number.isNaN(sensor.pressure)) {
               pressureHpa = sensor.pressure * 10;
               pressureSource = 'HW Barometer';
+              baroHasReading = true;
               renderBaroAndUvUi();
             }
           });
@@ -1286,6 +1290,7 @@
           renderTravelModeUi();
           const modeMap = { drive: 'Drive', moto: 'Moto', walk: 'Walk', hike: 'Hike' };
           showToast(t('modeToast', { mode: modeMap[state.travelMode] || 'Drive' }));
+          pullRealtimeOverpassData(currentLat, currentLon, true);
           if (activeRoute) buildRouteTo({ lat: activeRoute.lat, lon: activeRoute.lon, display_name: activeRoute.address || activeRoute.name }, { fit: false });
         });
       });
@@ -1330,7 +1335,7 @@
           const icon = weatherCodeToIcon(Number(cur.weather_code || 0)), wind = Math.round(Number(cur.wind_speed_10m || 0));
           if (el.weatherIconLabel) el.weatherIconLabel.textContent = icon;
           if (el.weatherTempLabel) el.weatherTempLabel.textContent = tempDisplay;
-          if ((!baroSensor || !baroSensor.hasReading) && typeof cur.surface_pressure === 'number') {
+          if (!baroHasReading && typeof cur.surface_pressure === 'number') {
             pressureHpa = cur.surface_pressure; pressureSource = 'Open-Meteo';
           }
           if (typeof cur.uv_index === 'number' && !Number.isNaN(cur.uv_index)) {
@@ -1387,7 +1392,6 @@
         return distanceMeters(a[0], a[1], b[0], b[1]) < 2 ? null : bearingDeg(a[0], a[1], b[0], b[1]);
       }
 
-      // Google Maps-like speed-adaptive zoom without fighting manual pan/zoom
       function getTargetZoomForSpeed(speedKmh) {
         if (!isMotorizedMode()) return speedKmh >= 8 ? 17 : 18;
         if (speedKmh < 15) return 17;
@@ -1962,20 +1966,146 @@
         for (const s of getAllSigns()) { const dist = distanceMeters(lat, lon, s.lat, s.lon), radius = s.alertRadiusM || (s.type === 'camera' ? 750 : 500); if (dist > radius) continue; if (movedEnough && typeof heading === 'number' && !Number.isNaN(heading) && angleDiff(heading, bearingDeg(lat, lon, s.lat, s.lon)) > 85) continue; if (!closest || dist < closest.dist) closest = Object.assign({}, s, { dist }); }
         renderProximityBanner(closest);
       }
-      function parseMaxspeedTag(rawTag) { const parsed = parseInt(String(rawTag || ''), 10); return (Number.isNaN(parsed) || parsed < 10 || parsed > 200) ? null : parsed; }
-      function inferVnRoadLimit(tags) { const hw = (tags && tags.highway) || ''; return hw === 'motorway' ? 120 : (hw === 'trunk' || hw === 'primary') ? 80 : (hw === 'secondary' || hw === 'tertiary') ? 60 : 50; }
+
+      // --- Speed Limit Accuracy Helpers ---
+      function headingBucket(deg) { return Math.round((((Number(deg) || 0) % 360 + 360) % 360) / 45) % 8; }
+      function saveRoadOverride(roadName, limitKmh) {
+        const key = `${String(roadName || 'road').toLowerCase()}|${state.travelMode}|${headingBucket(currentHeading)}`;
+        roadOverrides[key] = { limitKmh: Number(limitKmh), updatedAt: Date.now() };
+        try { localStorage.setItem(ROAD_OVERRIDE_KEY, JSON.stringify(roadOverrides)); } catch (e) {}
+      }
+      function getRoadOverride(roadName) {
+        const key = `${String(roadName || 'road').toLowerCase()}|${state.travelMode}|${headingBucket(currentHeading)}`;
+        const hit = roadOverrides[key];
+        if (!hit) return null;
+        if (Date.now() - Number(hit.updatedAt || 0) > 90 * 86400000) return null;
+        return Number(hit.limitKmh) || null;
+      }
+      function findNearbyPinSpeedLimit(lat, lon) {
+        let best = null, bestDist = 80;
+        for (const s of customSigns) {
+          if (s.type !== 'speed_sign' && s.type !== 'urban_start' && s.type !== 'urban_end') continue;
+          const d = distanceMeters(lat, lon, s.lat, s.lon);
+          if (d < bestDist && s.limitKmh) { bestDist = d; best = Number(s.limitKmh); }
+        }
+        return best;
+      }
+      function detectUrbanZoneFromPinsAndContext(lat, lon, elements) {
+        const relevant = customSigns
+          .filter(s => s.type === 'urban_start' || s.type === 'urban_end')
+          .map(s => Object.assign({}, s, { dist: distanceMeters(lat, lon, s.lat, s.lon) }))
+          .filter(s => s.dist < 1500)
+          .sort((a, b) => a.dist - b.dist);
+        if (relevant.length) return relevant[0].type === 'urban_start';
+        const hasResidential = (elements || []).some(e => e.tags && e.tags.landuse === 'residential');
+        return hasResidential ? true : lastRoadUrbanZone;
+      }
+      function parseMaxspeedTag(rawTag) {
+        const raw = String(rawTag || '').trim();
+        if (!raw) return null;
+        const mphMatch = raw.match(/(\d+)\s*mph/i);
+        if (mphMatch) return Math.round(Number(mphMatch[1]) * 1.60934);
+        const parsed = parseInt(raw, 10);
+        return (Number.isNaN(parsed) || parsed < 10 || parsed > 200) ? null : parsed;
+      }
+      function inferRoadLimit(tags, isUrban) {
+        const hw = (tags && tags.highway) || '';
+        const isMoto = state.travelMode === 'moto';
+        const vn = isInVietnam(currentLat, currentLon);
+        if (hw === 'motorway') return isMoto ? 80 : 120;
+        if (hw === 'trunk' || hw === 'primary') return isUrban ? (isMoto ? 50 : 60) : (isMoto ? (vn ? 70 : 80) : (vn ? 90 : 80));
+        if (hw === 'secondary' || hw === 'tertiary') return isUrban ? 50 : 60;
+        return isUrban ? 40 : 50;
+      }
+      function pickBestRoadWay(ways, lat, lon, heading) {
+        if (!ways.length) return null;
+        const moving = currentSpeedKmh >= getHeadingLockSpeedKmh() && typeof heading === 'number' && !Number.isNaN(heading);
+        let best = ways[0], bestScore = Infinity;
+        for (const w of ways) {
+          const cLat = w.center ? w.center.lat : lat, cLon = w.center ? w.center.lon : lon;
+          const dist = distanceMeters(lat, lon, cLat, cLon);
+          let bearingPenalty = 0;
+          if (moving && Array.isArray(w.geometry) && w.geometry.length >= 2) {
+            const p0 = w.geometry[0], p1 = w.geometry[w.geometry.length - 1];
+            const wayBrg = bearingDeg(p0.lat, p0.lon, p1.lat, p1.lon);
+            const diff = Math.min(angleDiff(heading, wayBrg), angleDiff(heading, (wayBrg + 180) % 360));
+            bearingPenalty = diff * 0.65;
+          }
+          const score = dist + bearingPenalty;
+          if (score < bestScore) { bestScore = score; best = w; }
+        }
+        return best;
+      }
+      function applyResolvedSpeedLimit(limitKmh, tag, immediate = false) {
+        const num = Number(limitKmh);
+        if (!num || Number.isNaN(num)) return;
+        if (immediate || tag === 'PIN' || tag === 'SAVED' || tag === 'MAN') {
+          pendingLimitCandidate = null;
+          pendingLimitCount = 0;
+          state.roadSpeedLimitKmh = num;
+          activeLimitKmh = num;
+          el.signSourceTag.textContent = tag;
+          saveState();
+          renderPresetButtons();
+          renderSpeedHUD();
+          return;
+        }
+        if (num === activeLimitKmh) {
+          pendingLimitCandidate = null;
+          pendingLimitCount = 0;
+          el.signSourceTag.textContent = tag;
+          return;
+        }
+        if (pendingLimitCandidate && pendingLimitCandidate.limit === num && pendingLimitCandidate.tag === tag) {
+          pendingLimitCount += 1;
+        } else {
+          pendingLimitCandidate = { limit: num, tag };
+          pendingLimitCount = 1;
+        }
+        if (pendingLimitCount >= 2) {
+          pendingLimitCandidate = null;
+          pendingLimitCount = 0;
+          state.roadSpeedLimitKmh = num;
+          activeLimitKmh = num;
+          el.signSourceTag.textContent = tag;
+          saveState();
+          renderPresetButtons();
+          renderSpeedHUD();
+        }
+      }
+
       function formatOsmAddress(tags) { if (!tags) return ''; return [[tags['addr:housenumber'], tags['addr:street']].filter(Boolean).join(' '), tags['addr:suburb'] || tags['addr:district'] || tags['addr:city'] || ''].filter(Boolean).join(', '); }
 
       async function pullRealtimeOverpassData(lat, lon, force = false) {
         const now = Date.now(); if (!force && now - lastOverpassFetch < 16000) return; lastOverpassFetch = now;
-        const q = `[out:json][timeout:18];(way(around:45,${lat},${lon})["highway"];node(around:4000,${lat},${lon})["highway"="speed_camera"];node(around:4000,${lat},${lon})["enforcement"="maxspeed"];node(around:4000,${lat},${lon})["traffic_sign"~"maxspeed|speed|city_limit",i];nwr(around:2600,${lat},${lon})["amenity"~"charging_station|fuel|parking|restaurant|fast_food|cafe|hospital|clinic|pharmacy|bank|atm|car_wash|school"];nwr(around:2600,${lat},${lon})["shop"~"mall|supermarket|convenience|department_store"];nwr(around:2600,${lat},${lon})["public_transport"="station"];nwr(around:2600,${lat},${lon})["railway"="station"];nwr(around:2600,${lat},${lon})["tourism"="hotel"];nwr(around:2600,${lat},${lon})["leisure"="park"];nwr(around:2600,${lat},${lon})["landuse"="residential"];);out center 180;`;
+        const q = `[out:json][timeout:18];(way(around:45,${lat},${lon})["highway"];node(around:4000,${lat},${lon})["highway"="speed_camera"];node(around:4000,${lat},${lon})["enforcement"="maxspeed"];node(around:4000,${lat},${lon})["traffic_sign"~"maxspeed|speed|city_limit",i];nwr(around:2600,${lat},${lon})["amenity"~"charging_station|fuel|parking|restaurant|fast_food|cafe|hospital|clinic|pharmacy|bank|atm|car_wash|school"];nwr(around:2600,${lat},${lon})["shop"~"mall|supermarket|convenience|department_store"];nwr(around:2600,${lat},${lon})["public_transport"="station"];nwr(around:2600,${lat},${lon})["railway"="station"];nwr(around:2600,${lat},${lon})["tourism"="hotel"];nwr(around:2600,${lat},${lon})["leisure"="park"];nwr(around:2600,${lat},${lon})["landuse"="residential"];);out center geom 180;`;
         for (let attempt = 0; attempt < OVERPASS_MIRRORS.length; attempt += 1) {
           try {
             const mirrorIdx = (overpassMirrorIdx + attempt) % OVERPASS_MIRRORS.length;
             const res = await fetchWithTimeout(`${OVERPASS_MIRRORS[mirrorIdx]}?data=${encodeURIComponent(q)}`, {}, 14000); if (!res.ok) continue;
             overpassMirrorIdx = mirrorIdx;
-            const els = (await res.json()).elements || [], road = els.find(e => e.type === 'way' && e.tags && DRIVABLE_HIGHWAYS.has(e.tags.highway));
-            if (road) { el.roadNameLabel.textContent = `Road: ${road.tags.name || road.tags.ref || road.tags.highway}`; const parsed = parseMaxspeedTag(road.tags['maxspeed:forward'] || road.tags.maxspeed); const est = parsed || inferVnRoadLimit(road.tags); state.roadSpeedLimitKmh = est; activeLimitKmh = est; el.signSourceTag.textContent = parsed ? 'OSM' : 'EST'; saveState(); renderPresetButtons(); renderSpeedHUD(); }
+            const els = (await res.json()).elements || [];
+            const roadWays = els.filter(e => e.type === 'way' && e.tags && DRIVABLE_HIGHWAYS.has(e.tags.highway));
+            const road = pickBestRoadWay(roadWays, lat, lon, currentHeading);
+            const isUrban = detectUrbanZoneFromPinsAndContext(lat, lon, els);
+            lastRoadUrbanZone = isUrban;
+
+            if (road) {
+              currentRoadName = road.tags.name || road.tags.ref || road.tags.highway || 'road';
+              el.roadNameLabel.textContent = `Road: ${currentRoadName}`;
+              const pinLim = findNearbyPinSpeedLimit(lat, lon);
+              const savedLim = getRoadOverride(currentRoadName);
+              const parsed = parseMaxspeedTag(road.tags['maxspeed:forward'] || road.tags.maxspeed);
+              if (pinLim) {
+                applyResolvedSpeedLimit(pinLim, 'PIN', true);
+              } else if (savedLim) {
+                applyResolvedSpeedLimit(savedLim, 'SAVED', true);
+              } else if (parsed) {
+                applyResolvedSpeedLimit(parsed, 'OSM', false);
+              } else {
+                applyResolvedSpeedLimit(inferRoadLimit(road.tags, isUrban), 'EST?', false);
+              }
+            }
             liveOsmSigns = els.filter(e => e.type === 'node' && e.tags && (e.tags.highway === 'speed_camera' || e.tags.enforcement === 'maxspeed' || e.tags.traffic_sign)).map(n => { const isCam = n.tags.highway === 'speed_camera' || n.tags.enforcement === 'maxspeed', lim = parseMaxspeedTag(n.tags.maxspeed) || state.roadSpeedLimitKmh; return { id: `osm-${n.id}`, type: isCam ? 'camera' : 'speed_sign', label: `${isCam ? 'Camera' : 'Sign'} (${lim})`, limitKmh: lim, lat: n.lat, lon: n.lon, source: 'OSM Live' }; });
             livePois = els.map(e => { const latP = e.lat || (e.center && e.center.lat), lonP = e.lon || (e.center && e.center.lon), tags = e.tags || {}; if (!latP || !lonP) return null; let kind = null, fallbackName = null; if (tags.amenity === 'charging_station') { kind = 'charging_station'; fallbackName = 'EV Charging'; } else if (tags.amenity === 'fuel') { kind = 'fuel'; fallbackName = 'Fuel'; } else if (tags.amenity === 'parking') { kind = 'parking'; fallbackName = 'Parking'; } else if (tags.amenity === 'restaurant' || tags.amenity === 'fast_food') { kind = 'restaurant'; fallbackName = 'Food'; } else if (tags.amenity === 'cafe') { kind = 'cafe'; fallbackName = 'Cafe'; } else if (tags.amenity === 'hospital' || tags.amenity === 'clinic') { kind = 'hospital'; fallbackName = 'Hospital'; } else if (tags.amenity === 'pharmacy') { kind = 'pharmacy'; fallbackName = 'Pharmacy'; } else if (tags.amenity === 'bank' || tags.amenity === 'atm') { kind = 'bank'; fallbackName = 'Bank/ATM'; } else if (tags.amenity === 'school') { kind = 'school'; fallbackName = 'School'; } else if (tags.amenity === 'car_wash') { kind = 'car_wash'; fallbackName = 'Car Wash'; } else if (tags.shop) { kind = 'shopping'; fallbackName = 'Shop'; } else if (tags.public_transport === 'station' || tags.railway === 'station') { kind = 'transit'; fallbackName = 'Transit'; } else if (tags.tourism === 'hotel') { kind = 'hotel'; fallbackName = 'Hotel'; } else if (tags.leisure === 'park') { kind = 'park'; fallbackName = 'Park'; } else if (tags.landuse === 'residential') { kind = 'residential'; fallbackName = 'Homes'; } return kind ? { id: `${e.type}-${e.id}`, lat: latP, lon: lonP, kind, name: tags.name || fallbackName, address: formatOsmAddress(tags) } : null; }).filter(Boolean);
             renderPoiMarkers(); if (!el.poiDropdownPanel.classList.contains('hidden')) renderPoiDropdownPlaces(); refreshMapAndSignList(); checkProximitySigns(currentLat, currentLon, currentHeading, prevLat !== null); return;
@@ -2010,10 +2140,33 @@
         document.querySelectorAll('.stat-unit').forEach(n => { n.textContent = state.unit; });
         sendTelemetryOverBt();
       }
-      function renderPresetButtons() { el.presetLimitGrid.innerHTML = ''; SPEED_PRESETS.forEach(limit => { const btn = document.createElement('button'); btn.type = 'button'; btn.className = activeLimitKmh === limit ? 'py-2.5 rounded-xl bg-red-600 text-white font-black text-sm border-2 border-white cursor-pointer' : 'py-2.5 rounded-xl bg-black/30 text-sky-100 font-bold text-sm border border-white/15 cursor-pointer'; btn.textContent = `${convertSpeed(limit)}`; btn.addEventListener('click', () => { state.roadSpeedLimitKmh = limit; activeLimitKmh = limit; el.signSourceTag.textContent = 'MAN'; saveState(); renderPresetButtons(); renderSpeedHUD(); }); el.presetLimitGrid.appendChild(btn); }); }
+      function renderPresetButtons() { el.presetLimitGrid.innerHTML = ''; SPEED_PRESETS.forEach(limit => { const btn = document.createElement('button'); btn.type = 'button'; btn.className = activeLimitKmh === limit ? 'py-2.5 rounded-xl bg-red-600 text-white font-black text-sm border-2 border-white cursor-pointer' : 'py-2.5 rounded-xl bg-black/30 text-sky-100 font-bold text-sm border border-white/15 cursor-pointer'; btn.textContent = `${convertSpeed(limit)}`; btn.addEventListener('click', () => { applyResolvedSpeedLimit(limit, 'MAN', true); }); el.presetLimitGrid.appendChild(btn); }); }
 
       el.cycleTrafficBtn.addEventListener('click', () => { trafficIndex = (trafficIndex + 1) % trafficStates.length; renderTrafficWidget(); if (activeRoute && activeRoute.coords) drawColoredRoute(activeRoute.coords, trafficIndex === 0 ? 'clear' : trafficIndex === 2 ? 'heavy' : 'light'); updateRouteTrafficBar(); });
-      el.speedSignBtn.addEventListener('click', () => { const nextLimit = SPEED_PRESETS[(SPEED_PRESETS.indexOf(activeLimitKmh) + 1) % SPEED_PRESETS.length]; state.roadSpeedLimitKmh = nextLimit; activeLimitKmh = nextLimit; el.signSourceTag.textContent = 'MAN'; saveState(); renderPresetButtons(); renderSpeedHUD(); });
+
+      // Short tap cycles presets (MAN); long-press saves directional road override (SAVED)
+      let speedSignHoldTimer = null, speedSignLongPressed = false;
+      function startSpeedSignHold() {
+        speedSignLongPressed = false;
+        clearTimeout(speedSignHoldTimer);
+        speedSignHoldTimer = setTimeout(() => {
+          speedSignLongPressed = true;
+          saveRoadOverride(currentRoadName, activeLimitKmh);
+          el.signSourceTag.textContent = 'SAVED';
+          showToast(`Saved ${convertSpeed(activeLimitKmh)} ${state.unit} for ${currentRoadName} (${headingToCardinal(currentHeading)})`);
+        }, 550);
+      }
+      function cancelSpeedSignHold() { clearTimeout(speedSignHoldTimer); }
+      el.speedSignBtn.addEventListener('pointerdown', startSpeedSignHold);
+      el.speedSignBtn.addEventListener('pointerup', cancelSpeedSignHold);
+      el.speedSignBtn.addEventListener('pointerleave', cancelSpeedSignHold);
+      el.speedSignBtn.addEventListener('pointercancel', cancelSpeedSignHold);
+      el.speedSignBtn.addEventListener('click', () => {
+        if (speedSignLongPressed) { speedSignLongPressed = false; return; }
+        const nextLimit = SPEED_PRESETS[(SPEED_PRESETS.indexOf(activeLimitKmh) + 1) % SPEED_PRESETS.length];
+        applyResolvedSpeedLimit(nextLimit, 'MAN', true);
+      });
+
       el.toggleSimBtn.addEventListener('click', () => { state.simMode = !state.simMode; saveState(); el.simBtnLabel.textContent = state.simMode ? t('simOn') : t('sim'); updateRouteTrafficBar(); });
       el.simSpeedSlider.addEventListener('input', e => { currentSpeedKmh = Number(e.target.value); maybeAutoZoomForSpeed(currentSpeedKmh); renderSpeedHUD(); });
       el.scanRadarNowBtn.addEventListener('click', () => { showToast('Scanning cameras, POIs, weather, barometer & UV...'); pullRealtimeOverpassData(currentLat, currentLon, true); pullTomtomFlowData(currentLat, currentLon); pullRealtimeWeather(currentLat, currentLon, true); });
@@ -2035,6 +2188,8 @@
           if (followGps) { map.panTo([currentLat, currentLon], { animate: true }); maybeAutoZoomForSpeed(speedKmh); }
           el.accuracyLabel.textContent = `±${pos.coords.accuracy ? Math.round(pos.coords.accuracy) : '--'}m`;
           if (typeof pos.coords.speed === 'number' && !Number.isNaN(pos.coords.speed)) { currentSpeedKmh = speedKmh; el.simSpeedSlider.value = String(Math.min(getGaugeMaxKmh(), Math.round(currentSpeedKmh))); renderSpeedHUD(); }
+          const savedLim = getRoadOverride(currentRoadName);
+          if (savedLim) applyResolvedSpeedLimit(savedLim, 'SAVED', true);
           updateRegionApiBadge(); updateNavigationGuidance(currentLat, currentLon); checkProximitySigns(currentLat, currentLon, currentHeading, moved > 5);
           pullRealtimeOverpassData(currentLat, currentLon, false); pullTomtomFlowData(currentLat, currentLon); pullRealtimeWeather(currentLat, currentLon, false);
         }, () => showToast('GPS unavailable.'), { enableHighAccuracy: true, maximumAge: 1000, timeout: 10000 });
@@ -2050,8 +2205,18 @@
       el.testCamAlertBtn.addEventListener('click', () => { switchTab('drive'); lastAnnouncedSignId = ''; renderProximityBanner({ id: 'test-cam', type: 'camera', label: 'Speed Camera Test (60)', limitKmh: 60, dist: 320 }); });
       el.quickReportBtn.addEventListener('click', () => el.pinModal.classList.remove('hidden'));
       el.closePinModalBtn.addEventListener('click', () => el.pinModal.classList.add('hidden'));
-      el.confirmPinBtn.addEventListener('click', () => { const anchor = el.pinAnchorSelect.value === 'gps' ? { lat: currentLat, lng: currentLon } : map.getCenter(); customSigns.push({ id: `pin-${Date.now()}`, type: el.pinTypeSelect.value, label: el.pinNoteInput.value.trim() || `${el.pinTypeSelect.value} ${el.pinLimitSelect.value}`, limitKmh: Number(el.pinLimitSelect.value), lat: anchor.lat, lon: anchor.lng, source: 'User Pinned' }); try { localStorage.setItem(CUSTOM_SIGNS_KEY, JSON.stringify(customSigns)); } catch (e) {} el.pinNoteInput.value = ''; el.pinModal.classList.add('hidden'); refreshMapAndSignList(); showToast('Pin saved.'); });
-      el.exportSignsBtn.addEventListener('click', () => requirePro(() => { const blob = new Blob([JSON.stringify({ signs: getAllSigns(), savedPlaces, businesses, timelineLogs }, null, 2)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'apex-pro-backup.json'; a.click(); }));
+      el.confirmPinBtn.addEventListener('click', () => {
+        const anchor = el.pinAnchorSelect.value === 'gps' ? { lat: currentLat, lng: currentLon } : map.getCenter();
+        const pinType = el.pinTypeSelect.value, pinLimit = Number(el.pinLimitSelect.value);
+        customSigns.push({ id: `pin-${Date.now()}`, type: pinType, label: el.pinNoteInput.value.trim() || `${pinType} ${pinLimit}`, limitKmh: pinLimit, lat: anchor.lat, lon: anchor.lng, source: 'User Pinned' });
+        try { localStorage.setItem(CUSTOM_SIGNS_KEY, JSON.stringify(customSigns)); } catch (e) {}
+        if (pinType === 'speed_sign' || pinType === 'urban_start' || pinType === 'urban_end') {
+          lastRoadUrbanZone = pinType === 'urban_start' ? true : (pinType === 'urban_end' ? false : lastRoadUrbanZone);
+          applyResolvedSpeedLimit(pinLimit, 'PIN', true);
+        }
+        el.pinNoteInput.value = ''; el.pinModal.classList.add('hidden'); refreshMapAndSignList(); showToast('Pin saved.');
+      });
+      el.exportSignsBtn.addEventListener('click', () => requirePro(() => { const blob = new Blob([JSON.stringify({ signs: getAllSigns(), roadOverrides, savedPlaces, businesses, timelineLogs }, null, 2)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'apex-pro-backup.json'; a.click(); }));
       el.vietmapKeyInput.value = state.vietmapKey || '';
       el.saveVietmapKeyBtn.addEventListener('click', () => requirePro(() => { state.vietmapKey = el.vietmapKeyInput.value.trim(); saveState(); updateRegionApiBadge(); mountBaseTileLayer(); showToast(state.vietmapKey ? 'Custom VIETMAP override saved.' : 'Using APEX Proxy for VIETMAP.'); }));
       el.tomtomKeyInput.value = state.tomtomKey || '';
