@@ -118,6 +118,7 @@
       width: 100%;
       border-radius: 20px;
       z-index: 10;
+      touch-action: pan-x pan-y pinch-zoom;
       background:
         radial-gradient(circle at center, rgba(0, 180, 255, 0.14) 0, rgba(4, 16, 40, 0.96) 72%),
         repeating-linear-gradient(0deg, rgba(0, 180, 255, 0.08) 0 1px, transparent 1px 32px),
@@ -391,7 +392,7 @@
             </button>
             <button id="clockCalendarPill" type="button" class="telemetry-chip" title="24-hour live time & calendar">
               <span class="text-sky-300">🗓️</span>
-              <span id="calendarDateLabel" class="text-sky-100">Wed, 23 Dec 2026</span>
+              <span id="calendarDateLabel" class="text-sky-100">Thu, 24 Dec 2026</span>
               <span class="text-sky-400/50">|</span>
               <span id="clock24Label" class="text-emerald-300 font-mono">00:00:00</span>
             </button>
@@ -581,6 +582,7 @@
           </div>
         </section>
 
+        <!-- SEARCH & SAVED PLACES TAB -->
         <section id="tab-search" class="tab-panel hidden h-full overflow-y-auto space-y-3 pb-2 max-w-4xl mx-auto w-full">
           <div class="hud-card rounded-3xl p-4 space-y-3">
             <div class="flex items-center justify-between">
@@ -639,6 +641,7 @@
           </div>
         </section>
 
+        <!-- RADAR, CAR MEDIA & OFFLINE MAPS TAB -->
         <section id="tab-stats" class="tab-panel hidden h-full overflow-y-auto space-y-3.5 pb-2 max-w-4xl mx-auto w-full">
           <div class="flex items-center justify-between gap-2">
             <h2 id="radarHeading" class="text-lg font-black text-white">Radar, Media &amp; Offline Maps</h2>
@@ -706,6 +709,7 @@
           </div>
         </section>
 
+        <!-- PROFILE TAB -->
         <section id="tab-profile" class="tab-panel hidden h-full overflow-y-auto space-y-3.5 pb-2 max-w-4xl mx-auto w-full">
           <div class="hud-card rounded-3xl p-4 flex items-center justify-between gap-3">
             <div class="flex items-center gap-3 min-w-0">
@@ -752,6 +756,7 @@
           </div>
         </section>
 
+        <!-- SETTINGS TAB -->
         <section id="tab-settings" class="tab-panel hidden h-full overflow-y-auto space-y-3.5 pb-2 max-w-4xl mx-auto w-full">
           <h2 id="settingsHeading" class="text-lg font-black text-white">Settings, Icons &amp; APIs</h2>
           <div class="hud-card rounded-3xl p-4 space-y-3">
@@ -930,7 +935,7 @@
 
   <div id="licenceModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
     <div class="hud-card rounded-3xl w-full max-w-md p-5 border border-apex-gold/40 space-y-4">
-      <div class="flex items-start justify-between gap-2"><div><h2 class="text-xl font-black text-white">PRO Licence &amp; Status</h2><p id="billingBridgeStatusText" class="text-[11px] text-sky-200/80">Pro Lifetime ($12.99) • Checking Play Billing bridge...</p></div><button id="closeLicenceModalBtn" type="button" class="w-8 h-8 rounded-full bg-white/10 text-white font-bold cursor-pointer">✕</button></div>
+      <div class="flex items-start justify-between gap-2"><div><h2 class="text-xl font-black text-white">PRO Licence &amp; Status</h2><p class="text-[11px] text-sky-200/80">Pro Lifetime active • Editable places, Businesses, Timeline &amp; Offline Maps.</p></div><button id="closeLicenceModalBtn" type="button" class="w-8 h-8 rounded-full bg-white/10 text-white font-bold cursor-pointer">✕</button></div>
       <div class="p-3.5 rounded-2xl bg-sky-500/15 border border-sky-400/40"><p id="modalActivePlanTitle" class="text-base font-black text-white">PRO LIFETIME ACTIVE</p></div>
       <button id="buyProLifetimeBtn" type="button" class="w-full py-2.5 rounded-xl gold-badge text-xs font-black uppercase cursor-pointer">Activate / Verify Pro Lifetime</button>
       <div class="flex gap-2">
@@ -957,7 +962,6 @@
       const HISTORY_KEY = 'apex_world_history_v1';
       const REGIONS_KEY = 'apex_world_regions_v1';
       const OFFLINE_CACHE = 'apex-map-tiles-v1';
-      const PLAY_SKU_LIFETIME = 'pro_lifetime';
       const TRIAL_MS = 30 * 24 * 60 * 60 * 1000;
       const DRIVABLE_HIGHWAYS = new Set([
         'motorway','motorway_link','trunk','trunk_link','primary','primary_link',
@@ -1009,13 +1013,17 @@
         park: { icon: '🌳', label: 'Park' }, residential: { icon: '🏠', label: 'Residential' }
       };
 
+      function safeJsonParse(raw, fallback) {
+        try { return JSON.parse(raw); } catch (e) { return fallback; }
+      }
+
       const state = Object.assign({
         licenceMode: 'pro', trialDaysLeft: 30, trialStartedAt: Date.now(),
         roadSpeedLimitKmh: 60, unit: 'km/h', lang: 'en', travelMode: 'drive',
         soundAlerts: true, simMode: false, tomtomKey: '', vietmapKey: '',
         vehicleType: 'arrow', vehicleColor: '#00b4ff', profileName: 'APEX Driver',
         prefAutoFollow: true, prefTrafficDefault: true, prefRecordTimeline: true
-      }, JSON.parse(localStorage.getItem(STORAGE_KEY) || localStorage.getItem('apex_world_nav_v9') || '{}'));
+      }, safeJsonParse(localStorage.getItem(STORAGE_KEY) || localStorage.getItem('apex_world_nav_v9') || '{}', {}));
 
       window.__APEX_PLAY_PRO__ = state.licenceMode === 'pro';
       function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} }
@@ -1031,20 +1039,41 @@
       function hasVerifiedPlayPro() { return window.__APEX_PLAY_PRO__ === true; }
       function isProActive() { return (state.licenceMode === 'pro' && hasVerifiedPlayPro()) || (state.licenceMode !== 'basic' && getTrialDaysRemaining() > 0); }
 
+      // Native Play Billing callback hooks
+      window.ApexBillingCallbacks = {
+        setPlayProEntitlement(active) {
+          window.__APEX_PLAY_PRO__ = Boolean(active);
+          if (active) state.licenceMode = 'pro';
+          saveState();
+          enforceLicenceGate(false);
+        },
+        onPurchaseResult(success, message) {
+          if (success) {
+            window.__APEX_PLAY_PRO__ = true;
+            state.licenceMode = 'pro';
+            saveState();
+            enforceLicenceGate(false);
+            const lm = document.getElementById('licenceModal');
+            if (lm) lm.classList.add('hidden');
+          }
+          showToast(message || (success ? 'PRO Lifetime verified.' : 'Purchase cancelled.'));
+        }
+      };
+
       let currentLat = 10.9035, currentLon = 106.8950, prevLat = null, prevLon = null, currentHeading = 0, continuousHeading = 0, followGps = Boolean(state.prefAutoFollow);
       let currentSpeedKmh = 0, activeLimitKmh = state.roadSpeedLimitKmh || 60, upcomingSign = null;
       let maxSpeedKmh = 0, speedSamples = [], tripDistanceKm = 0, tripSeconds = 0;
-      let pressureHpa = null, pressureSource = 'pending', baroSensor = null, baroHasReading = false;
+      let pressureHpa = null, pressureSource = 'pending', baroSensor = null;
       let uvIndexVal = null, uvSource = 'Open-Meteo';
       let gpsWatchId = null, lastOverpassFetch = 0, overpassMirrorIdx = 0, lastTomtomFetch = 0, lastWeatherFetch = 0;
       let lastVoiceTime = 0, lastBeepTime = 0, lastAnnouncedSignId = '', listFilter = 'all', poiFilter = 'all';
       let staticSigns = [], liveOsmSigns = [], livePois = [], selectedPoi = null;
-      let customSigns = JSON.parse(localStorage.getItem(CUSTOM_SIGNS_KEY) || '[]');
-      let savedPlaces = JSON.parse(localStorage.getItem(SAVED_PLACES_KEY) || '[]');
-      let businesses = JSON.parse(localStorage.getItem(BUSINESSES_KEY) || '[]');
-      let timelineLogs = JSON.parse(localStorage.getItem(TIMELINE_KEY) || '[]');
-      let mapHistory = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
-      let savedRegions = JSON.parse(localStorage.getItem(REGIONS_KEY) || '[]');
+      let customSigns = safeJsonParse(localStorage.getItem(CUSTOM_SIGNS_KEY) || '[]', []);
+      let savedPlaces = safeJsonParse(localStorage.getItem(SAVED_PLACES_KEY) || '[]', []);
+      let businesses = safeJsonParse(localStorage.getItem(BUSINESSES_KEY) || '[]', []);
+      let timelineLogs = safeJsonParse(localStorage.getItem(TIMELINE_KEY) || '[]', []);
+      let mapHistory = safeJsonParse(localStorage.getItem(HISTORY_KEY) || '[]', []);
+      let savedRegions = safeJsonParse(localStorage.getItem(REGIONS_KEY) || '[]', []);
       let editPlaceIndex = -1, editBizIndex = -1;
       let trafficIndex = 1;
       const trafficStates = [{ label: 'Clear', color: 'text-emerald-400' }, { label: 'Moderate', color: 'text-amber-400' }, { label: 'Heavy', color: 'text-red-400' }];
@@ -1067,7 +1096,6 @@
         regionApiPill: document.getElementById('regionApiPill'), vietmapKeyInput: document.getElementById('vietmapKeyInput'),
         saveVietmapKeyBtn: document.getElementById('saveVietmapKeyBtn'), vietmapStatusText: document.getElementById('vietmapStatusText'),
         licenceBadgeBtn: document.getElementById('licenceBadgeBtn'), licenceBadgeText: document.getElementById('licenceBadgeText'),
-        billingBridgeStatusText: document.getElementById('billingBridgeStatusText'),
         modalActivePlanTitle: document.getElementById('modalActivePlanTitle'), installPwaBtn: document.getElementById('installPwaBtn'),
         toastBox: document.getElementById('toastBox'), toastMessage: document.getElementById('toastMessage'), toastCloseBtn: document.getElementById('toastCloseBtn'),
         cameraCountBadge: document.getElementById('cameraCountBadge'), engineStatusBar: document.getElementById('engineStatusBar'),
@@ -1217,7 +1245,6 @@
             if (typeof sensor.pressure === 'number' && !Number.isNaN(sensor.pressure)) {
               pressureHpa = sensor.pressure * 10;
               pressureSource = 'HW Barometer';
-              baroHasReading = true;
               renderBaroAndUvUi();
             }
           });
@@ -1250,7 +1277,7 @@
           renderTravelModeUi();
           const modeMap = { drive: 'Drive', moto: 'Moto', walk: 'Walk', hike: 'Hike' };
           showToast(t('modeToast', { mode: modeMap[state.travelMode] || 'Drive' }));
-          if (activeRoute) buildRouteTo({ lat: activeRoute.lat, lon: activeRoute.lon, display_name: activeRoute.address || activeRoute.name });
+          if (activeRoute) buildRouteTo({ lat: activeRoute.lat, lon: activeRoute.lon, display_name: activeRoute.address || activeRoute.name }, { fit: false });
         });
       });
 
@@ -1294,7 +1321,7 @@
           const icon = weatherCodeToIcon(Number(cur.weather_code || 0)), wind = Math.round(Number(cur.wind_speed_10m || 0));
           if (el.weatherIconLabel) el.weatherIconLabel.textContent = icon;
           if (el.weatherTempLabel) el.weatherTempLabel.textContent = tempDisplay;
-          if (!baroHasReading && typeof cur.surface_pressure === 'number') {
+          if ((!baroSensor || !baroSensor.hasReading) && typeof cur.surface_pressure === 'number') {
             pressureHpa = cur.surface_pressure; pressureSource = 'Open-Meteo';
           }
           if (typeof cur.uv_index === 'number' && !Number.isNaN(cur.uv_index)) {
@@ -1425,7 +1452,7 @@
       el.poiDropdownToggleBtn.addEventListener('click', (e) => { e.stopPropagation(); setPoiDropdownOpen(el.poiDropdownPanel.classList.contains('hidden')); });
       el.poiRefreshListBtn.addEventListener('click', (e) => { e.stopPropagation(); showToast('Refreshing nearby POIs...'); pullRealtimeOverpassData(currentLat, currentLon, true); });
       document.addEventListener('click', (e) => { if (el.poiMenuWrap && !el.poiMenuWrap.contains(e.target)) setPoiDropdownOpen(false); });
-      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { setPoiDropdownOpen(false); el.poiDetailCard.classList.add('hidden'); el.languageModal.classList.add('hidden'); el.editPlaceModal.classList.add('hidden'); el.businessModal.classList.add('hidden'); el.licenceModal.classList.add('hidden'); el.pinModal.classList.add('hidden'); } });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { setPoiDropdownOpen(false); el.poiDetailCard.classList.add('hidden'); el.languageModal.classList.add('hidden'); el.editPlaceModal.classList.add('hidden'); el.businessModal.classList.add('hidden'); el.pinModal.classList.add('hidden'); el.licenceModal.classList.add('hidden'); } });
 
       async function resolvePoiAddress(poi) {
         if (poi.address) return poi.address;
@@ -1453,67 +1480,13 @@
         el.poiDropdownPlacesList.querySelectorAll('.poi-place-item').forEach(btn => btn.addEventListener('click', (e) => { e.stopPropagation(); const chosen = list[Number(btn.dataset.poiIdx)]; setPoiDropdownOpen(false); openPoiCard(livePois.find(x => x.id === chosen.id) || chosen); }));
       }
 
-      // Billing bridge & Digital Goods API helpers
-      function getBillingBridgeStatus() {
-        if (window.ApexBilling && typeof window.ApexBilling.launchProPurchase === 'function') return 'Native Play Billing bridge ready';
-        if (typeof window.getDigitalGoodsService === 'function') return 'Digital Goods API available';
-        return 'Browser/TWA mode (no Play Billing bridge detected)';
-      }
-      function applyPlayProEntitlement(active) {
-        window.__APEX_PLAY_PRO__ = Boolean(active);
-        state.licenceMode = active ? 'pro' : 'basic';
-        saveState();
-        enforceLicenceGate(false);
-      }
-      window.ApexBilling = Object.assign({}, window.ApexBilling, {
-        setPlayProEntitlement: applyPlayProEntitlement,
-        onPurchaseResult: function (ok, message) {
-          if (ok) {
-            applyPlayProEntitlement(true);
-            el.licenceModal.classList.add('hidden');
-            showToast(message || 'PRO Lifetime verified via Google Play.');
-          } else {
-            showToast(message || 'Purchase was not completed.');
-          }
-        }
-      });
-
       function requirePro(fn) { if (isProActive()) return fn(); el.licenceModal.classList.remove('hidden'); showToast('30-day trial ended. Purchase Pro Lifetime to unlock.'); }
       function enforceLicenceGate(autoOpen) {
         const days = getTrialDaysRemaining(), active = isProActive(); state.trialDaysLeft = days;
         const text = (state.licenceMode === 'pro' && hasVerifiedPlayPro()) ? 'PRO' : (active ? `TRIAL: ${days}d` : 'BASIC');
         el.licenceBadgeText.textContent = text; el.modalActivePlanTitle.textContent = active ? `${text} LIFETIME ACTIVE` : '30-Day Trial Ended — Pro Locked';
-        if (el.billingBridgeStatusText) el.billingBridgeStatusText.textContent = `Pro Lifetime ($12.99) • ${getBillingBridgeStatus()}`;
         [el.exportSignsBtn, el.saveTomtomKeyBtn, el.saveVietmapKeyBtn, el.downloadRegionBtn].forEach(x => x.classList.toggle('opacity-50', !active));
         if (!active && autoOpen) el.licenceModal.classList.remove('hidden');
-      }
-
-      async function launchDigitalGoodsPurchase() {
-        if (window.ApexBilling && typeof window.ApexBilling.launchProPurchase === 'function') {
-          window.ApexBilling.launchProPurchase();
-          return true;
-        }
-        if (typeof window.getDigitalGoodsService === 'function' && typeof window.PaymentRequest === 'function') {
-          try {
-            const service = await window.getDigitalGoodsService('https://play.google.com/billing');
-            const details = await service.getDetails([PLAY_SKU_LIFETIME]);
-            const item = details && details[0];
-            const req = new PaymentRequest(
-              [{ supportedMethods: 'https://play.google.com/billing', data: { sku: PLAY_SKU_LIFETIME } }],
-              { total: { label: (item && item.title) || 'PRO Lifetime', amount: (item && item.price) || { currency: 'USD', value: '12.99' } } }
-            );
-            const resp = await req.show();
-            await resp.complete('success');
-            applyPlayProEntitlement(true);
-            el.licenceModal.classList.add('hidden');
-            showToast('PRO Lifetime purchased via Google Play.');
-            return true;
-          } catch (err) {
-            showToast((err && err.message) ? `Play Billing: ${err.message}` : 'Play Billing cancelled or unavailable.');
-            return false;
-          }
-        }
-        return false;
       }
 
       function updateBtUi(connected, name) {
@@ -1724,16 +1697,16 @@
         if (Number.isNaN(lat) || Number.isNaN(lon)) return showToast('Enter valid coordinates.');
         if (tag === '🏠' || tag === '💼' || tag === '🅿️') savedPlaces = savedPlaces.filter((x, idx) => x.tag !== tag || idx === editPlaceIndex);
         const entry = { tag, name, lat, lon }; if (editPlaceIndex >= 0 && editPlaceIndex < savedPlaces.length) savedPlaces[editPlaceIndex] = entry; else savedPlaces.unshift(entry);
-        localStorage.setItem(SAVED_PLACES_KEY, JSON.stringify(savedPlaces.slice(0, 60))); el.editPlaceModal.classList.add('hidden'); renderSavedPlaces(); showToast(`Saved ${tag} ${name}`);
+        try { localStorage.setItem(SAVED_PLACES_KEY, JSON.stringify(savedPlaces.slice(0, 60))); } catch (e) {} el.editPlaceModal.classList.add('hidden'); renderSavedPlaces(); showToast(`Saved ${tag} ${name}`);
       });
       function renderSavedPlaces() {
         renderHomeWorkCards();
         el.savedPlacesList.innerHTML = savedPlaces.map((p, i) => `<div class="flex items-center justify-between gap-1.5 p-2 rounded-xl bg-black/30 border border-white/10"><button type="button" data-i="${i}" class="go-place text-left font-bold text-white truncate cursor-pointer flex-1 min-w-0">${p.tag} ${p.name}</button><button type="button" data-edit="${i}" class="edit-place px-2 py-0.5 rounded bg-sky-500/20 text-sky-200 text-[10px] font-bold cursor-pointer shrink-0">Edit</button><button type="button" data-del="${i}" class="del-place px-1.5 py-0.5 text-red-300 text-[10px] font-bold cursor-pointer shrink-0">✕</button></div>`).join('') || '<p class="text-sky-300/70">No saved addresses yet.</p>';
         el.savedPlacesList.querySelectorAll('.go-place').forEach(b => b.addEventListener('click', () => { const p = savedPlaces[Number(b.dataset.i)]; buildRouteTo({ lat: p.lat, lon: p.lon, display_name: p.name }); switchTab('drive'); }));
         el.savedPlacesList.querySelectorAll('.edit-place').forEach(b => b.addEventListener('click', () => openEditPlaceModal(Number(b.dataset.edit))));
-        el.savedPlacesList.querySelectorAll('.del-place').forEach(b => b.addEventListener('click', () => { savedPlaces.splice(Number(b.dataset.del), 1); localStorage.setItem(SAVED_PLACES_KEY, JSON.stringify(savedPlaces)); renderSavedPlaces(); }));
+        el.savedPlacesList.querySelectorAll('.del-place').forEach(b => b.addEventListener('click', () => { savedPlaces.splice(Number(b.dataset.del), 1); try { localStorage.setItem(SAVED_PLACES_KEY, JSON.stringify(savedPlaces)); } catch (e) {} renderSavedPlaces(); }));
       }
-      function upsertPlace(tag, name, lat, lon) { if (tag === '🏠' || tag === '💼' || tag === '🅿️') savedPlaces = savedPlaces.filter(x => x.tag !== tag); savedPlaces.unshift({ tag, name, lat: Number(lat), lon: Number(lon) }); localStorage.setItem(SAVED_PLACES_KEY, JSON.stringify(savedPlaces.slice(0, 60))); renderSavedPlaces(); }
+      function upsertPlace(tag, name, lat, lon) { if (tag === '🏠' || tag === '💼' || tag === '🅿️') savedPlaces = savedPlaces.filter(x => x.tag !== tag); savedPlaces.unshift({ tag, name, lat: Number(lat), lon: Number(lon) }); try { localStorage.setItem(SAVED_PLACES_KEY, JSON.stringify(savedPlaces.slice(0, 60))); } catch (e) {} renderSavedPlaces(); }
       el.editHomeBtn.addEventListener('click', () => openEditPlaceModal(savedPlaces.findIndex(x => x.tag === '🏠'), '🏠'));
       el.editWorkBtn.addEventListener('click', () => openEditPlaceModal(savedPlaces.findIndex(x => x.tag === '💼'), '💼'));
       el.addCustomPlaceBtn.addEventListener('click', () => openEditPlaceModal(-1, '🔖'));
@@ -1750,7 +1723,7 @@
         el.businessList.innerHTML = businesses.map((b, i) => `<div class="p-2.5 rounded-xl bg-black/30 border border-white/10 flex items-center justify-between gap-2"><div class="min-w-0 flex-1"><p class="font-extrabold text-white truncate">🏢 ${b.name} <span class="text-[10px] text-emerald-300 font-semibold">• ${b.category || 'Business'}</span></p><p class="text-[10px] text-sky-300 truncate">${b.address || `${b.lat}, ${b.lon}`}</p></div><div class="flex items-center gap-1 shrink-0"><button type="button" data-route-biz="${i}" class="px-2 py-1 rounded bg-emerald-500/20 text-emerald-200 text-[10px] font-bold cursor-pointer">Go</button><button type="button" data-edit-biz="${i}" class="px-2 py-1 rounded bg-sky-500/20 text-sky-200 text-[10px] font-bold cursor-pointer">Edit</button><button type="button" data-del-biz="${i}" class="px-1.5 py-1 text-red-300 text-[10px] font-bold cursor-pointer">✕</button></div></div>`).join('') || '<p class="text-sky-300/70">No businesses added yet.</p>';
         el.businessList.querySelectorAll('[data-route-biz]').forEach(btn => btn.addEventListener('click', () => { const b = businesses[Number(btn.dataset.routeBiz)]; buildRouteTo({ lat: b.lat, lon: b.lon, display_name: `${b.name}, ${b.address || ''}` }); switchTab('drive'); }));
         el.businessList.querySelectorAll('[data-edit-biz]').forEach(btn => btn.addEventListener('click', () => openBusinessModal(Number(btn.dataset.editBiz))));
-        el.businessList.querySelectorAll('[data-del-biz]').forEach(btn => btn.addEventListener('click', () => { businesses.splice(Number(btn.dataset.delBiz), 1); localStorage.setItem(BUSINESSES_KEY, JSON.stringify(businesses)); renderBusinesses(); }));
+        el.businessList.querySelectorAll('[data-del-biz]').forEach(btn => btn.addEventListener('click', () => { businesses.splice(Number(btn.dataset.delBiz), 1); try { localStorage.setItem(BUSINESSES_KEY, JSON.stringify(businesses)); } catch (e) {} renderBusinesses(); }));
       }
       function openBusinessModal(idx) {
         editBizIndex = idx;
@@ -1765,21 +1738,21 @@
         const name = el.bizNameInput.value.trim(); if (!name) return showToast('Enter a business name.');
         const entry = { name, category: el.bizCategoryInput.value.trim() || 'Business', address: el.bizAddressInput.value.trim(), phone: el.bizPhoneInput.value.trim(), lat: Number(el.bizLatInput.value) || currentLat, lon: Number(el.bizLonInput.value) || currentLon };
         if (editBizIndex >= 0 && editBizIndex < businesses.length) businesses[editBizIndex] = entry; else businesses.unshift(entry);
-        localStorage.setItem(BUSINESSES_KEY, JSON.stringify(businesses)); el.businessModal.classList.add('hidden'); renderBusinesses(); showToast('Business saved.');
+        try { localStorage.setItem(BUSINESSES_KEY, JSON.stringify(businesses)); } catch (e) {} el.businessModal.classList.add('hidden'); renderBusinesses(); showToast('Business saved.');
       });
       function addTimelineEntry(title, distKm, durMin) { if (!state.prefRecordTimeline) return; timelineLogs = [{ title, distKm: Number(distKm || 0).toFixed(1), durMin: Math.max(1, Math.round(durMin || 1)), at: new Date().toLocaleString() }, ...timelineLogs].slice(0, 50); try { localStorage.setItem(TIMELINE_KEY, JSON.stringify(timelineLogs)); } catch (e) {} renderTimeline(); }
       function renderTimeline() { el.timelineList.innerHTML = timelineLogs.map(entry => `<div class="p-2 rounded-xl bg-black/30 border border-white/10 flex items-center justify-between gap-2"><div class="min-w-0"><p class="font-bold text-white truncate">🛣️ ${entry.title}</p><p class="text-[10px] text-sky-300/80">${entry.at}</p></div><span class="text-[10px] font-extrabold text-emerald-300 shrink-0">${entry.distKm} km • ${entry.durMin}m</span></div>`).join('') || '<p class="text-sky-300/70">No trips recorded yet.</p>'; }
       el.logCurrentTripBtn.addEventListener('click', () => { addTimelineEntry(`${state.travelMode.toUpperCase()} to ${activeRoute ? activeRoute.name : 'GPS'}`, tripDistanceKm || 0.5, tripSeconds / 60 || 2); showToast('Trip added to Timeline.'); });
-      el.clearTimelineBtn.addEventListener('click', () => { timelineLogs = []; localStorage.setItem(TIMELINE_KEY, '[]'); renderTimeline(); });
+      el.clearTimelineBtn.addEventListener('click', () => { timelineLogs = []; try { localStorage.setItem(TIMELINE_KEY, '[]'); } catch (e) {} renderTimeline(); });
       function renderHistory() {
         el.mapHistoryList.innerHTML = mapHistory.map((h, i) => `<div class="p-2 rounded-xl bg-black/30 border border-white/10 flex items-center justify-between gap-2"><button type="button" data-hist="${i}" class="go-hist text-left font-bold text-white truncate flex-1 cursor-pointer">🕒 ${h.name}</button><span class="text-[9px] text-sky-300/70 shrink-0">${h.at}</span></div>`).join('') || '<p class="text-sky-300/70">No map history yet.</p>';
         el.mapHistoryList.querySelectorAll('.go-hist').forEach(btn => btn.addEventListener('click', () => { const h = mapHistory[Number(btn.dataset.hist)]; buildRouteTo({ lat: h.lat, lon: h.lon, display_name: h.name }); switchTab('drive'); }));
       }
-      el.clearHistoryBtn.addEventListener('click', () => { mapHistory = []; localStorage.setItem(HISTORY_KEY, '[]'); renderHistory(); });
+      el.clearHistoryBtn.addEventListener('click', () => { mapHistory = []; try { localStorage.setItem(HISTORY_KEY, '[]'); } catch (e) {} renderHistory(); });
       el.profileNameInput.value = state.profileName || 'APEX Driver';
       el.saveProfileNameBtn.addEventListener('click', () => { state.profileName = el.profileNameInput.value.trim() || 'APEX Driver'; saveState(); showToast('Profile saved.'); });
       el.prefAutoFollow.checked = state.prefAutoFollow !== false; el.prefTrafficDefault.checked = state.prefTrafficDefault !== false; el.prefRecordTimeline.checked = state.prefRecordTimeline !== false;
-      el.prefAutoFollow.addEventListener('change', () => { state.prefAutoFollow = el.prefAutoFollow.checked; followGps = state.prefAutoFollow; saveState(); });
+      el.prefAutoFollow.addEventListener('change', () => { state.prefAutoFollow = el.prefAutoFollow.checked; followGps = state.prefAutoFollow; el.centerMapBtn.textContent = followGps ? t('lock') : t('free'); saveState(); });
       el.prefTrafficDefault.addEventListener('change', () => { state.prefTrafficDefault = el.prefTrafficDefault.checked; trafficEnabled = state.prefTrafficDefault; applyTomtomTileLayer(); saveState(); });
       el.prefRecordTimeline.addEventListener('change', () => { state.prefRecordTimeline = el.prefRecordTimeline.checked; saveState(); });
 
@@ -1797,14 +1770,16 @@
         if (!items.length) { el.routeStatusBadge.textContent = 'No match'; el.searchResultsList.innerHTML = '<p class="text-xs text-amber-300">No results found.</p>'; return; }
         el.routeStatusBadge.textContent = `${items[0].source || 'Found'}: ${items.length}`;
         el.searchResultsList.innerHTML = items.map((it, idx) => `<div class="p-2.5 rounded-xl bg-black/35 border border-white/10 space-y-2"><button type="button" data-route-idx="${idx}" class="w-full text-left cursor-pointer"><p class="text-xs font-extrabold text-white line-clamp-2">${it.display_name}</p><p class="text-[9px] text-sky-300/75 mt-0.5">${it.source || 'Search'}</p></button><div class="flex gap-1.5"><button type="button" data-route-idx="${idx}" class="flex-1 py-1.5 rounded-lg bg-emerald-500/25 border border-emerald-400/50 text-emerald-200 text-[10px] font-extrabold cursor-pointer">Route</button><button type="button" data-home-idx="${idx}" class="px-2.5 py-1.5 rounded-lg bg-sky-500/20 border border-sky-400/40 text-sky-100 text-[10px] font-bold cursor-pointer">Set Home</button><button type="button" data-work-idx="${idx}" class="px-2.5 py-1.5 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-200 text-[10px] font-bold cursor-pointer">Set Work</button></div></div>`).join('');
-        el.searchResultsList.querySelectorAll('[data-route-idx]').forEach(btn => btn.addEventListener('click', () => { const c = items[Number(btn.dataset.routeIdx)]; upsertPlace('🕒', c.display_name.split(',').slice(0, 2).join(', '), c.lat, c.lon); buildRouteTo(c); }));
+        el.searchResultsList.querySelectorAll('[data-route-idx]').forEach(btn => btn.addEventListener('click', () => { const c = items[Number(btn.dataset.routeIdx)]; upsertPlace('🕒', c.display_name.split(',').slice(0, 2).join(', '), c.lat, c.lon); buildRouteTo(c); switchTab('drive'); }));
         el.searchResultsList.querySelectorAll('[data-home-idx]').forEach(btn => btn.addEventListener('click', () => { const c = items[Number(btn.dataset.homeIdx)]; upsertPlace('🏠', c.display_name.split(',').slice(0, 2).join(', '), c.lat, c.lon); showToast('Home set.'); }));
         el.searchResultsList.querySelectorAll('[data-work-idx]').forEach(btn => btn.addEventListener('click', () => { const c = items[Number(btn.dataset.workIdx)]; upsertPlace('💼', c.display_name.split(',').slice(0, 2).join(', '), c.lat, c.lon); showToast('Work set.'); }));
       }
 
-      async function buildRouteTo(destItem) {
+      async function buildRouteTo(destItem, opts = {}) {
+        const shouldFit = opts.fit !== false;
         const destLat = Number(destItem.lat), destLon = Number(destItem.lon), parts = destItem.display_name.split(',').map(s => s.trim()).filter(Boolean);
         const destName = parts.slice(0, 2).join(', ') || 'Destination', destAddress = parts.join(', ');
+        if (simRouteTimer) { clearInterval(simRouteTimer); simRouteTimer = null; }
         recordHistory(destName, destLat, destLon); el.routeStatusBadge.textContent = 'Routing...';
         try {
           const profile = getOsrmProfile();
@@ -1815,7 +1790,7 @@
           activeRoute = { name: destName, address: destAddress, lat: destLat, lon: destLon, coords, distanceM: route.distance, durationS: route.duration, steps };
           drawColoredRoute(coords, isMotorizedMode() ? (trafficIndex === 0 ? 'clear' : trafficIndex === 2 ? 'heavy' : 'light') : 'clear');
           L.marker([destLat, destLon], { icon: L.divIcon({ className: '', html: `<div style="background:#ffd700;color:#030f26;font-weight:900;font-size:11px;padding:3px 7px;border-radius:999px;border:2px solid #fff;">🏁</div>`, iconSize: [28, 28], iconAnchor: [14, 14] }) }).bindPopup(`<strong>${destName}</strong><br/>${destAddress}`).addTo(routeLayer);
-          map.fitBounds(L.latLngBounds(coords), { padding: [24, 24] });
+          if (shouldFit && followGps) map.fitBounds(L.latLngBounds(coords), { padding: [24, 24] });
           el.selectedDestName.textContent = destName; el.selectedDestAddress.textContent = destAddress;
           el.selectedRouteSummary.textContent = `${state.travelMode.toUpperCase()} (${profile}) • ${(route.distance / 1000).toFixed(1)} km • ETA: ${Math.max(1, Math.round(route.duration / 60))} min`;
           el.routeStepsList.innerHTML = steps.slice(0, 12).map(s => `<div class="p-2 rounded-xl bg-black/30 border border-white/10 flex items-center justify-between gap-2 text-[11px]"><span class="text-white font-semibold truncate">${maneuverIcon(s.maneuver && s.maneuver.type, s.maneuver && s.maneuver.modifier)} ${formatManeuverText(s)}</span><span class="text-sky-300 font-bold shrink-0">${Math.round(s.distance)} m</span></div>`).join('');
@@ -1844,19 +1819,20 @@
       el.searchAddressBtn.addEventListener('click', () => searchAddresses(el.addressSearchInput.value));
       el.addressSearchInput.addEventListener('keydown', e => { if (e.key === 'Enter') searchAddresses(el.addressSearchInput.value); });
       el.clearRouteBtn.addEventListener('click', () => { stopNavigation(); activeRoute = null; routeSegments = []; routeLayer.clearLayers(); el.selectedRouteCard.classList.add('hidden'); updateRouteTrafficBar(); });
-      el.startNavBtn.addEventListener('click', () => { if (!activeRoute) return; if (navigating) return stopNavigation(); navigating = true; followGps = state.prefAutoFollow !== false; navStartLat = currentLat; navStartLon = currentLon; navStartedAt = Date.now(); el.startNavBtn.textContent = 'Stop Navigation'; switchTab('drive'); updateNavigationGuidance(currentLat, currentLon); });
+      el.startNavBtn.addEventListener('click', () => { if (!activeRoute) return; if (navigating) return stopNavigation(); navigating = true; followGps = state.prefAutoFollow !== false; el.centerMapBtn.textContent = followGps ? t('lock') : t('free'); navStartLat = currentLat; navStartLon = currentLon; navStartedAt = Date.now(); el.startNavBtn.textContent = 'Stop Navigation'; switchTab('drive'); updateNavigationGuidance(currentLat, currentLon); });
       el.stopNavBannerBtn.addEventListener('click', stopNavigation);
       el.simRouteBtn.addEventListener('click', () => {
         if (!activeRoute || !activeRoute.coords.length) return showToast('Search & select a route first.');
         if (simRouteTimer) { clearInterval(simRouteTimer); simRouteTimer = null; return; }
-        navigating = true; followGps = state.prefAutoFollow !== false; navStartLat = currentLat; navStartLon = currentLon; navStartedAt = Date.now(); simRouteIdx = 0; switchTab('drive');
+        navigating = true; followGps = state.prefAutoFollow !== false; el.centerMapBtn.textContent = followGps ? t('lock') : t('free'); navStartLat = currentLat; navStartLon = currentLon; navStartedAt = Date.now(); simRouteIdx = 0; switchTab('drive');
         const simSpeed = state.travelMode === 'drive' ? 52 : state.travelMode === 'moto' ? 42 : state.travelMode === 'hike' ? 4.5 : 5.5;
         simRouteTimer = setInterval(() => {
-          if (simRouteIdx >= activeRoute.coords.length) { clearInterval(simRouteTimer); simRouteTimer = null; updateNavigationGuidance(activeRoute.lat, activeRoute.lon); return; }
+          if (!activeRoute || simRouteIdx >= activeRoute.coords.length) { clearInterval(simRouteTimer); simRouteTimer = null; if (activeRoute) updateNavigationGuidance(activeRoute.lat, activeRoute.lon); return; }
           const [lat, lon] = activeRoute.coords[simRouteIdx]; simRouteIdx += Math.max(1, Math.floor(activeRoute.coords.length / 80));
           const segBearing = bearingDeg(currentLat, currentLon, lat, lon); prevLat = currentLat; prevLon = currentLon; currentLat = lat; currentLon = lon;
           currentSpeedKmh = simSpeed; el.simSpeedSlider.value = String(Math.min(getGaugeMaxKmh(), Math.round(simSpeed)));
-          carMarker.setLatLng([currentLat, currentLon]); applyVehicleHeading(segBearing); drawOfflineRadarFallback(); map.panTo([currentLat, currentLon], { animate: true });
+          carMarker.setLatLng([currentLat, currentLon]); applyVehicleHeading(segBearing); drawOfflineRadarFallback();
+          if (followGps) map.panTo([currentLat, currentLon], { animate: true });
           renderSpeedHUD(); updateNavigationGuidance(currentLat, currentLon); checkProximitySigns(currentLat, currentLon, currentHeading, true);
         }, 700);
       });
@@ -1898,7 +1874,9 @@
         const q = `[out:json][timeout:18];(way(around:45,${lat},${lon})["highway"];node(around:4000,${lat},${lon})["highway"="speed_camera"];node(around:4000,${lat},${lon})["enforcement"="maxspeed"];node(around:4000,${lat},${lon})["traffic_sign"~"maxspeed|speed|city_limit",i];nwr(around:2600,${lat},${lon})["amenity"~"charging_station|fuel|parking|restaurant|fast_food|cafe|hospital|clinic|pharmacy|bank|atm|car_wash|school"];nwr(around:2600,${lat},${lon})["shop"~"mall|supermarket|convenience|department_store"];nwr(around:2600,${lat},${lon})["public_transport"="station"];nwr(around:2600,${lat},${lon})["railway"="station"];nwr(around:2600,${lat},${lon})["tourism"="hotel"];nwr(around:2600,${lat},${lon})["leisure"="park"];nwr(around:2600,${lat},${lon})["landuse"="residential"];);out center 180;`;
         for (let attempt = 0; attempt < OVERPASS_MIRRORS.length; attempt += 1) {
           try {
-            const res = await fetch(`${OVERPASS_MIRRORS[(overpassMirrorIdx + attempt) % OVERPASS_MIRRORS.length]}?data=${encodeURIComponent(q)}`); if (!res.ok) continue;
+            const mirrorIdx = (overpassMirrorIdx + attempt) % OVERPASS_MIRRORS.length;
+            const res = await fetchWithTimeout(`${OVERPASS_MIRRORS[mirrorIdx]}?data=${encodeURIComponent(q)}`, {}, 14000); if (!res.ok) continue;
+            overpassMirrorIdx = mirrorIdx;
             const els = (await res.json()).elements || [], road = els.find(e => e.type === 'way' && e.tags && DRIVABLE_HIGHWAYS.has(e.tags.highway));
             if (road) { el.roadNameLabel.textContent = `Road: ${road.tags.name || road.tags.ref || road.tags.highway}`; const parsed = parseMaxspeedTag(road.tags['maxspeed:forward'] || road.tags.maxspeed); const est = parsed || inferVnRoadLimit(road.tags); state.roadSpeedLimitKmh = est; activeLimitKmh = est; el.signSourceTag.textContent = parsed ? 'OSM' : 'EST'; saveState(); renderPresetButtons(); renderSpeedHUD(); }
             liveOsmSigns = els.filter(e => e.type === 'node' && e.tags && (e.tags.highway === 'speed_camera' || e.tags.enforcement === 'maxspeed' || e.tags.traffic_sign)).map(n => { const isCam = n.tags.highway === 'speed_camera' || n.tags.enforcement === 'maxspeed', lim = parseMaxspeedTag(n.tags.maxspeed) || state.roadSpeedLimitKmh; return { id: `osm-${n.id}`, type: isCam ? 'camera' : 'speed_sign', label: `${isCam ? 'Camera' : 'Sign'} (${lim})`, limitKmh: lim, lat: n.lat, lon: n.lon, source: 'OSM Live' }; });
@@ -1909,8 +1887,8 @@
       }
 
       async function updateOfflineStats() { if (!('caches' in window)) return; const c = await caches.open(OFFLINE_CACHE), keys = await c.keys(); el.offlineCacheCount.textContent = `${keys.length} tiles`; el.savedRegionsList.innerHTML = savedRegions.map(r => `<div class="p-1.5 rounded-lg bg-black/30 border border-white/10">${r.name} (z${r.zoom})</div>`).join('') || '<p class="text-sky-300/70">No cached regions yet.</p>'; }
-      el.downloadRegionBtn.addEventListener('click', () => requirePro(async () => { if (!('caches' in window)) return showToast('Cache unavailable.'); const c = await caches.open(OFFLINE_CACHE), z = map.getZoom(), center = map.getCenter(), lon2tile = (l, z) => Math.floor((l + 180) / 360 * (1 << z)), lat2tile = (a, z) => Math.floor((1 - Math.log(Math.tan(a * Math.PI / 180) + 1 / Math.cos(a * Math.PI / 180)) / Math.PI) / 2 * (1 << z)), cx = lon2tile(center.lng, z), cy = lat2tile(center.lat, z), urls = []; for (let dx = -1; dx <= 1; dx += 1) for (let dy = -1; dy <= 1; dy += 1) urls.push(`https://tile.openstreetmap.org/${z}/${cx + dx}/${cy + dy}.png`); await Promise.all(urls.map(u => fetch(u).then(res => res.ok && c.put(u, res)).catch(() => {}))); savedRegions.unshift({ name: el.regionNameInput.value.trim() || 'Current Area', zoom: z }); localStorage.setItem(REGIONS_KEY, JSON.stringify(savedRegions.slice(0, 10))); updateOfflineStats(); showToast('Regional tiles cached.'); }));
-      el.clearOfflineCacheBtn.addEventListener('click', async () => { if ('caches' in window) await caches.delete(OFFLINE_CACHE); savedRegions = []; localStorage.setItem(REGIONS_KEY, '[]'); updateOfflineStats(); showToast('Offline cache cleared.'); });
+      el.downloadRegionBtn.addEventListener('click', () => requirePro(async () => { if (!('caches' in window)) return showToast('Cache unavailable.'); const c = await caches.open(OFFLINE_CACHE), z = map.getZoom(), center = map.getCenter(), lon2tile = (l, z) => Math.floor((l + 180) / 360 * (1 << z)), lat2tile = (a, z) => Math.floor((1 - Math.log(Math.tan(a * Math.PI / 180) + 1 / Math.cos(a * Math.PI / 180)) / Math.PI) / 2 * (1 << z)), cx = lon2tile(center.lng, z), cy = lat2tile(center.lat, z), urls = []; for (let dx = -1; dx <= 1; dx += 1) for (let dy = -1; dy <= 1; dy += 1) urls.push(`https://tile.openstreetmap.org/${z}/${cx + dx}/${cy + dy}.png`); await Promise.all(urls.map(u => fetch(u).then(res => res.ok && c.put(u, res)).catch(() => {}))); savedRegions.unshift({ name: el.regionNameInput.value.trim() || 'Current Area', zoom: z }); try { localStorage.setItem(REGIONS_KEY, JSON.stringify(savedRegions.slice(0, 10))); } catch (e) {} updateOfflineStats(); showToast('Regional tiles cached.'); }));
+      el.clearOfflineCacheBtn.addEventListener('click', async () => { if ('caches' in window) await caches.delete(OFFLINE_CACHE); savedRegions = []; try { localStorage.setItem(REGIONS_KEY, '[]'); } catch (e) {} updateOfflineStats(); showToast('Offline cache cleared.'); });
       el.androidAutoInfoBtn.addEventListener('click', () => showToast('Android Auto requires native Car App Library in APK; audio streams via BT.'));
       el.carPlayInfoBtn.addEventListener('click', () => showToast('CarPlay requires Apple CarPlay entitlement; audio streams via BT.'));
 
@@ -1975,24 +1953,20 @@
       el.testCamAlertBtn.addEventListener('click', () => { switchTab('drive'); lastAnnouncedSignId = ''; renderProximityBanner({ id: 'test-cam', type: 'camera', label: 'Speed Camera Test (60)', limitKmh: 60, dist: 320 }); });
       el.quickReportBtn.addEventListener('click', () => el.pinModal.classList.remove('hidden'));
       el.closePinModalBtn.addEventListener('click', () => el.pinModal.classList.add('hidden'));
-      el.confirmPinBtn.addEventListener('click', () => { const anchor = el.pinAnchorSelect.value === 'gps' ? { lat: currentLat, lng: currentLon } : map.getCenter(); customSigns.push({ id: `pin-${Date.now()}`, type: el.pinTypeSelect.value, label: el.pinNoteInput.value.trim() || `${el.pinTypeSelect.value} ${el.pinLimitSelect.value}`, limitKmh: Number(el.pinLimitSelect.value), lat: anchor.lat, lon: anchor.lng, source: 'User Pinned' }); localStorage.setItem(CUSTOM_SIGNS_KEY, JSON.stringify(customSigns)); el.pinNoteInput.value = ''; el.pinModal.classList.add('hidden'); refreshMapAndSignList(); showToast('Pin saved.'); });
+      el.confirmPinBtn.addEventListener('click', () => { const anchor = el.pinAnchorSelect.value === 'gps' ? { lat: currentLat, lng: currentLon } : map.getCenter(); customSigns.push({ id: `pin-${Date.now()}`, type: el.pinTypeSelect.value, label: el.pinNoteInput.value.trim() || `${el.pinTypeSelect.value} ${el.pinLimitSelect.value}`, limitKmh: Number(el.pinLimitSelect.value), lat: anchor.lat, lon: anchor.lng, source: 'User Pinned' }); try { localStorage.setItem(CUSTOM_SIGNS_KEY, JSON.stringify(customSigns)); } catch (e) {} el.pinNoteInput.value = ''; el.pinModal.classList.add('hidden'); refreshMapAndSignList(); showToast('Pin saved.'); });
       el.exportSignsBtn.addEventListener('click', () => requirePro(() => { const blob = new Blob([JSON.stringify({ signs: getAllSigns(), savedPlaces, businesses, timelineLogs }, null, 2)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'apex-pro-backup.json'; a.click(); }));
       el.vietmapKeyInput.value = state.vietmapKey || '';
-      el.saveVietmapKeyBtn.addEventListener('click', () => requirePro(() => { state.vietmapKey = el.vietmapKeyInput.value.trim(); saveState(); updateRegionApiBadge(); showToast('VIETMAP key saved.'); }));
+      el.saveVietmapKeyBtn.addEventListener('click', () => requirePro(() => { state.vietmapKey = el.vietmapKeyInput.value.trim(); saveState(); updateRegionApiBadge(); mountBaseTileLayer(); showToast('VIETMAP key saved.'); }));
       el.tomtomKeyInput.value = state.tomtomKey || '';
       el.saveTomtomKeyBtn.addEventListener('click', () => requirePro(() => { state.tomtomKey = el.tomtomKeyInput.value.trim(); saveState(); applyTomtomTileLayer(); pullTomtomFlowData(currentLat, currentLon); updateRegionApiBadge(); showToast('TomTom key saved.'); }));
+      el.soundToggleKnob.style.transform = state.soundAlerts ? 'translateX(24px)' : 'translateX(0px)';
       el.soundToggleBtn.addEventListener('click', () => { state.soundAlerts = !state.soundAlerts; saveState(); el.soundToggleKnob.style.transform = state.soundAlerts ? 'translateX(24px)' : 'translateX(0px)'; });
       function renderUnitButtons() { el.unitKmhBtn.className = state.unit === 'km/h' ? 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-sky-500 text-white cursor-pointer' : 'px-3 py-1.5 rounded-lg text-xs font-extrabold text-sky-200/75 cursor-pointer'; el.unitMphBtn.className = state.unit === 'mph' ? 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-sky-500 text-white cursor-pointer' : 'px-3 py-1.5 rounded-lg text-xs font-extrabold text-sky-200/75 cursor-pointer'; }
       el.unitKmhBtn.addEventListener('click', () => { state.unit = 'km/h'; saveState(); renderUnitButtons(); renderPresetButtons(); renderSpeedHUD(); pullRealtimeWeather(currentLat, currentLon, true); });
       el.unitMphBtn.addEventListener('click', () => { state.unit = 'mph'; saveState(); renderUnitButtons(); renderPresetButtons(); renderSpeedHUD(); pullRealtimeWeather(currentLat, currentLon, true); });
-      el.licenceBadgeBtn.addEventListener('click', () => { enforceLicenceGate(false); el.licenceModal.classList.remove('hidden'); });
+      el.licenceBadgeBtn.addEventListener('click', () => el.licenceModal.classList.remove('hidden'));
       el.closeLicenceModalBtn.addEventListener('click', () => el.licenceModal.classList.add('hidden'));
-      el.buyProLifetimeBtn.addEventListener('click', async () => {
-        const handled = await launchDigitalGoodsPurchase();
-        if (!handled) {
-          showToast('No Play Billing bridge in Chrome. Use Google Play build or Simulate Basic/Trial.');
-        }
-      });
+      el.buyProLifetimeBtn.addEventListener('click', () => { if (window.ApexBilling && typeof window.ApexBilling.launchProPurchase === 'function') return window.ApexBilling.launchProPurchase(); state.licenceMode = 'pro'; window.__APEX_PLAY_PRO__ = true; saveState(); enforceLicenceGate(false); el.licenceModal.classList.add('hidden'); showToast('PRO Lifetime active.'); });
       el.simulateExpiredBtn.addEventListener('click', () => { state.licenceMode = 'basic'; window.__APEX_PLAY_PRO__ = false; saveState(); enforceLicenceGate(true); });
       el.resetTrialBtn.addEventListener('click', () => { state.licenceMode = 'trial'; state.trialStartedAt = Date.now(); saveState(); enforceLicenceGate(false); });
 
