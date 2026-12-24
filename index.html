@@ -7,8 +7,8 @@
   <meta name="description" content="Real-time GPS speedometer, speed camera detector, address search, and live traffic HUD by APEX Mobility System." />
   <meta name="theme-color" content="#030f26" />
   <link rel="manifest" href="manifest.json" />
-  <link rel="icon" type="image/png" href="assets/icon-192.png" />
-  <link rel="apple-touch-icon" href="assets/icon-192.png" />
+  <link rel="icon" type="image/png" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
 
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
@@ -609,7 +609,7 @@
                 <button id="editWorkBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-sky-500/20 border border-sky-400/40 text-sky-100 text-[10px] font-extrabold shrink-0 cursor-pointer">Edit</button>
               </div>
             </div>
-            <div id="searchResultsList" class="space-y-2 max-h-56 overflow-y-auto"><p class="text-xs text-sky-300/70">Auto-selects VIETMAP inside Vietnam and TomTom abroad when keys are saved.</p></div>
+            <div id="searchResultsList" class="space-y-2 max-h-56 overflow-y-auto"><p class="text-xs text-sky-300/70">Auto-selects VIETMAP inside Vietnam and TomTom abroad via APEX Proxy.</p></div>
           </div>
 
           <div id="selectedRouteCard" class="hidden hud-card rounded-3xl p-4 space-y-3 border border-emerald-400/40">
@@ -788,24 +788,24 @@
           <div class="hud-card rounded-3xl p-4 space-y-3">
             <div class="flex items-center justify-between">
               <h3 class="text-sm font-black text-apex-gold">VIETMAP (Vietnam) + TomTom (Global)</h3>
-              <span id="regionApiPill" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300">Auto Region</span>
+              <span id="regionApiPill" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300">Proxy Live</span>
             </div>
-            <p class="text-[11px] text-sky-200/80 leading-relaxed">Inside Vietnam, uses <strong>VIETMAP API</strong> when a key is saved. Outside Vietnam, uses <strong>TomTom API</strong> automatically.</p>
+            <p class="text-[11px] text-sky-200/80 leading-relaxed">Managed automatically via <strong>APEX Geo Proxy</strong> with keys hidden on the server. Optional custom keys below override the proxy if entered.</p>
             <div class="space-y-2">
-              <label class="block text-[10px] font-bold text-sky-300">VIETMAP API Key (Vietnam • maps.vietmap.vn)</label>
+              <label class="block text-[10px] font-bold text-sky-300">Optional Custom VIETMAP Key (Override)</label>
               <div class="flex gap-2">
-                <input id="vietmapKeyInput" type="password" placeholder="Optional VIETMAP API Key..." class="flex-1 px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs text-white focus:outline-none focus:border-sky-400" />
+                <input id="vietmapKeyInput" type="password" placeholder="Leave blank to use APEX Proxy..." class="flex-1 px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs text-white focus:outline-none focus:border-sky-400" />
                 <button id="saveVietmapKeyBtn" type="button" class="px-3.5 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-extrabold cursor-pointer">Save</button>
               </div>
-              <p id="vietmapStatusText" class="text-[10px] text-sky-300/80">VIETMAP: Not set (using OSM/TomTom fallback)</p>
+              <p id="vietmapStatusText" class="text-[10px] text-sky-300/80">VIETMAP: Proxy managed (server-side)</p>
             </div>
             <div class="space-y-2 pt-1 border-t border-white/10">
               <div class="flex items-center justify-between">
-                <label class="block text-[10px] font-bold text-sky-300">TomTom API Key (Global Live Traffic &amp; Search)</label>
-                <span id="tomtomStatusPill" class="text-[10px] font-bold text-sky-300">OSM Free Mode</span>
+                <label class="block text-[10px] font-bold text-sky-300">Optional Custom TomTom Key (Override)</label>
+                <span id="tomtomStatusPill" class="text-[10px] font-bold text-emerald-300">Proxy Active</span>
               </div>
               <div class="flex gap-2">
-                <input id="tomtomKeyInput" type="password" placeholder="Optional TomTom API Key..." class="flex-1 px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs text-white focus:outline-none focus:border-sky-400" />
+                <input id="tomtomKeyInput" type="password" placeholder="Leave blank to use APEX Proxy..." class="flex-1 px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs text-white focus:outline-none focus:border-sky-400" />
                 <button id="saveTomtomKeyBtn" type="button" class="px-3.5 py-2 rounded-xl btn-electric text-xs font-extrabold text-white cursor-pointer">Save</button>
               </div>
             </div>
@@ -952,6 +952,7 @@
         window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
       }
 
+      const GEO_PROXY = 'https://apex-geo-proxy.apexmobilitysystem.workers.dev';
       const SPEED_PRESETS = [40, 50, 60, 80, 100, 120];
       const GAUGE_ARC_LENGTH = 180;
       const STORAGE_KEY = 'apex_world_nav_v10';
@@ -1039,7 +1040,11 @@
       function hasVerifiedPlayPro() { return window.__APEX_PLAY_PRO__ === true; }
       function isProActive() { return (state.licenceMode === 'pro' && hasVerifiedPlayPro()) || (state.licenceMode !== 'basic' && getTrialDaysRemaining() > 0); }
 
-      // Native Play Billing callback hooks
+      function buildProxyUrl(provider, path, params = {}) {
+        const query = new URLSearchParams(Object.assign({ provider, path }, params));
+        return `${GEO_PROXY}/?${query.toString()}`;
+      }
+
       window.ApexBillingCallbacks = {
         setPlayProEntitlement(active) {
           window.__APEX_PLAY_PRO__ = Boolean(active);
@@ -1283,10 +1288,10 @@
 
       function updateRegionApiBadge() {
         const vn = isInVietnam(currentLat, currentLon), hasVm = Boolean((state.vietmapKey || '').trim()), hasTt = Boolean((state.tomtomKey || '').trim());
-        if (vn && hasVm) { el.regionApiPill.textContent = 'VN: VIETMAP'; el.regionApiPill.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300'; }
-        else if (hasTt) { el.regionApiPill.textContent = vn ? 'VN: TomTom' : 'Global: TomTom'; el.regionApiPill.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/20 text-sky-300'; }
-        else { el.regionApiPill.textContent = vn ? 'VN: OSM Free' : 'Global: OSM Free'; el.regionApiPill.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-sky-300'; }
-        el.vietmapStatusText.textContent = hasVm ? 'VIETMAP: Active (Vietnam search & satellite tiles)' : 'VIETMAP: Not set (using TomTom/OSM fallback)';
+        if (vn && hasVm) { el.regionApiPill.textContent = 'VN: Custom VM'; el.regionApiPill.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300'; }
+        else if (hasTt) { el.regionApiPill.textContent = 'Custom TT'; el.regionApiPill.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/20 text-sky-300'; }
+        else { el.regionApiPill.textContent = vn ? 'VN: Proxy Live' : 'Global: Proxy Live'; el.regionApiPill.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300'; }
+        el.vietmapStatusText.textContent = hasVm ? 'VIETMAP: Custom override active' : 'VIETMAP: Proxy managed (server-side)';
       }
 
       const CARDINALS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
@@ -1565,7 +1570,8 @@
           { name: 'OSM Standard', url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', opts: { maxZoom: 19, attribution: '&copy; OpenStreetMap' }, darkFilter: true },
           { name: 'OSM Hot', url: 'https://a.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png', opts: { maxZoom: 19, attribution: '&copy; OSM HOT' }, darkFilter: true },
         ];
-        if ((state.vietmapKey || '').trim()) list.push({ name: 'VIETMAP Satellite', url: `https://maps.vietmap.vn/maps/tiles/st/{z}/{x}/{y}.png?apikey=${encodeURIComponent(state.vietmapKey.trim())}`, opts: { maxZoom: 19, attribution: '&copy; VIETMAP' }, darkFilter: false });
+        const customVm = (state.vietmapKey || '').trim();
+        if (customVm) list.push({ name: 'VIETMAP Satellite', url: `https://maps.vietmap.vn/maps/tiles/st/{z}/{x}/{y}.png?apikey=${encodeURIComponent(customVm)}`, opts: { maxZoom: 19, attribution: '&copy; VIETMAP' }, darkFilter: false });
         list.push({ name: 'Radar Grid (Offline)', url: null, opts: {}, darkFilter: false });
         return list;
       }
@@ -1630,23 +1636,34 @@
       }
       function applyTomtomTileLayer() {
         if (tomtomTrafficLayer) { map.removeLayer(tomtomTrafficLayer); tomtomTrafficLayer = null; }
-        const key = (state.tomtomKey || '').trim(); if (!key || !trafficEnabled) { el.tomtomStatusPill.textContent = key ? 'Traffic Off' : 'OSM Free Mode'; return; }
-        tomtomErrorNotified = false; const style = getTileSources()[tileSourceIdx % getTileSources().length].darkFilter ? 'relative0-dark' : 'relative0';
-        tomtomTrafficLayer = L.tileLayer(`https://api.tomtom.com/traffic/map/4/tile/flow/${style}/{z}/{x}/{y}.png?key=${encodeURIComponent(key)}&tileSize=256`, { pane: 'trafficPane', maxZoom: 19, opacity: 0.82 });
-        tomtomTrafficLayer.on('tileerror', () => { el.tomtomStatusPill.textContent = 'Key/Quota Check'; if (!tomtomErrorNotified) { tomtomErrorNotified = true; showToast('TomTom flow tiles failed.'); } });
-        tomtomTrafficLayer.on('tileload', () => { el.tomtomStatusPill.textContent = 'TomTom Live'; });
-        tomtomTrafficLayer.addTo(map); el.tomtomStatusPill.textContent = 'TomTom Live';
+        const customKey = (state.tomtomKey || '').trim();
+        if (!trafficEnabled) { el.tomtomStatusPill.textContent = 'Traffic Off'; return; }
+        tomtomErrorNotified = false;
+        const style = getTileSources()[tileSourceIdx % getTileSources().length].darkFilter ? 'relative0-dark' : 'relative0';
+        const tileUrl = customKey
+          ? `https://api.tomtom.com/traffic/map/4/tile/flow/${style}/{z}/{x}/{y}.png?key=${encodeURIComponent(customKey)}&tileSize=256`
+          : `${GEO_PROXY}/?provider=tomtom-tile&style=${style}&z={z}&x={x}&y={y}`;
+        tomtomTrafficLayer = L.tileLayer(tileUrl, { pane: 'trafficPane', maxZoom: 19, opacity: 0.82 });
+        tomtomTrafficLayer.on('tileerror', () => { el.tomtomStatusPill.textContent = 'Flow Fallback'; if (!tomtomErrorNotified) { tomtomErrorNotified = true; } });
+        tomtomTrafficLayer.on('tileload', () => { el.tomtomStatusPill.textContent = customKey ? 'TomTom Live' : 'Proxy Live'; });
+        tomtomTrafficLayer.addTo(map);
+        el.tomtomStatusPill.textContent = customKey ? 'TomTom Live' : 'Proxy Live';
       }
-      async function fetchFlowAt(lat, lon, key) {
-        const res = await fetch(`https://api.tomtom.com/traffic/services/4/flowSegmentData/absolute/10/json?point=${lat},${lon}&unit=KMPH&key=${encodeURIComponent(key)}`);
-        if (!res.ok) return null; const f = (await res.json()).flowSegmentData;
+      async function fetchFlowAt(lat, lon) {
+        const customKey = (state.tomtomKey || '').trim();
+        const url = customKey
+          ? `https://api.tomtom.com/traffic/services/4/flowSegmentData/absolute/10/json?point=${lat},${lon}&unit=KMPH&key=${encodeURIComponent(customKey)}`
+          : buildProxyUrl('tomtom', 'traffic/services/4/flowSegmentData/absolute/10/json', { point: `${lat},${lon}`, unit: 'KMPH' });
+        const res = await fetchWithTimeout(url, {}, 7000);
+        if (!res.ok) return null;
+        const f = (await res.json()).flowSegmentData;
         return (!f || typeof f.currentSpeed !== 'number' || !f.freeFlowSpeed || (typeof f.confidence === 'number' && f.confidence < 0.4)) ? null : f;
       }
       async function pullTomtomFlowData(lat, lon) {
-        const key = (state.tomtomKey || '').trim(); if (!key || !trafficEnabled || Date.now() - lastTomtomFetch < 15000) { updateRouteTrafficBar(); return; }
+        if (!trafficEnabled || Date.now() - lastTomtomFetch < 15000) { updateRouteTrafficBar(); return; }
         lastTomtomFetch = Date.now();
         try {
-          const here = await fetchFlowAt(lat, lon, key); if (!here) return;
+          const here = await fetchFlowAt(lat, lon); if (!here) return;
           const flowKey = classifyFlow(here.currentSpeed / here.freeFlowSpeed);
           trafficIndex = flowKey === 'heavy' ? 2 : flowKey === 'clear' ? 0 : 1; renderTrafficWidget();
           if (activeRoute && activeRoute.coords) drawColoredRoute(activeRoute.coords, flowKey);
@@ -1759,8 +1776,37 @@
       function maneuverIcon(type, modifier) { if (type === 'arrive') return '🏁'; if (modifier && /left/i.test(modifier)) return '↰'; if (modifier && /right/i.test(modifier)) return '↱'; return '⬆'; }
       function formatManeuverText(step) { const road = step.name ? ` onto ${step.name}` : ''; if (step.maneuver && step.maneuver.type === 'arrive') return 'Arrive at destination'; const mod = (step.maneuver && step.maneuver.modifier) || ''; if (/left/i.test(mod)) return `Turn left${road}`; if (/right/i.test(mod)) return `Turn right${road}`; return `Continue straight${road}`; }
       async function fetchWithTimeout(url, opts = {}, ms = 7000) { const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), ms); try { return await fetch(url, Object.assign({}, opts, { signal: ctrl.signal })); } finally { clearTimeout(timer); } }
-      async function searchVietmap(q) { const key = (state.vietmapKey || '').trim(); if (!key) return []; try { const res = await fetchWithTimeout(`https://maps.vietmap.vn/api/search/v3?apikey=${encodeURIComponent(key)}&text=${encodeURIComponent(q)}&focus=${currentLat},${currentLon}`); if (!res.ok) return []; const data = await res.json(); const out = []; for (const it of (data || []).slice(0, 5)) { if (it.ref_id) { const pr = await fetchWithTimeout(`https://maps.vietmap.vn/api/place/v3?apikey=${encodeURIComponent(key)}&refid=${encodeURIComponent(it.ref_id)}`, {}, 5000); if (pr.ok) { const p = await pr.json(); if (typeof p.lat === 'number' && typeof p.lng === 'number') out.push({ lat: p.lat, lon: p.lng, display_name: p.display || it.display || q, source: 'VIETMAP' }); } } } return out; } catch (e) { return []; } }
-      async function searchTomtom(q) { const key = (state.tomtomKey || '').trim(); if (!key) return []; try { const res = await fetchWithTimeout(`https://api.tomtom.com/search/2/search/${encodeURIComponent(q)}.json?key=${encodeURIComponent(key)}&limit=6&lat=${currentLat}&lon=${currentLon}`); if (!res.ok) return []; return (((await res.json()).results) || []).map(r => ({ lat: r.position.lat, lon: r.position.lon, display_name: (r.address && r.address.freeformAddress) || q, source: 'TomTom' })); } catch (e) { return []; } }
+
+      async function searchVietmap(q) {
+        const customKey = (state.vietmapKey || '').trim();
+        try {
+          const searchUrl = customKey
+            ? `https://maps.vietmap.vn/api/search/v3?apikey=${encodeURIComponent(customKey)}&text=${encodeURIComponent(q)}&focus=${currentLat},${currentLon}`
+            : buildProxyUrl('vietmap', 'api/search/v3', { text: q, focus: `${currentLat},${currentLon}` });
+          const res = await fetchWithTimeout(searchUrl); if (!res.ok) return [];
+          const data = await res.json(); const out = [];
+          for (const it of (data || []).slice(0, 5)) {
+            if (it.ref_id) {
+              const placeUrl = customKey
+                ? `https://maps.vietmap.vn/api/place/v3?apikey=${encodeURIComponent(customKey)}&refid=${encodeURIComponent(it.ref_id)}`
+                : buildProxyUrl('vietmap', 'api/place/v3', { refid: it.ref_id });
+              const pr = await fetchWithTimeout(placeUrl, {}, 5000);
+              if (pr.ok) { const p = await pr.json(); if (typeof p.lat === 'number' && typeof p.lng === 'number') out.push({ lat: p.lat, lon: p.lng, display_name: p.display || it.display || q, source: customKey ? 'VIETMAP' : 'VIETMAP Proxy' }); }
+            }
+          }
+          return out;
+        } catch (e) { return []; }
+      }
+      async function searchTomtom(q) {
+        const customKey = (state.tomtomKey || '').trim();
+        try {
+          const url = customKey
+            ? `https://api.tomtom.com/search/2/search/${encodeURIComponent(q)}.json?key=${encodeURIComponent(customKey)}&limit=6&lat=${currentLat}&lon=${currentLon}`
+            : buildProxyUrl('tomtom', `search/2/search/${encodeURIComponent(q)}.json`, { limit: '6', lat: String(currentLat), lon: String(currentLon) });
+          const res = await fetchWithTimeout(url); if (!res.ok) return [];
+          return (((await res.json()).results) || []).map(r => ({ lat: r.position.lat, lon: r.position.lon, display_name: (r.address && r.address.freeformAddress) || q, source: customKey ? 'TomTom' : 'TomTom Proxy' }));
+        } catch (e) { return []; }
+      }
       async function searchNominatim(q) { const urls = isInVietnam(currentLat, currentLon) ? [`https://nominatim.openstreetmap.org/search?format=json&limit=6&addressdetails=1&countrycodes=vn&q=${encodeURIComponent(q)}`, `https://nominatim.openstreetmap.org/search?format=json&limit=6&addressdetails=1&q=${encodeURIComponent(q)}`] : [`https://nominatim.openstreetmap.org/search?format=json&limit=6&addressdetails=1&q=${encodeURIComponent(q)}`]; for (const u of urls) { try { const res = await fetchWithTimeout(u, { headers: { Accept: 'application/json' } }); if (!res.ok) continue; const data = await res.json(); if (Array.isArray(data) && data.length) return data.map(it => ({ lat: Number(it.lat), lon: Number(it.lon), display_name: it.display_name, source: 'OSM' })); } catch (e) {} } return []; }
       async function searchPhoton(q) { try { const res = await fetchWithTimeout(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6&lat=${currentLat}&lon=${currentLon}`); if (!res.ok) return []; return (((await res.json()).features) || []).map(f => { const [lon, lat] = (f.geometry && f.geometry.coordinates) || [], p = f.properties || {}; return (typeof lat === 'number' && typeof lon === 'number') ? { lat, lon, display_name: [p.name, p.street, p.city || p.state, p.country].filter(Boolean).join(', ') || q, source: 'Photon' } : null; }).filter(Boolean); } catch (e) { return []; } }
       async function searchAddresses(query) {
@@ -1956,9 +2002,9 @@
       el.confirmPinBtn.addEventListener('click', () => { const anchor = el.pinAnchorSelect.value === 'gps' ? { lat: currentLat, lng: currentLon } : map.getCenter(); customSigns.push({ id: `pin-${Date.now()}`, type: el.pinTypeSelect.value, label: el.pinNoteInput.value.trim() || `${el.pinTypeSelect.value} ${el.pinLimitSelect.value}`, limitKmh: Number(el.pinLimitSelect.value), lat: anchor.lat, lon: anchor.lng, source: 'User Pinned' }); try { localStorage.setItem(CUSTOM_SIGNS_KEY, JSON.stringify(customSigns)); } catch (e) {} el.pinNoteInput.value = ''; el.pinModal.classList.add('hidden'); refreshMapAndSignList(); showToast('Pin saved.'); });
       el.exportSignsBtn.addEventListener('click', () => requirePro(() => { const blob = new Blob([JSON.stringify({ signs: getAllSigns(), savedPlaces, businesses, timelineLogs }, null, 2)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'apex-pro-backup.json'; a.click(); }));
       el.vietmapKeyInput.value = state.vietmapKey || '';
-      el.saveVietmapKeyBtn.addEventListener('click', () => requirePro(() => { state.vietmapKey = el.vietmapKeyInput.value.trim(); saveState(); updateRegionApiBadge(); mountBaseTileLayer(); showToast('VIETMAP key saved.'); }));
+      el.saveVietmapKeyBtn.addEventListener('click', () => requirePro(() => { state.vietmapKey = el.vietmapKeyInput.value.trim(); saveState(); updateRegionApiBadge(); mountBaseTileLayer(); showToast(state.vietmapKey ? 'Custom VIETMAP override saved.' : 'Using APEX Proxy for VIETMAP.'); }));
       el.tomtomKeyInput.value = state.tomtomKey || '';
-      el.saveTomtomKeyBtn.addEventListener('click', () => requirePro(() => { state.tomtomKey = el.tomtomKeyInput.value.trim(); saveState(); applyTomtomTileLayer(); pullTomtomFlowData(currentLat, currentLon); updateRegionApiBadge(); showToast('TomTom key saved.'); }));
+      el.saveTomtomKeyBtn.addEventListener('click', () => requirePro(() => { state.tomtomKey = el.tomtomKeyInput.value.trim(); saveState(); applyTomtomTileLayer(); pullTomtomFlowData(currentLat, currentLon); updateRegionApiBadge(); showToast(state.tomtomKey ? 'Custom TomTom override saved.' : 'Using APEX Proxy for TomTom.'); }));
       el.soundToggleKnob.style.transform = state.soundAlerts ? 'translateX(24px)' : 'translateX(0px)';
       el.soundToggleBtn.addEventListener('click', () => { state.soundAlerts = !state.soundAlerts; saveState(); el.soundToggleKnob.style.transform = state.soundAlerts ? 'translateX(24px)' : 'translateX(0px)'; });
       function renderUnitButtons() { el.unitKmhBtn.className = state.unit === 'km/h' ? 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-sky-500 text-white cursor-pointer' : 'px-3 py-1.5 rounded-lg text-xs font-extrabold text-sky-200/75 cursor-pointer'; el.unitMphBtn.className = state.unit === 'mph' ? 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-sky-500 text-white cursor-pointer' : 'px-3 py-1.5 rounded-lg text-xs font-extrabold text-sky-200/75 cursor-pointer'; }
@@ -1980,6 +2026,7 @@
       renderTravelModeUi(); initHardwareBarometer(); renderBaroAndUvUi();
       renderSavedPlaces(); renderBusinesses(); renderTimeline(); renderHistory(); refreshMapAndSignList(); updateOfflineStats();
       pullRealtimeOverpassData(currentLat, currentLon, true); pullRealtimeWeather(currentLat, currentLon, true);
+      pullTomtomFlowData(currentLat, currentLon);
       syncHudOffsets(); setTimeout(() => map.invalidateSize(), 120);
     })();
   </script>
