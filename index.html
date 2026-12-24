@@ -568,8 +568,8 @@
 
                 <div class="flex items-center gap-1.5 shrink-0">
                   <button id="toggleGpsBtn" type="button" class="px-2.5 py-2 rounded-xl btn-electric text-white text-[10px] font-black cursor-pointer"><span id="gpsBtnLabel">Live GPS</span></button>
-                  <button id="testVoiceBtn" type="button" class="px-2 py-2 rounded-xl bg-emerald-500/25 border border-emerald-400/50 text-emerald-200 text-[10px] font-black cursor-pointer">Voice</button>
-                  <button id="toggleSimBtn" type="button" class="px-2 py-2 rounded-xl bg-white/10 border border-white/15 text-sky-100 text-[10px] font-extrabold cursor-pointer"><span id="simBtnLabel">Sim</span></button>
+                  <button id="testVoiceBtn" type="button" class="px-2.5 py-2 rounded-xl bg-emerald-500/25 border border-emerald-400/50 text-emerald-200 text-[10px] font-black cursor-pointer">Voice</button>
+                  <button id="toggleSimBtn" type="button" class="px-2.5 py-2 rounded-xl bg-white/10 border border-white/15 text-sky-100 text-[10px] font-extrabold cursor-pointer"><span id="simBtnLabel">Sim</span></button>
                 </div>
               </div>
 
@@ -853,6 +853,10 @@
               <p class="text-sm font-bold text-white mb-2">Vietnam Preset Limits (TT 38/2024)</p>
               <div id="presetLimitGrid" class="grid grid-cols-3 gap-2"></div>
             </div>
+            <div class="pt-2 border-t border-white/10 grid grid-cols-2 gap-2">
+              <button id="clearRoadOverridesBtn" type="button" class="py-2 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-200 text-xs font-bold cursor-pointer">Clear Road Overrides</button>
+              <button id="clearCustomPinsBtn" type="button" class="py-2 rounded-xl bg-red-500/20 border border-red-400/40 text-red-200 text-xs font-bold cursor-pointer">Clear User Pins</button>
+            </div>
           </div>
 
           <div class="hud-card rounded-3xl p-2 divide-y divide-white/10">
@@ -1021,6 +1025,9 @@
       function safeJsonParse(raw, fallback) {
         try { return JSON.parse(raw); } catch (e) { return fallback; }
       }
+      function safeStorageSet(key, val) {
+        try { localStorage.setItem(key, typeof val === 'string' ? val : JSON.stringify(val)); } catch (e) {}
+      }
 
       const state = Object.assign({
         licenceMode: 'pro', trialDaysLeft: 30, trialStartedAt: Date.now(),
@@ -1031,7 +1038,7 @@
       }, safeJsonParse(localStorage.getItem(STORAGE_KEY) || localStorage.getItem('apex_world_nav_v9') || '{}', {}));
 
       window.__APEX_PLAY_PRO__ = state.licenceMode === 'pro';
-      function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} }
+      function saveState() { safeStorageSet(STORAGE_KEY, state); }
       function getLangMeta(code) { return LANG_META.find(x => x.code === code) || LANG_META[0]; }
       function t(key, vars = {}) {
         const pack = I18N[state.lang] || I18N.en;
@@ -1184,6 +1191,7 @@
         soundToggleBtn: document.getElementById('soundToggleBtn'), soundToggleKnob: document.getElementById('soundToggleKnob'),
         settingsHeading: document.getElementById('settingsHeading'), unitKmhBtn: document.getElementById('unitKmhBtn'),
         unitMphBtn: document.getElementById('unitMphBtn'), presetLimitGrid: document.getElementById('presetLimitGrid'),
+        clearRoadOverridesBtn: document.getElementById('clearRoadOverridesBtn'), clearCustomPinsBtn: document.getElementById('clearCustomPinsBtn'),
         quickReportBtn: document.getElementById('quickReportBtn'), editPlaceModal: document.getElementById('editPlaceModal'),
         editPlaceModalTitle: document.getElementById('editPlaceModalTitle'), closeEditPlaceBtn: document.getElementById('closeEditPlaceBtn'),
         editPlaceTag: document.getElementById('editPlaceTag'), editPlaceName: document.getElementById('editPlaceName'),
@@ -1754,7 +1762,7 @@
         renderPoiMarkers(); renderPoiDropdownPlaces();
       }));
 
-      function recordHistory(name, lat, lon) { mapHistory = [{ name, lat: Number(lat), lon: Number(lon), at: new Date().toLocaleString() }, ...mapHistory.filter(h => h.name !== name)].slice(0, 30); try { localStorage.setItem(HISTORY_KEY, JSON.stringify(mapHistory)); } catch (e) {} renderHistory(); }
+      function recordHistory(name, lat, lon) { mapHistory = [{ name, lat: Number(lat), lon: Number(lon), at: new Date().toLocaleString() }, ...mapHistory.filter(h => h.name !== name)].slice(0, 30); safeStorageSet(HISTORY_KEY, mapHistory); renderHistory(); }
       function renderHomeWorkCards() { el.homeCardLabel.textContent = (savedPlaces.find(x => x.tag === '🏠') || {}).name || 'Not set — tap Edit'; el.workCardLabel.textContent = (savedPlaces.find(x => x.tag === '💼') || {}).name || 'Not set — tap Edit'; }
       function openEditPlaceModal(index, defaultTag) {
         editPlaceIndex = index;
@@ -1769,16 +1777,16 @@
         if (Number.isNaN(lat) || Number.isNaN(lon)) return showToast('Enter valid coordinates.');
         if (tag === '🏠' || tag === '💼' || tag === '🅿️') savedPlaces = savedPlaces.filter((x, idx) => x.tag !== tag || idx === editPlaceIndex);
         const entry = { tag, name, lat, lon }; if (editPlaceIndex >= 0 && editPlaceIndex < savedPlaces.length) savedPlaces[editPlaceIndex] = entry; else savedPlaces.unshift(entry);
-        try { localStorage.setItem(SAVED_PLACES_KEY, JSON.stringify(savedPlaces.slice(0, 60))); } catch (e) {} el.editPlaceModal.classList.add('hidden'); renderSavedPlaces(); showToast(`Saved ${tag} ${name}`);
+        safeStorageSet(SAVED_PLACES_KEY, savedPlaces.slice(0, 60)); el.editPlaceModal.classList.add('hidden'); renderSavedPlaces(); showToast(`Saved ${tag} ${name}`);
       });
       function renderSavedPlaces() {
         renderHomeWorkCards();
         el.savedPlacesList.innerHTML = savedPlaces.map((p, i) => `<div class="flex items-center justify-between gap-1.5 p-2 rounded-xl bg-black/30 border border-white/10"><button type="button" data-i="${i}" class="go-place text-left font-bold text-white truncate cursor-pointer flex-1 min-w-0">${p.tag} ${p.name}</button><button type="button" data-edit="${i}" class="edit-place px-2 py-0.5 rounded bg-sky-500/20 text-sky-200 text-[10px] font-bold cursor-pointer shrink-0">Edit</button><button type="button" data-del="${i}" class="del-place px-1.5 py-0.5 text-red-300 text-[10px] font-bold cursor-pointer shrink-0">✕</button></div>`).join('') || '<p class="text-sky-300/70">No saved addresses yet.</p>';
         el.savedPlacesList.querySelectorAll('.go-place').forEach(b => b.addEventListener('click', () => { const p = savedPlaces[Number(b.dataset.i)]; buildRouteTo({ lat: p.lat, lon: p.lon, display_name: p.name }); switchTab('drive'); }));
         el.savedPlacesList.querySelectorAll('.edit-place').forEach(b => b.addEventListener('click', () => openEditPlaceModal(Number(b.dataset.edit))));
-        el.savedPlacesList.querySelectorAll('.del-place').forEach(b => b.addEventListener('click', () => { savedPlaces.splice(Number(b.dataset.del), 1); try { localStorage.setItem(SAVED_PLACES_KEY, JSON.stringify(savedPlaces)); } catch (e) {} renderSavedPlaces(); }));
+        el.savedPlacesList.querySelectorAll('.del-place').forEach(b => b.addEventListener('click', () => { savedPlaces.splice(Number(b.dataset.del), 1); safeStorageSet(SAVED_PLACES_KEY, savedPlaces); renderSavedPlaces(); }));
       }
-      function upsertPlace(tag, name, lat, lon) { if (tag === '🏠' || tag === '💼' || tag === '🅿️') savedPlaces = savedPlaces.filter(x => x.tag !== tag); savedPlaces.unshift({ tag, name, lat: Number(lat), lon: Number(lon) }); try { localStorage.setItem(SAVED_PLACES_KEY, JSON.stringify(savedPlaces.slice(0, 60))); } catch (e) {} renderSavedPlaces(); }
+      function upsertPlace(tag, name, lat, lon) { if (tag === '🏠' || tag === '💼' || tag === '🅿️') savedPlaces = savedPlaces.filter(x => x.tag !== tag); savedPlaces.unshift({ tag, name, lat: Number(lat), lon: Number(lon) }); safeStorageSet(SAVED_PLACES_KEY, savedPlaces.slice(0, 60)); renderSavedPlaces(); }
       el.editHomeBtn.addEventListener('click', () => openEditPlaceModal(savedPlaces.findIndex(x => x.tag === '🏠'), '🏠'));
       el.editWorkBtn.addEventListener('click', () => openEditPlaceModal(savedPlaces.findIndex(x => x.tag === '💼'), '💼'));
       el.addCustomPlaceBtn.addEventListener('click', () => openEditPlaceModal(-1, '🔖'));
@@ -1795,7 +1803,7 @@
         el.businessList.innerHTML = businesses.map((b, i) => `<div class="p-2.5 rounded-xl bg-black/30 border border-white/10 flex items-center justify-between gap-2"><div class="min-w-0 flex-1"><p class="font-extrabold text-white truncate">🏢 ${b.name} <span class="text-[10px] text-emerald-300 font-semibold">• ${b.category || 'Business'}</span></p><p class="text-[10px] text-sky-300 truncate">${b.address || `${b.lat}, ${b.lon}`}</p></div><div class="flex items-center gap-1 shrink-0"><button type="button" data-route-biz="${i}" class="px-2 py-1 rounded bg-emerald-500/20 text-emerald-200 text-[10px] font-bold cursor-pointer">Go</button><button type="button" data-edit-biz="${i}" class="px-2 py-1 rounded bg-sky-500/20 text-sky-200 text-[10px] font-bold cursor-pointer">Edit</button><button type="button" data-del-biz="${i}" class="px-1.5 py-1 text-red-300 text-[10px] font-bold cursor-pointer">✕</button></div></div>`).join('') || '<p class="text-sky-300/70">No businesses added yet.</p>';
         el.businessList.querySelectorAll('[data-route-biz]').forEach(btn => btn.addEventListener('click', () => { const b = businesses[Number(btn.dataset.routeBiz)]; buildRouteTo({ lat: b.lat, lon: b.lon, display_name: `${b.name}, ${b.address || ''}` }); switchTab('drive'); }));
         el.businessList.querySelectorAll('[data-edit-biz]').forEach(btn => btn.addEventListener('click', () => openBusinessModal(Number(btn.dataset.editBiz))));
-        el.businessList.querySelectorAll('[data-del-biz]').forEach(btn => btn.addEventListener('click', () => { businesses.splice(Number(btn.dataset.delBiz), 1); try { localStorage.setItem(BUSINESSES_KEY, JSON.stringify(businesses)); } catch (e) {} renderBusinesses(); }));
+        el.businessList.querySelectorAll('[data-del-biz]').forEach(btn => btn.addEventListener('click', () => { businesses.splice(Number(btn.dataset.delBiz), 1); safeStorageSet(BUSINESSES_KEY, businesses); renderBusinesses(); }));
       }
       function openBusinessModal(idx) {
         editBizIndex = idx;
@@ -1810,17 +1818,17 @@
         const name = el.bizNameInput.value.trim(); if (!name) return showToast('Enter a business name.');
         const entry = { name, category: el.bizCategoryInput.value.trim() || 'Business', address: el.bizAddressInput.value.trim(), phone: el.bizPhoneInput.value.trim(), lat: Number(el.bizLatInput.value) || currentLat, lon: Number(el.bizLonInput.value) || currentLon };
         if (editBizIndex >= 0 && editBizIndex < businesses.length) businesses[editBizIndex] = entry; else businesses.unshift(entry);
-        try { localStorage.setItem(BUSINESSES_KEY, JSON.stringify(businesses)); } catch (e) {} el.businessModal.classList.add('hidden'); renderBusinesses(); showToast('Business saved.');
+        safeStorageSet(BUSINESSES_KEY, businesses); el.businessModal.classList.add('hidden'); renderBusinesses(); showToast('Business saved.');
       });
-      function addTimelineEntry(title, distKm, durMin) { if (!state.prefRecordTimeline) return; timelineLogs = [{ title, distKm: Number(distKm || 0).toFixed(1), durMin: Math.max(1, Math.round(durMin || 1)), at: new Date().toLocaleString() }, ...timelineLogs].slice(0, 50); try { localStorage.setItem(TIMELINE_KEY, JSON.stringify(timelineLogs)); } catch (e) {} renderTimeline(); }
+      function addTimelineEntry(title, distKm, durMin) { if (!state.prefRecordTimeline) return; timelineLogs = [{ title, distKm: Number(distKm || 0).toFixed(1), durMin: Math.max(1, Math.round(durMin || 1)), at: new Date().toLocaleString() }, ...timelineLogs].slice(0, 50); safeStorageSet(TIMELINE_KEY, timelineLogs); renderTimeline(); }
       function renderTimeline() { el.timelineList.innerHTML = timelineLogs.map(entry => `<div class="p-2 rounded-xl bg-black/30 border border-white/10 flex items-center justify-between gap-2"><div class="min-w-0"><p class="font-bold text-white truncate">🛣️ ${entry.title}</p><p class="text-[10px] text-sky-300/80">${entry.at}</p></div><span class="text-[10px] font-extrabold text-emerald-300 shrink-0">${entry.distKm} km • ${entry.durMin}m</span></div>`).join('') || '<p class="text-sky-300/70">No trips recorded yet.</p>'; }
       el.logCurrentTripBtn.addEventListener('click', () => { addTimelineEntry(`${state.travelMode.toUpperCase()} to ${activeRoute ? activeRoute.name : 'GPS'}`, tripDistanceKm || 0.5, tripSeconds / 60 || 2); showToast('Trip added to Timeline.'); });
-      el.clearTimelineBtn.addEventListener('click', () => { timelineLogs = []; try { localStorage.setItem(TIMELINE_KEY, '[]'); } catch (e) {} renderTimeline(); });
+      el.clearTimelineBtn.addEventListener('click', () => { timelineLogs = []; safeStorageSet(TIMELINE_KEY, '[]'); renderTimeline(); });
       function renderHistory() {
         el.mapHistoryList.innerHTML = mapHistory.map((h, i) => `<div class="p-2 rounded-xl bg-black/30 border border-white/10 flex items-center justify-between gap-2"><button type="button" data-hist="${i}" class="go-hist text-left font-bold text-white truncate flex-1 cursor-pointer">🕒 ${h.name}</button><span class="text-[9px] text-sky-300/70 shrink-0">${h.at}</span></div>`).join('') || '<p class="text-sky-300/70">No map history yet.</p>';
         el.mapHistoryList.querySelectorAll('.go-hist').forEach(btn => btn.addEventListener('click', () => { const h = mapHistory[Number(btn.dataset.hist)]; buildRouteTo({ lat: h.lat, lon: h.lon, display_name: h.name }); switchTab('drive'); }));
       }
-      el.clearHistoryBtn.addEventListener('click', () => { mapHistory = []; try { localStorage.setItem(HISTORY_KEY, '[]'); } catch (e) {} renderHistory(); });
+      el.clearHistoryBtn.addEventListener('click', () => { mapHistory = []; safeStorageSet(HISTORY_KEY, '[]'); renderHistory(); });
       el.profileNameInput.value = state.profileName || 'APEX Driver';
       el.saveProfileNameBtn.addEventListener('click', () => { state.profileName = el.profileNameInput.value.trim() || 'APEX Driver'; saveState(); showToast('Profile saved.'); });
       el.prefAutoFollow.checked = state.prefAutoFollow !== false; el.prefTrafficDefault.checked = state.prefTrafficDefault !== false; el.prefRecordTimeline.checked = state.prefRecordTimeline !== false;
@@ -1886,8 +1894,8 @@
           const profile = getOsrmProfile();
           const res = await fetchWithTimeout(`https://router.project-osrm.org/route/v1/${profile}/${currentLon},${currentLat};${destLon},${destLat}?overview=full&geometries=geojson&steps=true`, {}, 9000);
           const route = res.ok ? ((await res.json()).routes || [])[0] : null;
-          if (!route) { el.routeStatusBadge.textContent = 'Route Error'; return showToast('Could not calculate route.'); }
-          const coords = route.geometry.coordinates.map(([lon, lat]) => [lat, lon]), steps = (route.legs[0] && route.legs[0].steps) || [];
+          if (!route || !route.geometry || !Array.isArray(route.geometry.coordinates)) { el.routeStatusBadge.textContent = 'Route Error'; return showToast('Could not calculate route.'); }
+          const coords = route.geometry.coordinates.map(([lon, lat]) => [lat, lon]), leg0 = (route.legs && route.legs[0]) || {}, steps = leg0.steps || [];
           activeRoute = { name: destName, address: destAddress, lat: destLat, lon: destLon, coords, distanceM: route.distance, durationS: route.duration, steps };
           drawColoredRoute(coords, isMotorizedMode() ? (trafficIndex === 0 ? 'clear' : trafficIndex === 2 ? 'heavy' : 'light') : 'clear');
           L.marker([destLat, destLon], { icon: L.divIcon({ className: '', html: `<div style="background:#ffd700;color:#030f26;font-weight:900;font-size:11px;padding:3px 7px;border-radius:999px;border:2px solid #fff;">🏁</div>`, iconSize: [28, 28], iconAnchor: [14, 14] }) }).bindPopup(`<strong>${destName}</strong><br/>${destAddress}`).addTo(routeLayer);
@@ -1969,17 +1977,28 @@
 
       // --- Speed Limit Accuracy Helpers ---
       function headingBucket(deg) { return Math.round((((Number(deg) || 0) % 360 + 360) % 360) / 45) % 8; }
+      function roadOverrideKey(roadName) {
+        return `${String(roadName || 'road').toLowerCase()}|${state.travelMode}|${headingBucket(currentHeading)}`;
+      }
       function saveRoadOverride(roadName, limitKmh) {
-        const key = `${String(roadName || 'road').toLowerCase()}|${state.travelMode}|${headingBucket(currentHeading)}`;
+        const key = roadOverrideKey(roadName);
         roadOverrides[key] = { limitKmh: Number(limitKmh), updatedAt: Date.now() };
-        try { localStorage.setItem(ROAD_OVERRIDE_KEY, JSON.stringify(roadOverrides)); } catch (e) {}
+        safeStorageSet(ROAD_OVERRIDE_KEY, roadOverrides);
       }
       function getRoadOverride(roadName) {
-        const key = `${String(roadName || 'road').toLowerCase()}|${state.travelMode}|${headingBucket(currentHeading)}`;
+        const key = roadOverrideKey(roadName);
         const hit = roadOverrides[key];
         if (!hit) return null;
         if (Date.now() - Number(hit.updatedAt || 0) > 90 * 86400000) return null;
         return Number(hit.limitKmh) || null;
+      }
+      function clearRoadOverride(roadName) {
+        delete roadOverrides[roadOverrideKey(roadName)];
+        safeStorageSet(ROAD_OVERRIDE_KEY, roadOverrides);
+      }
+      function clearAllRoadOverrides() {
+        roadOverrides = {};
+        safeStorageSet(ROAD_OVERRIDE_KEY, roadOverrides);
       }
       function findNearbyPinSpeedLimit(lat, lon) {
         let best = null, bestDist = 80;
@@ -2012,8 +2031,23 @@
         const hw = (tags && tags.highway) || '';
         const isMoto = state.travelMode === 'moto';
         const vn = isInVietnam(currentLat, currentLon);
-        if (hw === 'motorway') return isMoto ? 80 : 120;
-        if (hw === 'trunk' || hw === 'primary') return isUrban ? (isMoto ? 50 : 60) : (isMoto ? (vn ? 70 : 80) : (vn ? 90 : 80));
+        const lanesNum = Number(tags && tags.lanes);
+        const isDivided = Boolean(
+          tags && (
+            hw === 'motorway' ||
+            tags.divider ||
+            (tags.oneway === 'yes' && !Number.isNaN(lanesNum) && lanesNum >= 2)
+          )
+        );
+
+        if (hw === 'motorway') return isMoto ? (vn ? 60 : 80) : 120;
+        if (vn) {
+          if (isUrban) return isDivided ? 60 : 50;
+          if (hw === 'trunk' || hw === 'primary') return isMoto ? (isDivided ? 70 : 60) : (isDivided ? 90 : 80);
+          if (hw === 'secondary' || hw === 'tertiary') return isMoto ? (isDivided ? 70 : 60) : (isDivided ? 80 : 70);
+          return isMoto ? 50 : 60;
+        }
+        if (hw === 'trunk' || hw === 'primary') return isUrban ? 60 : 80;
         if (hw === 'secondary' || hw === 'tertiary') return isUrban ? 50 : 60;
         return isUrban ? 40 : 50;
       }
@@ -2027,9 +2061,11 @@
           let bearingPenalty = 0;
           if (moving && Array.isArray(w.geometry) && w.geometry.length >= 2) {
             const p0 = w.geometry[0], p1 = w.geometry[w.geometry.length - 1];
-            const wayBrg = bearingDeg(p0.lat, p0.lon, p1.lat, p1.lon);
-            const diff = Math.min(angleDiff(heading, wayBrg), angleDiff(heading, (wayBrg + 180) % 360));
-            bearingPenalty = diff * 0.65;
+            if (p0 && p1 && typeof p0.lat === 'number' && typeof p1.lat === 'number') {
+              const wayBrg = bearingDeg(p0.lat, p0.lon, p1.lat, p1.lon);
+              const diff = Math.min(angleDiff(heading, wayBrg), angleDiff(heading, (wayBrg + 180) % 360));
+              bearingPenalty = diff * 0.65;
+            }
           }
           const score = dist + bearingPenalty;
           if (score < bestScore) { bestScore = score; best = w; }
@@ -2114,8 +2150,8 @@
       }
 
       async function updateOfflineStats() { if (!('caches' in window)) return; const c = await caches.open(OFFLINE_CACHE), keys = await c.keys(); el.offlineCacheCount.textContent = `${keys.length} tiles`; el.savedRegionsList.innerHTML = savedRegions.map(r => `<div class="p-1.5 rounded-lg bg-black/30 border border-white/10">${r.name} (z${r.zoom})</div>`).join('') || '<p class="text-sky-300/70">No cached regions yet.</p>'; }
-      el.downloadRegionBtn.addEventListener('click', () => requirePro(async () => { if (!('caches' in window)) return showToast('Cache unavailable.'); const c = await caches.open(OFFLINE_CACHE), z = map.getZoom(), center = map.getCenter(), lon2tile = (l, z) => Math.floor((l + 180) / 360 * (1 << z)), lat2tile = (a, z) => Math.floor((1 - Math.log(Math.tan(a * Math.PI / 180) + 1 / Math.cos(a * Math.PI / 180)) / Math.PI) / 2 * (1 << z)), cx = lon2tile(center.lng, z), cy = lat2tile(center.lat, z), urls = []; for (let dx = -1; dx <= 1; dx += 1) for (let dy = -1; dy <= 1; dy += 1) urls.push(`https://tile.openstreetmap.org/${z}/${cx + dx}/${cy + dy}.png`); await Promise.all(urls.map(u => fetch(u).then(res => res.ok && c.put(u, res)).catch(() => {}))); savedRegions.unshift({ name: el.regionNameInput.value.trim() || 'Current Area', zoom: z }); try { localStorage.setItem(REGIONS_KEY, JSON.stringify(savedRegions.slice(0, 10))); } catch (e) {} updateOfflineStats(); showToast('Regional tiles cached.'); }));
-      el.clearOfflineCacheBtn.addEventListener('click', async () => { if ('caches' in window) await caches.delete(OFFLINE_CACHE); savedRegions = []; try { localStorage.setItem(REGIONS_KEY, '[]'); } catch (e) {} updateOfflineStats(); showToast('Offline cache cleared.'); });
+      el.downloadRegionBtn.addEventListener('click', () => requirePro(async () => { if (!('caches' in window)) return showToast('Cache unavailable.'); const c = await caches.open(OFFLINE_CACHE), z = map.getZoom(), center = map.getCenter(), lon2tile = (l, z) => Math.floor((l + 180) / 360 * (1 << z)), lat2tile = (a, z) => Math.floor((1 - Math.log(Math.tan(a * Math.PI / 180) + 1 / Math.cos(a * Math.PI / 180)) / Math.PI) / 2 * (1 << z)), cx = lon2tile(center.lng, z), cy = lat2tile(center.lat, z), urls = []; for (let dx = -1; dx <= 1; dx += 1) for (let dy = -1; dy <= 1; dy += 1) urls.push(`https://tile.openstreetmap.org/${z}/${cx + dx}/${cy + dy}.png`); await Promise.all(urls.map(u => fetch(u).then(res => res.ok && c.put(u, res)).catch(() => {}))); savedRegions.unshift({ name: el.regionNameInput.value.trim() || 'Current Area', zoom: z }); safeStorageSet(REGIONS_KEY, savedRegions.slice(0, 10)); updateOfflineStats(); showToast('Regional tiles cached.'); }));
+      el.clearOfflineCacheBtn.addEventListener('click', async () => { if ('caches' in window) await caches.delete(OFFLINE_CACHE); savedRegions = []; safeStorageSet(REGIONS_KEY, '[]'); updateOfflineStats(); showToast('Offline cache cleared.'); });
       el.androidAutoInfoBtn.addEventListener('click', () => showToast('Android Auto requires native Car App Library in APK; audio streams via BT.'));
       el.carPlayInfoBtn.addEventListener('click', () => showToast('CarPlay requires Apple CarPlay entitlement; audio streams via BT.'));
 
@@ -2143,6 +2179,26 @@
       function renderPresetButtons() { el.presetLimitGrid.innerHTML = ''; SPEED_PRESETS.forEach(limit => { const btn = document.createElement('button'); btn.type = 'button'; btn.className = activeLimitKmh === limit ? 'py-2.5 rounded-xl bg-red-600 text-white font-black text-sm border-2 border-white cursor-pointer' : 'py-2.5 rounded-xl bg-black/30 text-sky-100 font-bold text-sm border border-white/15 cursor-pointer'; btn.textContent = `${convertSpeed(limit)}`; btn.addEventListener('click', () => { applyResolvedSpeedLimit(limit, 'MAN', true); }); el.presetLimitGrid.appendChild(btn); }); }
 
       el.cycleTrafficBtn.addEventListener('click', () => { trafficIndex = (trafficIndex + 1) % trafficStates.length; renderTrafficWidget(); if (activeRoute && activeRoute.coords) drawColoredRoute(activeRoute.coords, trafficIndex === 0 ? 'clear' : trafficIndex === 2 ? 'heavy' : 'light'); updateRouteTrafficBar(); });
+
+      if (el.clearRoadOverridesBtn) {
+        el.clearRoadOverridesBtn.addEventListener('click', () => {
+          clearAllRoadOverrides();
+          pendingLimitCandidate = null;
+          pendingLimitCount = 0;
+          el.signSourceTag.textContent = 'EST?';
+          showToast('Cleared all saved road speed overrides.');
+          pullRealtimeOverpassData(currentLat, currentLon, true);
+        });
+      }
+      if (el.clearCustomPinsBtn) {
+        el.clearCustomPinsBtn.addEventListener('click', () => {
+          customSigns = [];
+          safeStorageSet(CUSTOM_SIGNS_KEY, customSigns);
+          refreshMapAndSignList();
+          showToast('Cleared all user-pinned signs & cameras.');
+          pullRealtimeOverpassData(currentLat, currentLon, true);
+        });
+      }
 
       // Short tap cycles presets (MAN); long-press saves directional road override (SAVED)
       let speedSignHoldTimer = null, speedSignLongPressed = false;
@@ -2209,7 +2265,7 @@
         const anchor = el.pinAnchorSelect.value === 'gps' ? { lat: currentLat, lng: currentLon } : map.getCenter();
         const pinType = el.pinTypeSelect.value, pinLimit = Number(el.pinLimitSelect.value);
         customSigns.push({ id: `pin-${Date.now()}`, type: pinType, label: el.pinNoteInput.value.trim() || `${pinType} ${pinLimit}`, limitKmh: pinLimit, lat: anchor.lat, lon: anchor.lng, source: 'User Pinned' });
-        try { localStorage.setItem(CUSTOM_SIGNS_KEY, JSON.stringify(customSigns)); } catch (e) {}
+        safeStorageSet(CUSTOM_SIGNS_KEY, customSigns);
         if (pinType === 'speed_sign' || pinType === 'urban_start' || pinType === 'urban_end') {
           lastRoadUrbanZone = pinType === 'urban_start' ? true : (pinType === 'urban_end' ? false : lastRoadUrbanZone);
           applyResolvedSpeedLimit(pinLimit, 'PIN', true);
