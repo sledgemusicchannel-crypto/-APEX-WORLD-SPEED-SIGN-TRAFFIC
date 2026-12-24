@@ -532,7 +532,6 @@
             </div>
 
             <div class="hud-speed-dock hud-card rounded-2xl px-3 py-2 space-y-1.5">
-              <!-- Compact 4-way Drive / Moto / Walk / Hike mode bar -->
               <div class="grid grid-cols-4 gap-1 rounded-xl bg-black/35 p-0.5 border border-white/10">
                 <button type="button" data-travel-mode="drive" class="travel-mode-btn py-1 rounded-lg text-[10px] font-black bg-sky-500 text-white cursor-pointer">🚗 Drive</button>
                 <button type="button" data-travel-mode="moto" class="travel-mode-btn py-1 rounded-lg text-[10px] font-bold text-sky-200/75 cursor-pointer">🏍️ Moto</button>
@@ -582,7 +581,6 @@
           </div>
         </section>
 
-        <!-- SEARCH & SAVED PLACES TAB -->
         <section id="tab-search" class="tab-panel hidden h-full overflow-y-auto space-y-3 pb-2 max-w-4xl mx-auto w-full">
           <div class="hud-card rounded-3xl p-4 space-y-3">
             <div class="flex items-center justify-between">
@@ -641,7 +639,6 @@
           </div>
         </section>
 
-        <!-- RADAR, CAR MEDIA & OFFLINE MAPS TAB -->
         <section id="tab-stats" class="tab-panel hidden h-full overflow-y-auto space-y-3.5 pb-2 max-w-4xl mx-auto w-full">
           <div class="flex items-center justify-between gap-2">
             <h2 id="radarHeading" class="text-lg font-black text-white">Radar, Media &amp; Offline Maps</h2>
@@ -709,7 +706,6 @@
           </div>
         </section>
 
-        <!-- PROFILE TAB -->
         <section id="tab-profile" class="tab-panel hidden h-full overflow-y-auto space-y-3.5 pb-2 max-w-4xl mx-auto w-full">
           <div class="hud-card rounded-3xl p-4 flex items-center justify-between gap-3">
             <div class="flex items-center gap-3 min-w-0">
@@ -756,7 +752,6 @@
           </div>
         </section>
 
-        <!-- SETTINGS TAB -->
         <section id="tab-settings" class="tab-panel hidden h-full overflow-y-auto space-y-3.5 pb-2 max-w-4xl mx-auto w-full">
           <h2 id="settingsHeading" class="text-lg font-black text-white">Settings, Icons &amp; APIs</h2>
           <div class="hud-card rounded-3xl p-4 space-y-3">
@@ -935,7 +930,7 @@
 
   <div id="licenceModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
     <div class="hud-card rounded-3xl w-full max-w-md p-5 border border-apex-gold/40 space-y-4">
-      <div class="flex items-start justify-between gap-2"><div><h2 class="text-xl font-black text-white">PRO Licence &amp; Status</h2><p class="text-[11px] text-sky-200/80">Pro Lifetime active • Editable places, Businesses, Timeline &amp; Offline Maps.</p></div><button id="closeLicenceModalBtn" type="button" class="w-8 h-8 rounded-full bg-white/10 text-white font-bold cursor-pointer">✕</button></div>
+      <div class="flex items-start justify-between gap-2"><div><h2 class="text-xl font-black text-white">PRO Licence &amp; Status</h2><p id="billingBridgeStatusText" class="text-[11px] text-sky-200/80">Pro Lifetime ($12.99) • Checking Play Billing bridge...</p></div><button id="closeLicenceModalBtn" type="button" class="w-8 h-8 rounded-full bg-white/10 text-white font-bold cursor-pointer">✕</button></div>
       <div class="p-3.5 rounded-2xl bg-sky-500/15 border border-sky-400/40"><p id="modalActivePlanTitle" class="text-base font-black text-white">PRO LIFETIME ACTIVE</p></div>
       <button id="buyProLifetimeBtn" type="button" class="w-full py-2.5 rounded-xl gold-badge text-xs font-black uppercase cursor-pointer">Activate / Verify Pro Lifetime</button>
       <div class="flex gap-2">
@@ -962,6 +957,7 @@
       const HISTORY_KEY = 'apex_world_history_v1';
       const REGIONS_KEY = 'apex_world_regions_v1';
       const OFFLINE_CACHE = 'apex-map-tiles-v1';
+      const PLAY_SKU_LIFETIME = 'pro_lifetime';
       const TRIAL_MS = 30 * 24 * 60 * 60 * 1000;
       const DRIVABLE_HIGHWAYS = new Set([
         'motorway','motorway_link','trunk','trunk_link','primary','primary_link',
@@ -1038,7 +1034,7 @@
       let currentLat = 10.9035, currentLon = 106.8950, prevLat = null, prevLon = null, currentHeading = 0, continuousHeading = 0, followGps = Boolean(state.prefAutoFollow);
       let currentSpeedKmh = 0, activeLimitKmh = state.roadSpeedLimitKmh || 60, upcomingSign = null;
       let maxSpeedKmh = 0, speedSamples = [], tripDistanceKm = 0, tripSeconds = 0;
-      let pressureHpa = null, pressureSource = 'pending', baroSensor = null;
+      let pressureHpa = null, pressureSource = 'pending', baroSensor = null, baroHasReading = false;
       let uvIndexVal = null, uvSource = 'Open-Meteo';
       let gpsWatchId = null, lastOverpassFetch = 0, overpassMirrorIdx = 0, lastTomtomFetch = 0, lastWeatherFetch = 0;
       let lastVoiceTime = 0, lastBeepTime = 0, lastAnnouncedSignId = '', listFilter = 'all', poiFilter = 'all';
@@ -1071,6 +1067,7 @@
         regionApiPill: document.getElementById('regionApiPill'), vietmapKeyInput: document.getElementById('vietmapKeyInput'),
         saveVietmapKeyBtn: document.getElementById('saveVietmapKeyBtn'), vietmapStatusText: document.getElementById('vietmapStatusText'),
         licenceBadgeBtn: document.getElementById('licenceBadgeBtn'), licenceBadgeText: document.getElementById('licenceBadgeText'),
+        billingBridgeStatusText: document.getElementById('billingBridgeStatusText'),
         modalActivePlanTitle: document.getElementById('modalActivePlanTitle'), installPwaBtn: document.getElementById('installPwaBtn'),
         toastBox: document.getElementById('toastBox'), toastMessage: document.getElementById('toastMessage'), toastCloseBtn: document.getElementById('toastCloseBtn'),
         cameraCountBadge: document.getElementById('cameraCountBadge'), engineStatusBar: document.getElementById('engineStatusBar'),
@@ -1218,8 +1215,9 @@
           const sensor = new window.Barometer({ frequency: 1 });
           sensor.addEventListener('reading', () => {
             if (typeof sensor.pressure === 'number' && !Number.isNaN(sensor.pressure)) {
-              pressureHpa = sensor.pressure * 10; // kPa -> hPa
+              pressureHpa = sensor.pressure * 10;
               pressureSource = 'HW Barometer';
+              baroHasReading = true;
               renderBaroAndUvUi();
             }
           });
@@ -1296,7 +1294,7 @@
           const icon = weatherCodeToIcon(Number(cur.weather_code || 0)), wind = Math.round(Number(cur.wind_speed_10m || 0));
           if (el.weatherIconLabel) el.weatherIconLabel.textContent = icon;
           if (el.weatherTempLabel) el.weatherTempLabel.textContent = tempDisplay;
-          if ((!baroSensor || !baroSensor.hasReading) && typeof cur.surface_pressure === 'number') {
+          if (!baroHasReading && typeof cur.surface_pressure === 'number') {
             pressureHpa = cur.surface_pressure; pressureSource = 'Open-Meteo';
           }
           if (typeof cur.uv_index === 'number' && !Number.isNaN(cur.uv_index)) {
@@ -1427,7 +1425,7 @@
       el.poiDropdownToggleBtn.addEventListener('click', (e) => { e.stopPropagation(); setPoiDropdownOpen(el.poiDropdownPanel.classList.contains('hidden')); });
       el.poiRefreshListBtn.addEventListener('click', (e) => { e.stopPropagation(); showToast('Refreshing nearby POIs...'); pullRealtimeOverpassData(currentLat, currentLon, true); });
       document.addEventListener('click', (e) => { if (el.poiMenuWrap && !el.poiMenuWrap.contains(e.target)) setPoiDropdownOpen(false); });
-      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { setPoiDropdownOpen(false); el.poiDetailCard.classList.add('hidden'); el.languageModal.classList.add('hidden'); el.editPlaceModal.classList.add('hidden'); el.businessModal.classList.add('hidden'); } });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { setPoiDropdownOpen(false); el.poiDetailCard.classList.add('hidden'); el.languageModal.classList.add('hidden'); el.editPlaceModal.classList.add('hidden'); el.businessModal.classList.add('hidden'); el.licenceModal.classList.add('hidden'); el.pinModal.classList.add('hidden'); } });
 
       async function resolvePoiAddress(poi) {
         if (poi.address) return poi.address;
@@ -1455,13 +1453,67 @@
         el.poiDropdownPlacesList.querySelectorAll('.poi-place-item').forEach(btn => btn.addEventListener('click', (e) => { e.stopPropagation(); const chosen = list[Number(btn.dataset.poiIdx)]; setPoiDropdownOpen(false); openPoiCard(livePois.find(x => x.id === chosen.id) || chosen); }));
       }
 
+      // Billing bridge & Digital Goods API helpers
+      function getBillingBridgeStatus() {
+        if (window.ApexBilling && typeof window.ApexBilling.launchProPurchase === 'function') return 'Native Play Billing bridge ready';
+        if (typeof window.getDigitalGoodsService === 'function') return 'Digital Goods API available';
+        return 'Browser/TWA mode (no Play Billing bridge detected)';
+      }
+      function applyPlayProEntitlement(active) {
+        window.__APEX_PLAY_PRO__ = Boolean(active);
+        state.licenceMode = active ? 'pro' : 'basic';
+        saveState();
+        enforceLicenceGate(false);
+      }
+      window.ApexBilling = Object.assign({}, window.ApexBilling, {
+        setPlayProEntitlement: applyPlayProEntitlement,
+        onPurchaseResult: function (ok, message) {
+          if (ok) {
+            applyPlayProEntitlement(true);
+            el.licenceModal.classList.add('hidden');
+            showToast(message || 'PRO Lifetime verified via Google Play.');
+          } else {
+            showToast(message || 'Purchase was not completed.');
+          }
+        }
+      });
+
       function requirePro(fn) { if (isProActive()) return fn(); el.licenceModal.classList.remove('hidden'); showToast('30-day trial ended. Purchase Pro Lifetime to unlock.'); }
       function enforceLicenceGate(autoOpen) {
         const days = getTrialDaysRemaining(), active = isProActive(); state.trialDaysLeft = days;
         const text = (state.licenceMode === 'pro' && hasVerifiedPlayPro()) ? 'PRO' : (active ? `TRIAL: ${days}d` : 'BASIC');
         el.licenceBadgeText.textContent = text; el.modalActivePlanTitle.textContent = active ? `${text} LIFETIME ACTIVE` : '30-Day Trial Ended — Pro Locked';
+        if (el.billingBridgeStatusText) el.billingBridgeStatusText.textContent = `Pro Lifetime ($12.99) • ${getBillingBridgeStatus()}`;
         [el.exportSignsBtn, el.saveTomtomKeyBtn, el.saveVietmapKeyBtn, el.downloadRegionBtn].forEach(x => x.classList.toggle('opacity-50', !active));
         if (!active && autoOpen) el.licenceModal.classList.remove('hidden');
+      }
+
+      async function launchDigitalGoodsPurchase() {
+        if (window.ApexBilling && typeof window.ApexBilling.launchProPurchase === 'function') {
+          window.ApexBilling.launchProPurchase();
+          return true;
+        }
+        if (typeof window.getDigitalGoodsService === 'function' && typeof window.PaymentRequest === 'function') {
+          try {
+            const service = await window.getDigitalGoodsService('https://play.google.com/billing');
+            const details = await service.getDetails([PLAY_SKU_LIFETIME]);
+            const item = details && details[0];
+            const req = new PaymentRequest(
+              [{ supportedMethods: 'https://play.google.com/billing', data: { sku: PLAY_SKU_LIFETIME } }],
+              { total: { label: (item && item.title) || 'PRO Lifetime', amount: (item && item.price) || { currency: 'USD', value: '12.99' } } }
+            );
+            const resp = await req.show();
+            await resp.complete('success');
+            applyPlayProEntitlement(true);
+            el.licenceModal.classList.add('hidden');
+            showToast('PRO Lifetime purchased via Google Play.');
+            return true;
+          } catch (err) {
+            showToast((err && err.message) ? `Play Billing: ${err.message}` : 'Play Billing cancelled or unavailable.');
+            return false;
+          }
+        }
+        return false;
       }
 
       function updateBtUi(connected, name) {
@@ -1716,7 +1768,7 @@
         localStorage.setItem(BUSINESSES_KEY, JSON.stringify(businesses)); el.businessModal.classList.add('hidden'); renderBusinesses(); showToast('Business saved.');
       });
       function addTimelineEntry(title, distKm, durMin) { if (!state.prefRecordTimeline) return; timelineLogs = [{ title, distKm: Number(distKm || 0).toFixed(1), durMin: Math.max(1, Math.round(durMin || 1)), at: new Date().toLocaleString() }, ...timelineLogs].slice(0, 50); try { localStorage.setItem(TIMELINE_KEY, JSON.stringify(timelineLogs)); } catch (e) {} renderTimeline(); }
-      function renderTimeline() { el.timelineList.innerHTML = timelineLogs.map(t => `<div class="p-2 rounded-xl bg-black/30 border border-white/10 flex items-center justify-between gap-2"><div class="min-w-0"><p class="font-bold text-white truncate">🛣️ ${t.title}</p><p class="text-[10px] text-sky-300/80">${t.at}</p></div><span class="text-[10px] font-extrabold text-emerald-300 shrink-0">${t.distKm} km • ${t.durMin}m</span></div>`).join('') || '<p class="text-sky-300/70">No trips recorded yet.</p>'; }
+      function renderTimeline() { el.timelineList.innerHTML = timelineLogs.map(entry => `<div class="p-2 rounded-xl bg-black/30 border border-white/10 flex items-center justify-between gap-2"><div class="min-w-0"><p class="font-bold text-white truncate">🛣️ ${entry.title}</p><p class="text-[10px] text-sky-300/80">${entry.at}</p></div><span class="text-[10px] font-extrabold text-emerald-300 shrink-0">${entry.distKm} km • ${entry.durMin}m</span></div>`).join('') || '<p class="text-sky-300/70">No trips recorded yet.</p>'; }
       el.logCurrentTripBtn.addEventListener('click', () => { addTimelineEntry(`${state.travelMode.toUpperCase()} to ${activeRoute ? activeRoute.name : 'GPS'}`, tripDistanceKm || 0.5, tripSeconds / 60 || 2); showToast('Trip added to Timeline.'); });
       el.clearTimelineBtn.addEventListener('click', () => { timelineLogs = []; localStorage.setItem(TIMELINE_KEY, '[]'); renderTimeline(); });
       function renderHistory() {
@@ -1733,7 +1785,7 @@
 
       function maneuverIcon(type, modifier) { if (type === 'arrive') return '🏁'; if (modifier && /left/i.test(modifier)) return '↰'; if (modifier && /right/i.test(modifier)) return '↱'; return '⬆'; }
       function formatManeuverText(step) { const road = step.name ? ` onto ${step.name}` : ''; if (step.maneuver && step.maneuver.type === 'arrive') return 'Arrive at destination'; const mod = (step.maneuver && step.maneuver.modifier) || ''; if (/left/i.test(mod)) return `Turn left${road}`; if (/right/i.test(mod)) return `Turn right${road}`; return `Continue straight${road}`; }
-      async function fetchWithTimeout(url, opts = {}, ms = 7000) { const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), ms); try { return await fetch(url, Object.assign({}, opts, { signal: ctrl.signal })); } finally { clearTimeout(t); } }
+      async function fetchWithTimeout(url, opts = {}, ms = 7000) { const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), ms); try { return await fetch(url, Object.assign({}, opts, { signal: ctrl.signal })); } finally { clearTimeout(timer); } }
       async function searchVietmap(q) { const key = (state.vietmapKey || '').trim(); if (!key) return []; try { const res = await fetchWithTimeout(`https://maps.vietmap.vn/api/search/v3?apikey=${encodeURIComponent(key)}&text=${encodeURIComponent(q)}&focus=${currentLat},${currentLon}`); if (!res.ok) return []; const data = await res.json(); const out = []; for (const it of (data || []).slice(0, 5)) { if (it.ref_id) { const pr = await fetchWithTimeout(`https://maps.vietmap.vn/api/place/v3?apikey=${encodeURIComponent(key)}&refid=${encodeURIComponent(it.ref_id)}`, {}, 5000); if (pr.ok) { const p = await pr.json(); if (typeof p.lat === 'number' && typeof p.lng === 'number') out.push({ lat: p.lat, lon: p.lng, display_name: p.display || it.display || q, source: 'VIETMAP' }); } } } return out; } catch (e) { return []; } }
       async function searchTomtom(q) { const key = (state.tomtomKey || '').trim(); if (!key) return []; try { const res = await fetchWithTimeout(`https://api.tomtom.com/search/2/search/${encodeURIComponent(q)}.json?key=${encodeURIComponent(key)}&limit=6&lat=${currentLat}&lon=${currentLon}`); if (!res.ok) return []; return (((await res.json()).results) || []).map(r => ({ lat: r.position.lat, lon: r.position.lon, display_name: (r.address && r.address.freeformAddress) || q, source: 'TomTom' })); } catch (e) { return []; } }
       async function searchNominatim(q) { const urls = isInVietnam(currentLat, currentLon) ? [`https://nominatim.openstreetmap.org/search?format=json&limit=6&addressdetails=1&countrycodes=vn&q=${encodeURIComponent(q)}`, `https://nominatim.openstreetmap.org/search?format=json&limit=6&addressdetails=1&q=${encodeURIComponent(q)}`] : [`https://nominatim.openstreetmap.org/search?format=json&limit=6&addressdetails=1&q=${encodeURIComponent(q)}`]; for (const u of urls) { try { const res = await fetchWithTimeout(u, { headers: { Accept: 'application/json' } }); if (!res.ok) continue; const data = await res.json(); if (Array.isArray(data) && data.length) return data.map(it => ({ lat: Number(it.lat), lon: Number(it.lon), display_name: it.display_name, source: 'OSM' })); } catch (e) {} } return []; }
@@ -1850,7 +1902,7 @@
             const els = (await res.json()).elements || [], road = els.find(e => e.type === 'way' && e.tags && DRIVABLE_HIGHWAYS.has(e.tags.highway));
             if (road) { el.roadNameLabel.textContent = `Road: ${road.tags.name || road.tags.ref || road.tags.highway}`; const parsed = parseMaxspeedTag(road.tags['maxspeed:forward'] || road.tags.maxspeed); const est = parsed || inferVnRoadLimit(road.tags); state.roadSpeedLimitKmh = est; activeLimitKmh = est; el.signSourceTag.textContent = parsed ? 'OSM' : 'EST'; saveState(); renderPresetButtons(); renderSpeedHUD(); }
             liveOsmSigns = els.filter(e => e.type === 'node' && e.tags && (e.tags.highway === 'speed_camera' || e.tags.enforcement === 'maxspeed' || e.tags.traffic_sign)).map(n => { const isCam = n.tags.highway === 'speed_camera' || n.tags.enforcement === 'maxspeed', lim = parseMaxspeedTag(n.tags.maxspeed) || state.roadSpeedLimitKmh; return { id: `osm-${n.id}`, type: isCam ? 'camera' : 'speed_sign', label: `${isCam ? 'Camera' : 'Sign'} (${lim})`, limitKmh: lim, lat: n.lat, lon: n.lon, source: 'OSM Live' }; });
-            livePois = els.map(e => { const latP = e.lat || (e.center && e.center.lat), lonP = e.lon || (e.center && e.center.lon), t = e.tags || {}; if (!latP || !lonP) return null; let kind = null, fallbackName = null; if (t.amenity === 'charging_station') { kind = 'charging_station'; fallbackName = 'EV Charging'; } else if (t.amenity === 'fuel') { kind = 'fuel'; fallbackName = 'Fuel'; } else if (t.amenity === 'parking') { kind = 'parking'; fallbackName = 'Parking'; } else if (t.amenity === 'restaurant' || t.amenity === 'fast_food') { kind = 'restaurant'; fallbackName = 'Food'; } else if (t.amenity === 'cafe') { kind = 'cafe'; fallbackName = 'Cafe'; } else if (t.amenity === 'hospital' || t.amenity === 'clinic') { kind = 'hospital'; fallbackName = 'Hospital'; } else if (t.amenity === 'pharmacy') { kind = 'pharmacy'; fallbackName = 'Pharmacy'; } else if (t.amenity === 'bank' || t.amenity === 'atm') { kind = 'bank'; fallbackName = 'Bank/ATM'; } else if (t.amenity === 'school') { kind = 'school'; fallbackName = 'School'; } else if (t.amenity === 'car_wash') { kind = 'car_wash'; fallbackName = 'Car Wash'; } else if (t.shop) { kind = 'shopping'; fallbackName = 'Shop'; } else if (t.public_transport === 'station' || t.railway === 'station') { kind = 'transit'; fallbackName = 'Transit'; } else if (t.tourism === 'hotel') { kind = 'hotel'; fallbackName = 'Hotel'; } else if (t.leisure === 'park') { kind = 'park'; fallbackName = 'Park'; } else if (t.landuse === 'residential') { kind = 'residential'; fallbackName = 'Homes'; } return kind ? { id: `${e.type}-${e.id}`, lat: latP, lon: lonP, kind, name: t.name || fallbackName, address: formatOsmAddress(t) } : null; }).filter(Boolean);
+            livePois = els.map(e => { const latP = e.lat || (e.center && e.center.lat), lonP = e.lon || (e.center && e.center.lon), tags = e.tags || {}; if (!latP || !lonP) return null; let kind = null, fallbackName = null; if (tags.amenity === 'charging_station') { kind = 'charging_station'; fallbackName = 'EV Charging'; } else if (tags.amenity === 'fuel') { kind = 'fuel'; fallbackName = 'Fuel'; } else if (tags.amenity === 'parking') { kind = 'parking'; fallbackName = 'Parking'; } else if (tags.amenity === 'restaurant' || tags.amenity === 'fast_food') { kind = 'restaurant'; fallbackName = 'Food'; } else if (tags.amenity === 'cafe') { kind = 'cafe'; fallbackName = 'Cafe'; } else if (tags.amenity === 'hospital' || tags.amenity === 'clinic') { kind = 'hospital'; fallbackName = 'Hospital'; } else if (tags.amenity === 'pharmacy') { kind = 'pharmacy'; fallbackName = 'Pharmacy'; } else if (tags.amenity === 'bank' || tags.amenity === 'atm') { kind = 'bank'; fallbackName = 'Bank/ATM'; } else if (tags.amenity === 'school') { kind = 'school'; fallbackName = 'School'; } else if (tags.amenity === 'car_wash') { kind = 'car_wash'; fallbackName = 'Car Wash'; } else if (tags.shop) { kind = 'shopping'; fallbackName = 'Shop'; } else if (tags.public_transport === 'station' || tags.railway === 'station') { kind = 'transit'; fallbackName = 'Transit'; } else if (tags.tourism === 'hotel') { kind = 'hotel'; fallbackName = 'Hotel'; } else if (tags.leisure === 'park') { kind = 'park'; fallbackName = 'Park'; } else if (tags.landuse === 'residential') { kind = 'residential'; fallbackName = 'Homes'; } return kind ? { id: `${e.type}-${e.id}`, lat: latP, lon: lonP, kind, name: tags.name || fallbackName, address: formatOsmAddress(tags) } : null; }).filter(Boolean);
             renderPoiMarkers(); if (!el.poiDropdownPanel.classList.contains('hidden')) renderPoiDropdownPlaces(); refreshMapAndSignList(); checkProximitySigns(currentLat, currentLon, currentHeading, prevLat !== null); return;
           } catch (e) {}
         }
@@ -1933,9 +1985,14 @@
       function renderUnitButtons() { el.unitKmhBtn.className = state.unit === 'km/h' ? 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-sky-500 text-white cursor-pointer' : 'px-3 py-1.5 rounded-lg text-xs font-extrabold text-sky-200/75 cursor-pointer'; el.unitMphBtn.className = state.unit === 'mph' ? 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-sky-500 text-white cursor-pointer' : 'px-3 py-1.5 rounded-lg text-xs font-extrabold text-sky-200/75 cursor-pointer'; }
       el.unitKmhBtn.addEventListener('click', () => { state.unit = 'km/h'; saveState(); renderUnitButtons(); renderPresetButtons(); renderSpeedHUD(); pullRealtimeWeather(currentLat, currentLon, true); });
       el.unitMphBtn.addEventListener('click', () => { state.unit = 'mph'; saveState(); renderUnitButtons(); renderPresetButtons(); renderSpeedHUD(); pullRealtimeWeather(currentLat, currentLon, true); });
-      el.licenceBadgeBtn.addEventListener('click', () => el.licenceModal.classList.remove('hidden'));
+      el.licenceBadgeBtn.addEventListener('click', () => { enforceLicenceGate(false); el.licenceModal.classList.remove('hidden'); });
       el.closeLicenceModalBtn.addEventListener('click', () => el.licenceModal.classList.add('hidden'));
-      el.buyProLifetimeBtn.addEventListener('click', () => { if (window.ApexBilling && typeof window.ApexBilling.launchProPurchase === 'function') return window.ApexBilling.launchProPurchase(); state.licenceMode = 'pro'; window.__APEX_PLAY_PRO__ = true; saveState(); enforceLicenceGate(false); el.licenceModal.classList.add('hidden'); showToast('PRO Lifetime active.'); });
+      el.buyProLifetimeBtn.addEventListener('click', async () => {
+        const handled = await launchDigitalGoodsPurchase();
+        if (!handled) {
+          showToast('No Play Billing bridge in Chrome. Use Google Play build or Simulate Basic/Trial.');
+        }
+      });
       el.simulateExpiredBtn.addEventListener('click', () => { state.licenceMode = 'basic'; window.__APEX_PLAY_PRO__ = false; saveState(); enforceLicenceGate(true); });
       el.resetTrialBtn.addEventListener('click', () => { state.licenceMode = 'trial'; state.trialStartedAt = Date.now(); saveState(); enforceLicenceGate(false); });
 
