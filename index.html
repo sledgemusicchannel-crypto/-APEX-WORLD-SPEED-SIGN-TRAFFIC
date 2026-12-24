@@ -130,15 +130,15 @@
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
     .apex-vehicle-rotator {
-      width: 44px;
-      height: 44px;
+      width: 48px;
+      height: 48px;
       display: flex;
       align-items: center;
       justify-content: center;
       transform-origin: 50% 50%;
-      transition: transform 0.22s linear;
+      transition: transform 0.2s linear;
       will-change: transform;
-      filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.72));
+      filter: drop-shadow(0 5px 12px rgba(0, 0, 0, 0.82));
     }
 
     .header-telemetry-strip {
@@ -964,6 +964,9 @@
       const REGIONS_KEY = 'apex_world_regions_v1';
       const OFFLINE_CACHE = 'apex-map-tiles-v1';
       const TRIAL_MS = 30 * 24 * 60 * 60 * 1000;
+      const POI_EXCLUSION_RADIUS_M = 65;
+      const ROUTE_POI_EXCLUSION_M = 35;
+      const MAX_VISIBLE_POI_MARKERS = 28;
       const DRIVABLE_HIGHWAYS = new Set([
         'motorway','motorway_link','trunk','trunk_link','primary','primary_link',
         'secondary','secondary_link','tertiary','tertiary_link','unclassified','residential','living_street'
@@ -1066,6 +1069,7 @@
       };
 
       let currentLat = 10.9035, currentLon = 106.8950, prevLat = null, prevLon = null, currentHeading = 0, continuousHeading = 0, followGps = Boolean(state.prefAutoFollow);
+      let lastAutoZoomAt = 0;
       let currentSpeedKmh = 0, activeLimitKmh = state.roadSpeedLimitKmh || 60, upcomingSign = null;
       let maxSpeedKmh = 0, speedSamples = [], tripDistanceKm = 0, tripSeconds = 0;
       let pressureHpa = null, pressureSource = 'pending', baroSensor = null;
@@ -1354,12 +1358,12 @@
       function getVehicleSvg(type, color) {
         const trim = color === '#111827' ? '#94a3b8' : '#e2e8f0', glass = '#0b172a', uid = `${type}-${color.replace('#', '')}`;
         switch (type) {
-          case 'moto': return `<svg viewBox="0 0 48 48" width="40" height="40"><rect x="21.5" y="4" width="5" height="40" rx="2.5" fill="#1e293b" stroke="${trim}" stroke-width="1.2"/><path d="M16 18 Q24 14 32 18 L30 34 Q24 41 18 34 Z" fill="${color}" stroke="#ffffff" stroke-width="1.5"/><circle cx="24" cy="11" r="4" fill="#fef08a"/></svg>`;
-          case 'sedan': return `<svg viewBox="0 0 48 48" width="40" height="40"><defs><linearGradient id="g-${uid}" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="${color}"/><stop offset="50%" stop-color="#ffffff" stop-opacity="0.32"/><stop offset="100%" stop-color="${color}"/></linearGradient></defs><path d="M15 7 Q24 3 33 7 L35 16 L35 37 Q35 42 24 42 Q13 42 13 37 L13 16 Z" fill="url(#g-${uid})" stroke="${trim}" stroke-width="1.6"/><path d="M16.5 14 Q24 11.5 31.5 14 L30.5 21 L17.5 21 Z" fill="${glass}"/><ellipse cx="17.5" cy="7.5" rx="2.5" ry="1.4" fill="#fef08a"/><ellipse cx="30.5" cy="7.5" rx="2.5" ry="1.4" fill="#fef08a"/></svg>`;
-          case 'suv': return `<svg viewBox="0 0 48 48" width="42" height="42"><defs><linearGradient id="g-${uid}" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="${color}"/><stop offset="50%" stop-color="#ffffff" stop-opacity="0.28"/><stop offset="100%" stop-color="${color}"/></linearGradient></defs><rect x="12.5" y="5" width="23" height="38" rx="6" fill="url(#g-${uid})" stroke="${trim}" stroke-width="1.7"/><path d="M14.5 12.5 L33.5 12.5 L32 19.5 L16 19.5 Z" fill="${glass}"/><rect x="14" y="6" width="6.5" height="2.2" rx="1" fill="#fef9c3"/><rect x="27.5" y="6" width="6.5" height="2.2" rx="1" fill="#fef9c3"/></svg>`;
-          case 'truck': return `<svg viewBox="0 0 48 48" width="42" height="42"><defs><linearGradient id="g-${uid}" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="${color}"/><stop offset="50%" stop-color="#ffffff" stop-opacity="0.3"/><stop offset="100%" stop-color="${color}"/></linearGradient></defs><rect x="13" y="4" width="22" height="14" rx="3.5" fill="url(#g-${uid})" stroke="${trim}" stroke-width="1.6"/><rect x="11.5" y="19" width="25" height="25" rx="2.5" fill="#cbd5e1" stroke="${trim}" stroke-width="1.6"/></svg>`;
-          case 'van': return `<svg viewBox="0 0 48 48" width="42" height="42"><defs><linearGradient id="g-${uid}" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="${color}"/><stop offset="50%" stop-color="#ffffff" stop-opacity="0.28"/><stop offset="100%" stop-color="${color}"/></linearGradient></defs><rect x="13" y="4" width="22" height="40" rx="5.5" fill="url(#g-${uid})" stroke="${trim}" stroke-width="1.7"/><path d="M15 10.5 Q24 8 33 10.5 L32 16.5 L16 16.5 Z" fill="${glass}"/></svg>`;
-          default: return `<svg viewBox="0 0 44 44" width="38" height="38"><defs><linearGradient id="a-${uid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="35%" stop-color="${color}"/><stop offset="100%" stop-color="#0f172a"/></linearGradient></defs><path d="M22 4 L36 37 L22 29.5 L8 37 Z" fill="url(#a-${uid})" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/></svg>`;
+          case 'moto': return `<svg viewBox="0 0 48 48" width="42" height="42"><path d="M24 2 L28 9 L20 9 Z" fill="#ffd700"/><rect x="21.5" y="7" width="5" height="37" rx="2.5" fill="#1e293b" stroke="${trim}" stroke-width="1.2"/><path d="M16 19 Q24 15 32 19 L30 35 Q24 42 18 35 Z" fill="${color}" stroke="#ffffff" stroke-width="1.5"/><circle cx="24" cy="12" r="3.6" fill="#fef08a"/></svg>`;
+          case 'sedan': return `<svg viewBox="0 0 48 48" width="42" height="42"><defs><linearGradient id="g-${uid}" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="${color}"/><stop offset="50%" stop-color="#ffffff" stop-opacity="0.32"/><stop offset="100%" stop-color="${color}"/></linearGradient></defs><path d="M24 1.5 L29 6.5 L19 6.5 Z" fill="#ffd700"/><path d="M15 8 Q24 4 33 8 L35 17 L35 38 Q35 43 24 43 Q13 43 13 38 L13 17 Z" fill="url(#g-${uid})" stroke="${trim}" stroke-width="1.6"/><path d="M16.5 15 Q24 12.5 31.5 15 L30.5 22 L17.5 22 Z" fill="${glass}"/><ellipse cx="17.5" cy="8.5" rx="2.5" ry="1.4" fill="#fef08a"/><ellipse cx="30.5" cy="8.5" rx="2.5" ry="1.4" fill="#fef08a"/></svg>`;
+          case 'suv': return `<svg viewBox="0 0 48 48" width="44" height="44"><defs><linearGradient id="g-${uid}" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="${color}"/><stop offset="50%" stop-color="#ffffff" stop-opacity="0.28"/><stop offset="100%" stop-color="${color}"/></linearGradient></defs><rect x="12.5" y="6" width="23" height="38" rx="6" fill="url(#g-${uid})" stroke="${trim}" stroke-width="1.7"/><path d="M14.5 13.5 L33.5 13.5 L32 20.5 L16 20.5 Z" fill="${glass}"/><path d="M24 1 L28.5 5.5 L19.5 5.5 Z" fill="#ffd700"/></svg>`;
+          case 'truck': return `<svg viewBox="0 0 48 48" width="44" height="44"><defs><linearGradient id="g-${uid}" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="${color}"/><stop offset="50%" stop-color="#ffffff" stop-opacity="0.3"/><stop offset="100%" stop-color="${color}"/></linearGradient></defs><rect x="13" y="5" width="22" height="14" rx="3.5" fill="url(#g-${uid})" stroke="${trim}" stroke-width="1.6"/><rect x="11.5" y="20" width="25" height="25" rx="2.5" fill="#cbd5e1" stroke="${trim}" stroke-width="1.6"/><path d="M24 0.5 L28 4.5 L20 4.5 Z" fill="#ffd700"/></svg>`;
+          case 'van': return `<svg viewBox="0 0 48 48" width="44" height="44"><defs><linearGradient id="g-${uid}" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="${color}"/><stop offset="50%" stop-color="#ffffff" stop-opacity="0.28"/><stop offset="100%" stop-color="${color}"/></linearGradient></defs><rect x="13" y="5" width="22" height="40" rx="5.5" fill="url(#g-${uid})" stroke="${trim}" stroke-width="1.7"/><path d="M15 11.5 Q24 9 33 11.5 L32 17.5 L16 17.5 Z" fill="${glass}"/><path d="M24 0.5 L28 4.5 L20 4.5 Z" fill="#ffd700"/></svg>`;
+          default: return `<svg viewBox="0 0 48 48" width="44" height="44"><defs><linearGradient id="a-${uid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="32%" stop-color="${color}"/><stop offset="100%" stop-color="#06142c"/></linearGradient></defs><circle cx="24" cy="24" r="19" fill="${color}" fill-opacity="0.16" stroke="#ffffff" stroke-opacity="0.35" stroke-width="1.2"/><path d="M24 4 L39 39 L24 31.5 L9 39 Z" fill="url(#a-${uid})" stroke="#ffffff" stroke-width="2.2" stroke-linejoin="round"/></svg>`;
         }
       }
       function shortestAngleDelta(fromDeg, toDeg) { return ((toDeg - fromDeg + 540) % 360) - 180; }
@@ -1382,6 +1386,27 @@
         const a = activeRoute.coords[bestIdx], b = activeRoute.coords[Math.min(bestIdx + 1, activeRoute.coords.length - 1)];
         return distanceMeters(a[0], a[1], b[0], b[1]) < 2 ? null : bearingDeg(a[0], a[1], b[0], b[1]);
       }
+
+      // Google Maps-like speed-adaptive zoom without fighting manual pan/zoom
+      function getTargetZoomForSpeed(speedKmh) {
+        if (!isMotorizedMode()) return speedKmh >= 8 ? 17 : 18;
+        if (speedKmh < 15) return 17;
+        if (speedKmh < 45) return 16;
+        if (speedKmh < 80) return 15;
+        return 14;
+      }
+      function maybeAutoZoomForSpeed(speedKmh) {
+        if (!followGps) return;
+        const now = Date.now();
+        if (now - lastAutoZoomAt < 2500) return;
+        const targetZoom = getTargetZoomForSpeed(speedKmh);
+        const currentZoom = map.getZoom();
+        if (Math.abs(currentZoom - targetZoom) >= 1) {
+          lastAutoZoomAt = now;
+          map.setZoom(targetZoom, { animate: true });
+        }
+      }
+
       function syncHudOffsets() {
         const alertBox = document.querySelector('.hud-alerts-left'), speedBox = document.querySelector('.hud-speed-anchor'), rightRail = document.querySelector('.hud-right-rail');
         const speedH = speedBox ? speedBox.getBoundingClientRect().height : 96, alertH = alertBox ? alertBox.getBoundingClientRect().height : 0;
@@ -1561,7 +1586,7 @@
 
       const map = L.map('liveMap', { zoomControl: false, preferCanvas: true }).setView([currentLat, currentLon], 16);
       map.on('dragstart', () => { followGps = false; el.centerMapBtn.textContent = t('free'); });
-      el.centerMapBtn.addEventListener('click', () => { followGps = true; el.centerMapBtn.textContent = t('lock'); map.setView([currentLat, currentLon], Math.max(map.getZoom(), 16), { animate: true }); });
+      el.centerMapBtn.addEventListener('click', () => { followGps = true; lastAutoZoomAt = 0; el.centerMapBtn.textContent = t('lock'); map.setView([currentLat, currentLon], getTargetZoomForSpeed(currentSpeedKmh), { animate: true }); });
       const trafficPane = map.createPane('trafficPane'); trafficPane.style.zIndex = '350'; trafficPane.style.pointerEvents = 'none'; trafficPane.style.filter = 'none';
 
       function getTileSources() {
@@ -1575,7 +1600,7 @@
         list.push({ name: 'Radar Grid (Offline)', url: null, opts: {}, darkFilter: false });
         return list;
       }
-      let tileSourceIdx = 0, baseTileLayer = null, tomtomTrafficLayer = null, radarRingsLayer = L.layerGroup().addTo(map), routeLayer = L.layerGroup().addTo(map), poiMarkersLayer = L.layerGroup().addTo(map);
+      let tileSourceIdx = 0, baseTileLayer = null, tomtomTrafficLayer = null, radarRingsLayer = L.layerGroup().addTo(map), routeCasingLayer = L.layerGroup().addTo(map), routeLayer = L.layerGroup().addTo(map), poiMarkersLayer = L.layerGroup().addTo(map);
       let tileOkCount = 0, tileErrCount = 0, autoSwitchTimer = null;
       function drawOfflineRadarFallback() { radarRingsLayer.clearLayers(); [300, 600, 1500, 3500].forEach(r => L.circle([currentLat, currentLon], { radius: r, color: r === 600 ? '#f59e0b' : '#00b4ff', weight: r === 600 ? 1.5 : 1, opacity: r === 600 ? 0.55 : 0.3, fill: false, dashArray: '4 6' }).addTo(radarRingsLayer)); }
       function updateMapStatusSubline() { const src = getTileSources()[tileSourceIdx % getTileSources().length]; el.roadSourceLabel.textContent = `${upcomingSign ? `Next: ${Math.round(upcomingSign.dist)} m` : 'Next: -- m'} • ${src.url ? `${src.name} (${tileOkCount}/${tileErrCount})` : 'Radar Grid'}`; }
@@ -1604,9 +1629,13 @@
         return segs;
       }
       function drawColoredRoute(coords, baseStateKey) {
-        routeLayer.clearLayers(); if (!coords || coords.length < 2) return;
+        routeCasingLayer.clearLayers();
+        routeLayer.clearLayers();
+        if (!coords || coords.length < 2) return;
+        L.polyline(coords, { color: '#030f26', weight: 12, opacity: 0.9, lineCap: 'round', lineJoin: 'round' }).addTo(routeCasingLayer);
+        L.polyline(coords, { color: '#ffffff', weight: 9.5, opacity: 0.35, lineCap: 'round', lineJoin: 'round' }).addTo(routeCasingLayer);
         routeSegments = buildRouteSegments(coords, baseStateKey || (trafficIndex === 0 ? 'clear' : trafficIndex === 2 ? 'heavy' : 'light'));
-        routeSegments.forEach(seg => L.polyline(seg.pts, { color: (FLOW_COLORS[seg.stateKey] || FLOW_COLORS.light).hex, weight: 7, opacity: 0.94, lineCap: 'round', lineJoin: 'round' }).addTo(routeLayer));
+        routeSegments.forEach(seg => L.polyline(seg.pts, { color: (FLOW_COLORS[seg.stateKey] || FLOW_COLORS.light).hex, weight: 7, opacity: 0.96, lineCap: 'round', lineJoin: 'round' }).addTo(routeLayer));
       }
       function updateRouteTrafficBar() {
         const show = Boolean(activeRoute) || state.simMode; el.routeTrafficBar.classList.toggle('hidden', !show); el.simSliderContainer.classList.toggle('hidden', !state.simMode); if (!show) return;
@@ -1672,8 +1701,8 @@
       }
       el.toggleTrafficBtn.addEventListener('click', () => { trafficEnabled = !trafficEnabled; el.toggleTrafficBtn.textContent = trafficEnabled ? t('traffic') : `${t('traffic')}: Off`; applyTomtomTileLayer(); updateRouteTrafficBar(); });
 
-      function makeCarIcon() { return L.divIcon({ className: '', html: `<div id="apexVehicleRotator" class="apex-vehicle-rotator" style="transform:rotate(${continuousHeading.toFixed(1)}deg);">${getVehicleSvg(state.vehicleType, state.vehicleColor)}</div>`, iconSize: [44, 44], iconAnchor: [22, 22] }); }
-      const carMarker = L.marker([currentLat, currentLon], { icon: makeCarIcon() }).addTo(map);
+      function makeCarIcon() { return L.divIcon({ className: '', html: `<div id="apexVehicleRotator" class="apex-vehicle-rotator" style="transform:rotate(${continuousHeading.toFixed(1)}deg);">${getVehicleSvg(state.vehicleType, state.vehicleColor)}</div>`, iconSize: [48, 48], iconAnchor: [24, 24] }); }
+      const carMarker = L.marker([currentLat, currentLon], { icon: makeCarIcon(), zIndexOffset: 900 }).addTo(map);
       const signMarkersLayer = L.layerGroup().addTo(map);
       function renderVehiclePickerUi() {
         if (el.navIconPreview) el.navIconPreview.innerHTML = getVehicleSvg(state.vehicleType, state.vehicleColor);
@@ -1684,11 +1713,33 @@
       document.querySelectorAll('.vtype-btn').forEach(b => b.addEventListener('click', () => { state.vehicleType = b.getAttribute('data-vtype'); saveState(); renderVehiclePickerUi(); }));
       document.querySelectorAll('.vcolor-btn').forEach(b => b.addEventListener('click', () => { state.vehicleColor = b.getAttribute('data-vcolor'); saveState(); renderVehiclePickerUi(); }));
 
+      function isNearActiveRoute(lat, lon) {
+        if (!navigating || !activeRoute || !Array.isArray(activeRoute.coords) || !activeRoute.coords.length) return false;
+        const step = Math.max(1, Math.floor(activeRoute.coords.length / 80));
+        for (let i = 0; i < activeRoute.coords.length; i += step) {
+          if (distanceMeters(lat, lon, activeRoute.coords[i][0], activeRoute.coords[i][1]) < ROUTE_POI_EXCLUSION_M) return true;
+        }
+        return false;
+      }
+
       function renderPoiMarkers() {
         poiMarkersLayer.clearLayers();
-        livePois.filter(p => poiFilter === 'all' || p.kind === poiFilter).forEach(p => {
+        const filtered = livePois
+          .filter(p => poiFilter === 'all' || p.kind === poiFilter)
+          .filter(p => {
+            if (poiFilter === 'all' && navigating && p.kind === 'residential') return false;
+            const d = distanceMeters(currentLat, currentLon, p.lat, p.lon);
+            if (d < POI_EXCLUSION_RADIUS_M) return false;
+            if (isNearActiveRoute(p.lat, p.lon)) return false;
+            return true;
+          })
+          .map(p => Object.assign({}, p, { dist: distanceMeters(currentLat, currentLon, p.lat, p.lon) }))
+          .sort((a, b) => a.dist - b.dist)
+          .slice(0, MAX_VISIBLE_POI_MARKERS);
+
+        filtered.forEach(p => {
           const meta = POI_META[p.kind] || { icon: '📍' }, borderColor = p.kind === 'charging_station' ? '#10b981' : '#00b4ff';
-          const m = L.marker([p.lat, p.lon], { icon: L.divIcon({ className: '', html: `<div style="background:#081b3e;color:#fff;padding:2px 6px;border-radius:999px;border:1.5px solid ${borderColor};font-size:11px;white-space:nowrap;">${meta.icon}</div>`, iconSize: [26, 26], iconAnchor: [13, 13] }) }).addTo(poiMarkersLayer);
+          const m = L.marker([p.lat, p.lon], { icon: L.divIcon({ className: '', html: `<div style="background:#081b3e;color:#fff;padding:2px 6px;border-radius:999px;border:1.5px solid ${borderColor};font-size:11px;white-space:nowrap;opacity:0.9;">${meta.icon}</div>`, iconSize: [26, 26], iconAnchor: [13, 13] }) }).addTo(poiMarkersLayer);
           m.on('click', () => openPoiCard(p));
         });
       }
@@ -1841,11 +1892,11 @@
           el.selectedRouteSummary.textContent = `${state.travelMode.toUpperCase()} (${profile}) • ${(route.distance / 1000).toFixed(1)} km • ETA: ${Math.max(1, Math.round(route.duration / 60))} min`;
           el.routeStepsList.innerHTML = steps.slice(0, 12).map(s => `<div class="p-2 rounded-xl bg-black/30 border border-white/10 flex items-center justify-between gap-2 text-[11px]"><span class="text-white font-semibold truncate">${maneuverIcon(s.maneuver && s.maneuver.type, s.maneuver && s.maneuver.modifier)} ${formatManeuverText(s)}</span><span class="text-sky-300 font-bold shrink-0">${Math.round(s.distance)} m</span></div>`).join('');
           el.selectedRouteCard.classList.remove('hidden'); el.routeStatusBadge.textContent = 'Route Ready';
-          updateRouteTrafficBar(); pullRealtimeOverpassData(currentLat, currentLon, true); if (isMotorizedMode()) pullTomtomFlowData(currentLat, currentLon);
+          renderPoiMarkers(); updateRouteTrafficBar(); pullRealtimeOverpassData(currentLat, currentLon, true); if (isMotorizedMode()) pullTomtomFlowData(currentLat, currentLon);
         } catch (e) { el.routeStatusBadge.textContent = 'Route Error'; showToast('Routing timed out.'); }
       }
 
-      function stopNavigation() { navigating = false; if (simRouteTimer) { clearInterval(simRouteTimer); simRouteTimer = null; } el.navGuidanceBanner.classList.add('hidden'); el.startNavBtn.textContent = 'Start Navigation'; syncHudOffsets(); }
+      function stopNavigation() { navigating = false; if (simRouteTimer) { clearInterval(simRouteTimer); simRouteTimer = null; } el.navGuidanceBanner.classList.add('hidden'); el.startNavBtn.textContent = 'Start Navigation'; renderPoiMarkers(); syncHudOffsets(); }
       function updateNavigationGuidance(lat, lon) {
         updateRouteTrafficBar(); if (!navigating || !activeRoute) return;
         const remM = distanceMeters(lat, lon, activeRoute.lat, activeRoute.lon);
@@ -1864,21 +1915,21 @@
 
       el.searchAddressBtn.addEventListener('click', () => searchAddresses(el.addressSearchInput.value));
       el.addressSearchInput.addEventListener('keydown', e => { if (e.key === 'Enter') searchAddresses(el.addressSearchInput.value); });
-      el.clearRouteBtn.addEventListener('click', () => { stopNavigation(); activeRoute = null; routeSegments = []; routeLayer.clearLayers(); el.selectedRouteCard.classList.add('hidden'); updateRouteTrafficBar(); });
-      el.startNavBtn.addEventListener('click', () => { if (!activeRoute) return; if (navigating) return stopNavigation(); navigating = true; followGps = state.prefAutoFollow !== false; el.centerMapBtn.textContent = followGps ? t('lock') : t('free'); navStartLat = currentLat; navStartLon = currentLon; navStartedAt = Date.now(); el.startNavBtn.textContent = 'Stop Navigation'; switchTab('drive'); updateNavigationGuidance(currentLat, currentLon); });
+      el.clearRouteBtn.addEventListener('click', () => { stopNavigation(); activeRoute = null; routeSegments = []; routeCasingLayer.clearLayers(); routeLayer.clearLayers(); el.selectedRouteCard.classList.add('hidden'); renderPoiMarkers(); updateRouteTrafficBar(); });
+      el.startNavBtn.addEventListener('click', () => { if (!activeRoute) return; if (navigating) return stopNavigation(); navigating = true; followGps = state.prefAutoFollow !== false; lastAutoZoomAt = 0; el.centerMapBtn.textContent = followGps ? t('lock') : t('free'); navStartLat = currentLat; navStartLon = currentLon; navStartedAt = Date.now(); el.startNavBtn.textContent = 'Stop Navigation'; switchTab('drive'); renderPoiMarkers(); updateNavigationGuidance(currentLat, currentLon); });
       el.stopNavBannerBtn.addEventListener('click', stopNavigation);
       el.simRouteBtn.addEventListener('click', () => {
         if (!activeRoute || !activeRoute.coords.length) return showToast('Search & select a route first.');
         if (simRouteTimer) { clearInterval(simRouteTimer); simRouteTimer = null; return; }
-        navigating = true; followGps = state.prefAutoFollow !== false; el.centerMapBtn.textContent = followGps ? t('lock') : t('free'); navStartLat = currentLat; navStartLon = currentLon; navStartedAt = Date.now(); simRouteIdx = 0; switchTab('drive');
+        navigating = true; followGps = state.prefAutoFollow !== false; lastAutoZoomAt = 0; el.centerMapBtn.textContent = followGps ? t('lock') : t('free'); navStartLat = currentLat; navStartLon = currentLon; navStartedAt = Date.now(); simRouteIdx = 0; switchTab('drive');
         const simSpeed = state.travelMode === 'drive' ? 52 : state.travelMode === 'moto' ? 42 : state.travelMode === 'hike' ? 4.5 : 5.5;
         simRouteTimer = setInterval(() => {
           if (!activeRoute || simRouteIdx >= activeRoute.coords.length) { clearInterval(simRouteTimer); simRouteTimer = null; if (activeRoute) updateNavigationGuidance(activeRoute.lat, activeRoute.lon); return; }
           const [lat, lon] = activeRoute.coords[simRouteIdx]; simRouteIdx += Math.max(1, Math.floor(activeRoute.coords.length / 80));
           const segBearing = bearingDeg(currentLat, currentLon, lat, lon); prevLat = currentLat; prevLon = currentLon; currentLat = lat; currentLon = lon;
           currentSpeedKmh = simSpeed; el.simSpeedSlider.value = String(Math.min(getGaugeMaxKmh(), Math.round(simSpeed)));
-          carMarker.setLatLng([currentLat, currentLon]); applyVehicleHeading(segBearing); drawOfflineRadarFallback();
-          if (followGps) map.panTo([currentLat, currentLon], { animate: true });
+          carMarker.setLatLng([currentLat, currentLon]); applyVehicleHeading(segBearing); drawOfflineRadarFallback(); renderPoiMarkers();
+          if (followGps) { map.panTo([currentLat, currentLon], { animate: true }); maybeAutoZoomForSpeed(currentSpeedKmh); }
           renderSpeedHUD(); updateNavigationGuidance(currentLat, currentLon); checkProximitySigns(currentLat, currentLon, currentHeading, true);
         }, 700);
       });
@@ -1964,7 +2015,7 @@
       el.cycleTrafficBtn.addEventListener('click', () => { trafficIndex = (trafficIndex + 1) % trafficStates.length; renderTrafficWidget(); if (activeRoute && activeRoute.coords) drawColoredRoute(activeRoute.coords, trafficIndex === 0 ? 'clear' : trafficIndex === 2 ? 'heavy' : 'light'); updateRouteTrafficBar(); });
       el.speedSignBtn.addEventListener('click', () => { const nextLimit = SPEED_PRESETS[(SPEED_PRESETS.indexOf(activeLimitKmh) + 1) % SPEED_PRESETS.length]; state.roadSpeedLimitKmh = nextLimit; activeLimitKmh = nextLimit; el.signSourceTag.textContent = 'MAN'; saveState(); renderPresetButtons(); renderSpeedHUD(); });
       el.toggleSimBtn.addEventListener('click', () => { state.simMode = !state.simMode; saveState(); el.simBtnLabel.textContent = state.simMode ? t('simOn') : t('sim'); updateRouteTrafficBar(); });
-      el.simSpeedSlider.addEventListener('input', e => { currentSpeedKmh = Number(e.target.value); renderSpeedHUD(); });
+      el.simSpeedSlider.addEventListener('input', e => { currentSpeedKmh = Number(e.target.value); maybeAutoZoomForSpeed(currentSpeedKmh); renderSpeedHUD(); });
       el.scanRadarNowBtn.addEventListener('click', () => { showToast('Scanning cameras, POIs, weather, barometer & UV...'); pullRealtimeOverpassData(currentLat, currentLon, true); pullTomtomFlowData(currentLat, currentLon); pullRealtimeWeather(currentLat, currentLon, true); });
 
       el.toggleGpsBtn.addEventListener('click', () => {
@@ -1980,8 +2031,8 @@
           else if (speedKmh >= getHeadingLockSpeedKmh() && typeof pos.coords.heading === 'number' && !Number.isNaN(pos.coords.heading)) applyVehicleHeading(pos.coords.heading);
           else if (moved > 5) applyVehicleHeading(bearingDeg(prevLat, prevLon, newLat, newLon));
           prevLat = currentLat; prevLon = currentLon; currentLat = newLat; currentLon = newLon;
-          carMarker.setLatLng([currentLat, currentLon]); drawOfflineRadarFallback();
-          if (followGps) map.panTo([currentLat, currentLon], { animate: true });
+          carMarker.setLatLng([currentLat, currentLon]); drawOfflineRadarFallback(); renderPoiMarkers();
+          if (followGps) { map.panTo([currentLat, currentLon], { animate: true }); maybeAutoZoomForSpeed(speedKmh); }
           el.accuracyLabel.textContent = `±${pos.coords.accuracy ? Math.round(pos.coords.accuracy) : '--'}m`;
           if (typeof pos.coords.speed === 'number' && !Number.isNaN(pos.coords.speed)) { currentSpeedKmh = speedKmh; el.simSpeedSlider.value = String(Math.min(getGaugeMaxKmh(), Math.round(currentSpeedKmh))); renderSpeedHUD(); }
           updateRegionApiBadge(); updateNavigationGuidance(currentLat, currentLon); checkProximitySigns(currentLat, currentLon, currentHeading, moved > 5);
