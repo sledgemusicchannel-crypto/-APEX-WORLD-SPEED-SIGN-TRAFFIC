@@ -1375,6 +1375,7 @@
         } catch (e) {}
       }
       function handleDeviceOrientation(e) {
+        if (simRouteTimer) return;
         if (currentSpeedKmh >= getHeadingLockSpeedKmh()) return;
         if (navigating && activeRoute) return;
         let heading = null;
@@ -1408,12 +1409,14 @@
       }
 
       function applyVehicleHeading(targetHeadingDeg, instant = false) {
+        if (typeof targetHeadingDeg !== 'number' || Number.isNaN(targetHeadingDeg)) return;
         const normalized = ((targetHeadingDeg % 360) + 360) % 360;
-        continuousHeading += shortestAngleDelta(currentHeading, normalized) * (instant ? 1 : 0.65);
+        const delta = shortestAngleDelta(currentHeading, normalized);
+        continuousHeading += delta * (instant ? 1 : 0.35);
         currentHeading = ((continuousHeading % 360) + 360) % 360;
         const node = document.getElementById('apexVehicleRotator');
         if (node) {
-          node.style.transition = simRouteTimer ? 'none' : 'transform 0.12s linear';
+          node.style.transition = 'transform 0.18s ease-out';
           node.style.transform = `rotate(${continuousHeading.toFixed(1)}deg)`;
         }
         updateCompassReadout(currentHeading);
@@ -2042,8 +2045,13 @@
           }
           const [lat, lon] = activeRoute.coords[simRouteIdx];
           const nextIdx = Math.min(activeRoute.coords.length - 1, simRouteIdx + Math.max(1, Math.floor(activeRoute.coords.length / 80)));
-          const [nLat, nLon] = activeRoute.coords[nextIdx];
-          const segBearing = distanceMeters(lat, lon, nLat, nLon) > 1 ? bearingDeg(lat, lon, nLat, nLon) : currentHeading;
+          let lookIdx = Math.min(activeRoute.coords.length - 1, simRouteIdx + 1);
+          for (let i = simRouteIdx + 1; i < activeRoute.coords.length; i += 1) {
+            lookIdx = i;
+            if (distanceMeters(lat, lon, activeRoute.coords[i][0], activeRoute.coords[i][1]) >= 25) break;
+          }
+          const [nLat, nLon] = activeRoute.coords[lookIdx];
+          const segBearing = distanceMeters(lat, lon, nLat, nLon) > 2 ? bearingDeg(lat, lon, nLat, nLon) : currentHeading;
           prevLat = currentLat; prevLon = currentLon; currentLat = lat; currentLon = lon;
           simRouteIdx = nextIdx;
           simTickCount += 1;
