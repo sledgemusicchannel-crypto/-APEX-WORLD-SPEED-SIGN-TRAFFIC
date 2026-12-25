@@ -126,10 +126,7 @@
         repeating-linear-gradient(90deg, rgba(0, 180, 255, 0.08) 0 1px, transparent 1px 32px);
       overflow: hidden;
     }
-    #liveMap.course-up .leaflet-map-pane {
-      transform-origin: 50% 50%;
-      transition: transform 0.18s linear;
-    }
+    /* Removed course-up pane transition to prevent blinking/flickering against Leaflet translate3d */
     .leaflet-control-attribution { font-size: 9px !important; opacity: 0.65; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
@@ -141,7 +138,7 @@
       align-items: center;
       justify-content: center;
       transform-origin: 50% 50%;
-      transition: transform 0.16s linear;
+      transition: none;
       will-change: transform;
       filter: drop-shadow(0 5px 12px rgba(0, 0, 0, 0.82));
     }
@@ -1114,7 +1111,7 @@
       const trafficStates = [{ label: 'Clear', color: 'text-emerald-400' }, { label: 'Moderate', color: 'text-amber-400' }, { label: 'Heavy', color: 'text-red-400' }];
 
       let activeRoute = null, routeSegments = [], routeCumDistM = [], activeStepIdx = 0, lastSpokenStepIdx = -1;
-      let navigating = false, simRouteTimer = null, simRouteIdx = 0, navStartLat = null, navStartLon = null, navStartedAt = 0;
+      let navigating = false, simRouteTimer = null, simRouteIdx = 0, simTickCount = 0, lastPoiRenderLat = null, lastPoiRenderLon = null, navStartLat = null, navStartLon = null, navStartedAt = 0;
       let btDevice = null, btServer = null, btTxCharacteristic = null, btConnecting = false, lastBtSend = 0;
       let audioCtx = null, audioSuspendTimer = null, ttsWatchdogTimer = null, lastUtteranceStartedAt = 0;
       let trafficEnabled = state.prefTrafficDefault !== false, tomtomErrorNotified = false;
@@ -1405,26 +1402,9 @@
       function applyMapCourseUpRotation() {
         const mapEl = document.getElementById('liveMap');
         if (!mapEl) return;
-        const useCourseUp = navigating && followGps && state.courseUpNav !== false && currentSpeedKmh >= 1.5;
-        mapEl.classList.toggle('course-up', useCourseUp);
+        mapEl.classList.remove('course-up');
         const pane = mapEl.querySelector('.leaflet-map-pane');
-        if (!pane) return;
-        if (!useCourseUp) {
-          pane.style.transform = '';
-          return;
-        }
-        // Keep Leaflet's internal translate3d by applying rotation via CSS variable or wrapper transform on tile/overlay panes
-        const rot = (-continuousHeading).toFixed(1);
-        const tilePane = map.getPane('tilePane');
-        const overlayPane = map.getPane('overlayPane');
-        const markerPane = map.getPane('markerPane');
-        [tilePane, overlayPane, markerPane].forEach(p => {
-          if (!p) return;
-          p.style.transformOrigin = 'center center';
-        });
-        mapEl.style.setProperty('--map-heading-rot', `${rot}deg`);
-        const markerNode = document.getElementById('apexVehicleRotator');
-        if (markerNode) markerNode.style.transform = 'rotate(0deg)';
+        if (pane) pane.style.transform = '';
       }
 
       function applyVehicleHeading(targetHeadingDeg, instant = false) {
@@ -1432,10 +1412,11 @@
         continuousHeading += shortestAngleDelta(currentHeading, normalized) * (instant ? 1 : 0.65);
         currentHeading = ((continuousHeading % 360) + 360) % 360;
         const node = document.getElementById('apexVehicleRotator');
-        const useCourseUp = navigating && followGps && state.courseUpNav !== false && currentSpeedKmh >= 1.5;
-        if (node) node.style.transform = useCourseUp ? 'rotate(0deg)' : `rotate(${continuousHeading.toFixed(1)}deg)`;
+        if (node) {
+          node.style.transition = simRouteTimer ? 'none' : 'transform 0.12s linear';
+          node.style.transform = `rotate(${continuousHeading.toFixed(1)}deg)`;
+        }
         updateCompassReadout(currentHeading);
-        applyMapCourseUpRotation();
       }
 
       function computeRouteCumDistances(coords) {
@@ -1499,7 +1480,7 @@
       function maybeAutoZoomForSpeed(speedKmh) {
         if (!followGps) return;
         const now = Date.now();
-        if (now - lastAutoZoomAt < 2500) return;
+        if (now - lastAutoZoomAt < 12000) return;
         const targetZoom = getTargetZoomForSpeed(speedKmh);
         const currentZoom = map.getZoom();
         if (Math.abs(currentZoom - targetZoom) >= 1) {
@@ -1799,7 +1780,7 @@
           const here = await fetchFlowAt(lat, lon); if (!here) return;
           const flowKey = classifyFlow(here.currentSpeed / here.freeFlowSpeed);
           trafficIndex = flowKey === 'heavy' ? 2 : flowKey === 'clear' ? 0 : 1; renderTrafficWidget();
-          if (activeRoute && activeRoute.coords) drawColoredRoute(activeRoute.coords, flowKey);
+          if (activeRoute && activeRoute.coords && !simRouteTimer) drawColoredRoute(activeRoute.coords, flowKey);
           updateRouteTrafficBar();
         } catch (e) {}
       }
@@ -2051,7 +2032,7 @@
       el.simRouteBtn.addEventListener('click', () => {
         if (!activeRoute || !activeRoute.coords.length) return showToast('Search & select a route first.');
         if (simRouteTimer) { clearInterval(simRouteTimer); simRouteTimer = null; return; }
-        navigating = true; activeStepIdx = 0; lastSpokenStepIdx = -1; followGps = state.prefAutoFollow !== false; lastAutoZoomAt = 0; el.centerMapBtn.textContent = followGps ? t('lock') : t('free'); navStartLat = currentLat; navStartLon = currentLon; navStartedAt = Date.now(); simRouteIdx = 0; switchTab('drive');
+        navigating = true; activeStepIdx = 0; lastSpokenStepIdx = -1; followGps = state.prefAutoFollow !== false; lastAutoZoomAt = 0; el.centerMapBtn.textContent = followGps ? t('lock') : t('free'); navStartLat = currentLat; navStartLon = currentLon; navStartedAt = Date.now(); simRouteIdx = 0; simTickCount = 0; lastPoiRenderLat = null; lastPoiRenderLon = null; switchTab('drive');
         const simSpeed = state.travelMode === 'drive' ? 52 : state.travelMode === 'moto' ? 42 : state.travelMode === 'hike' ? 4.5 : 5.5;
         simRouteTimer = setInterval(() => {
           if (!activeRoute || simRouteIdx >= activeRoute.coords.length) {
@@ -2065,9 +2046,18 @@
           const segBearing = distanceMeters(lat, lon, nLat, nLon) > 1 ? bearingDeg(lat, lon, nLat, nLon) : currentHeading;
           prevLat = currentLat; prevLon = currentLon; currentLat = lat; currentLon = lon;
           simRouteIdx = nextIdx;
+          simTickCount += 1;
           currentSpeedKmh = simSpeed; el.simSpeedSlider.value = String(Math.min(getGaugeMaxKmh(), Math.round(simSpeed)));
-          carMarker.setLatLng([currentLat, currentLon]); applyVehicleHeading(segBearing); drawOfflineRadarFallback(); renderPoiMarkers();
-          if (followGps) { map.panTo([currentLat, currentLon], { animate: true }); maybeAutoZoomForSpeed(currentSpeedKmh); }
+          carMarker.setLatLng([currentLat, currentLon]);
+          applyVehicleHeading(segBearing);
+          const movedPoiM = lastPoiRenderLat !== null ? distanceMeters(lastPoiRenderLat, lastPoiRenderLon, currentLat, currentLon) : Infinity;
+          if (simTickCount % 6 === 1 || movedPoiM > 45) {
+            lastPoiRenderLat = currentLat;
+            lastPoiRenderLon = currentLon;
+            drawOfflineRadarFallback();
+            renderPoiMarkers();
+          }
+          if (followGps) { map.panTo([currentLat, currentLon], { animate: false }); maybeAutoZoomForSpeed(currentSpeedKmh); }
           renderSpeedHUD(); updateNavigationGuidance(currentLat, currentLon); checkProximitySigns(currentLat, currentLon, currentHeading, true);
         }, 700);
       });
@@ -2339,8 +2329,14 @@
           if (brg !== null) applyVehicleHeading(brg);
           else applyMapCourseUpRotation();
 
-          drawOfflineRadarFallback(); renderPoiMarkers();
-          if (followGps) { map.panTo([currentLat, currentLon], { animate: true }); maybeAutoZoomForSpeed(currentSpeedKmh); }
+          const movedPoiGpsM = lastPoiRenderLat !== null ? distanceMeters(lastPoiRenderLat, lastPoiRenderLon, currentLat, currentLon) : Infinity;
+          if (movedPoiGpsM > 45) {
+            lastPoiRenderLat = currentLat;
+            lastPoiRenderLon = currentLon;
+            drawOfflineRadarFallback();
+            renderPoiMarkers();
+          }
+          if (followGps) { map.panTo([currentLat, currentLon], { animate: false }); maybeAutoZoomForSpeed(currentSpeedKmh); }
           renderSpeedHUD(); updateRegionApiBadge(); pullRealtimeOverpassData(currentLat, currentLon); pullRealtimeWeather(currentLat, currentLon); if (isMotorizedMode()) pullTomtomFlowData(currentLat, currentLon);
           checkProximitySigns(currentLat, currentLon, currentHeading, moved >= 2.5); updateNavigationGuidance(currentLat, currentLon);
         }, () => { el.gpsStatusLabel.textContent = 'GPS ERR'; }, { enableHighAccuracy: true, maximumAge: 1000, timeout: 10000 });
