@@ -309,6 +309,24 @@
       white-space: nowrap;
       flex-shrink: 0;
     }
+    body.hud-hidden header,
+    body.hud-hidden nav,
+    body.hud-hidden .hud-alerts-left,
+    body.hud-hidden .hud-speed-anchor,
+    body.hud-hidden .hud-poi-menu-wrap,
+    body.hud-hidden .hud-speed-dock,
+    body.hud-hidden #routeTrafficBar,
+    body.hud-hidden #poiDetailCard {
+      display: none !important;
+    }
+    body.hud-hidden .hud-right-rail {
+      top: 10px !important;
+      bottom: auto !important;
+      right: 10px !important;
+    }
+    body.hud-hidden .hud-right-rail button:not(#toggleHudBtn) {
+      display: none !important;
+    }
     .hud-speed-dock {
       position: absolute;
       bottom: 10px;
@@ -501,6 +519,7 @@
             </div>
 
             <div class="hud-right-rail no-scrollbar">
+              <button id="toggleHudBtn" type="button" class="bg-slate-950/92 border border-amber-400/60 text-amber-200 cursor-pointer" title="Toggle HUD overlay (H)">Hide HUD</button>
               <button id="toggleTrafficBtn" type="button" class="bg-slate-950/92 border border-emerald-400/50 text-emerald-200 cursor-pointer">Traffic</button>
               <button id="centerMapBtn" type="button" class="bg-emerald-950/92 border border-emerald-400/60 text-emerald-200 cursor-pointer">Lock</button>
               <button id="switchMapBtn" type="button" class="bg-slate-950/92 border border-sky-400/50 text-sky-100 cursor-pointer">Map</button>
@@ -1599,7 +1618,36 @@
       el.poiDropdownToggleBtn.addEventListener('click', (e) => { e.stopPropagation(); setPoiDropdownOpen(el.poiDropdownPanel.classList.contains('hidden')); });
       el.poiRefreshListBtn.addEventListener('click', (e) => { e.stopPropagation(); showToast('Refreshing nearby POIs...'); pullRealtimeOverpassData(currentLat, currentLon, true); });
       document.addEventListener('click', (e) => { if (el.poiMenuWrap && !el.poiMenuWrap.contains(e.target)) setPoiDropdownOpen(false); });
-      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { setPoiDropdownOpen(false); el.poiDetailCard.classList.add('hidden'); el.arrivalModal.classList.add('hidden'); el.languageModal.classList.add('hidden'); el.editPlaceModal.classList.add('hidden'); el.businessModal.classList.add('hidden'); el.pinModal.classList.add('hidden'); el.licenceModal.classList.add('hidden'); } });
+
+      let hudHidden = false;
+      const toggleHudBtn = document.getElementById('toggleHudBtn');
+      function setHudHidden(hidden) {
+        hudHidden = Boolean(hidden);
+        document.body.classList.toggle('hud-hidden', hudHidden);
+        if (toggleHudBtn) {
+          toggleHudBtn.textContent = hudHidden ? 'Show HUD' : 'Hide HUD';
+          toggleHudBtn.className = hudHidden
+            ? 'bg-amber-500 text-slate-950 border border-amber-200 cursor-pointer'
+            : 'bg-slate-950/92 border border-amber-400/60 text-amber-200 cursor-pointer';
+        }
+        if (hudHidden) {
+          setPoiDropdownOpen(false);
+          if (el.poiDetailCard) el.poiDetailCard.classList.add('hidden');
+        }
+        setTimeout(() => {
+          if (typeof map !== 'undefined' && map && typeof map.invalidateSize === 'function') map.invalidateSize();
+          syncHudOffsets();
+        }, 120);
+      }
+      if (toggleHudBtn) {
+        toggleHudBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          setHudHidden(!hudHidden);
+          showToast(hudHidden ? 'HUD hidden — tap Show HUD or press H' : 'HUD restored');
+        });
+      }
+
+      document.addEventListener('keydown', (e) => { const tag = (e.target && e.target.tagName || '').toLowerCase(); if ((e.key === 'h' || e.key === 'H') && tag !== 'input' && tag !== 'textarea' && tag !== 'select') { e.preventDefault(); setHudHidden(!hudHidden); return; } if (e.key === 'Escape') { if (hudHidden) { setHudHidden(false); return; } setPoiDropdownOpen(false); el.poiDetailCard.classList.add('hidden'); el.arrivalModal.classList.add('hidden'); el.languageModal.classList.add('hidden'); el.editPlaceModal.classList.add('hidden'); el.businessModal.classList.add('hidden'); el.pinModal.classList.add('hidden'); el.licenceModal.classList.add('hidden'); } });
 
       async function resolvePoiAddress(poi) {
         if (poi.address) return poi.address;
