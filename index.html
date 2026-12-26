@@ -316,35 +316,6 @@
       right: 10px;
       z-index: 20;
     }
-    .hud-dock-hidden .hud-speed-dock {
-      display: none !important;
-    }
-    .hud-dock-hidden #routeTrafficBar {
-      bottom: 54px !important;
-    }
-    .hud-dock-hidden .poi-detail-card {
-      bottom: 116px !important;
-    }
-    .hud-dock-hidden .hud-right-rail {
-      bottom: 52px;
-    }
-    .hud-restore-pill {
-      position: absolute;
-      bottom: 10px;
-      left: 10px;
-      z-index: 29;
-      padding: 6px 12px;
-      border-radius: 9999px;
-      font-size: 10px;
-      font-weight: 900;
-      letter-spacing: 0.03em;
-      color: #e0f2fe;
-      background: rgba(5, 19, 46, 0.94);
-      border: 1px solid rgba(0, 180, 255, 0.55);
-      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55);
-      backdrop-filter: blur(10px);
-      cursor: pointer;
-    }
     .poi-detail-card {
       position: absolute;
       bottom: 152px;
@@ -357,16 +328,6 @@
       border: 1px solid rgba(0, 180, 255, 0.45);
       box-shadow: 0 14px 34px rgba(0, 0, 0, 0.65);
       backdrop-filter: blur(12px);
-    }
-    @media (max-width: 420px) {
-      .hud-speed-dock {
-        padding: 6px 8px;
-        gap: 4px;
-      }
-      .hud-right-rail button {
-        padding: 4px 6px;
-        font-size: 9px;
-      }
     }
     @media (min-width: 1024px) {
       .hud-speed-dock {
@@ -540,7 +501,6 @@
             </div>
 
             <div class="hud-right-rail no-scrollbar">
-              <button id="toggleHudDockRailBtn" type="button" class="bg-slate-950/92 border border-sky-400/50 text-sky-200 cursor-pointer" title="Show or hide bottom HUD dock">HUD</button>
               <button id="toggleTrafficBtn" type="button" class="bg-slate-950/92 border border-emerald-400/50 text-emerald-200 cursor-pointer">Traffic</button>
               <button id="centerMapBtn" type="button" class="bg-emerald-950/92 border border-emerald-400/60 text-emerald-200 cursor-pointer">Lock</button>
               <button id="switchMapBtn" type="button" class="bg-slate-950/92 border border-sky-400/50 text-sky-100 cursor-pointer">Map</button>
@@ -572,19 +532,12 @@
               </div>
             </div>
 
-            <button id="restoreHudDockBtn" type="button" class="hud-restore-pill hidden" title="Show Drive/Moto/GPS/Traffic HUD dock">
-              🎛️ Show HUD
-            </button>
-
             <div class="hud-speed-dock hud-card rounded-2xl px-3 py-2 space-y-1.5">
-              <div class="flex items-center gap-1">
-                <div class="flex-1 grid grid-cols-4 gap-1 rounded-xl bg-black/35 p-0.5 border border-white/10">
-                  <button type="button" data-travel-mode="drive" class="travel-mode-btn py-1 rounded-lg text-[10px] font-black bg-sky-500 text-white cursor-pointer">🚗 Drive</button>
-                  <button type="button" data-travel-mode="moto" class="travel-mode-btn py-1 rounded-lg text-[10px] font-bold text-sky-200/75 cursor-pointer">🏍️ Moto</button>
-                  <button type="button" data-travel-mode="walk" class="travel-mode-btn py-1 rounded-lg text-[10px] font-bold text-sky-200/75 cursor-pointer">🚶 Walk</button>
-                  <button type="button" data-travel-mode="hike" class="travel-mode-btn py-1 rounded-lg text-[10px] font-bold text-sky-200/75 cursor-pointer">🥾 Hike</button>
-                </div>
-                <button id="hideHudDockBtn" type="button" class="px-2 py-1.5 rounded-xl bg-slate-900/90 border border-sky-400/35 text-sky-200 text-[10px] font-black cursor-pointer shrink-0" title="Hide HUD dock for more map space">Hide</button>
+              <div class="grid grid-cols-4 gap-1 rounded-xl bg-black/35 p-0.5 border border-white/10">
+                <button type="button" data-travel-mode="drive" class="travel-mode-btn py-1 rounded-lg text-[10px] font-black bg-sky-500 text-white cursor-pointer">🚗 Drive</button>
+                <button type="button" data-travel-mode="moto" class="travel-mode-btn py-1 rounded-lg text-[10px] font-bold text-sky-200/75 cursor-pointer">🏍️ Moto</button>
+                <button type="button" data-travel-mode="walk" class="travel-mode-btn py-1 rounded-lg text-[10px] font-bold text-sky-200/75 cursor-pointer">🚶 Walk</button>
+                <button type="button" data-travel-mode="hike" class="travel-mode-btn py-1 rounded-lg text-[10px] font-bold text-sky-200/75 cursor-pointer">🥾 Hike</button>
               </div>
 
               <div class="flex items-center justify-between gap-2">
@@ -780,7 +733,6 @@
             <label class="flex items-center justify-between text-xs font-bold text-sky-100 cursor-pointer"><span>Auto-follow GPS while driving/riding</span><input id="prefAutoFollow" type="checkbox" checked class="w-4 h-4 accent-sky-400" /></label>
             <label class="flex items-center justify-between text-xs font-bold text-sky-100 cursor-pointer"><span>Show live traffic overlay by default</span><input id="prefTrafficDefault" type="checkbox" checked class="w-4 h-4 accent-sky-400" /></label>
             <label class="flex items-center justify-between text-xs font-bold text-sky-100 cursor-pointer"><span>Record trips automatically to Timeline</span><input id="prefRecordTimeline" type="checkbox" checked class="w-4 h-4 accent-sky-400" /></label>
-            <label class="flex items-center justify-between text-xs font-bold text-sky-100 cursor-pointer"><span>Show bottom HUD dock (Drive/Moto/GPS/Traffic)</span><input id="prefShowHudDock" type="checkbox" checked class="w-4 h-4 accent-sky-400" /></label>
           </div>
           <div class="hud-card rounded-3xl p-4 space-y-2.5">
             <div class="flex items-center justify-between">
@@ -1090,7 +1042,7 @@
         soundAlerts: true, simMode: false, tomtomKey: '', vietmapKey: '',
         vehicleType: 'arrow', vehicleColor: '#00b4ff', profileName: 'APEX Driver',
         prefAutoFollow: true, prefTrafficDefault: true, prefRecordTimeline: true,
-        courseUpNav: true, hudDockHidden: false
+        courseUpNav: true
       }, safeJsonParse(localStorage.getItem(STORAGE_KEY) || localStorage.getItem('apex_world_nav_v9') || '{}', {}));
 
       window.__APEX_PLAY_PRO__ = state.licenceMode === 'pro';
@@ -1216,11 +1168,6 @@
         routeFlowRemaining: document.getElementById('routeFlowRemaining'), routeFlowUpdated: document.getElementById('routeFlowUpdated'),
         simSliderContainer: document.getElementById('simSliderContainer'), simSliderLabel: document.getElementById('simSliderLabel'),
         simSpeedSlider: document.getElementById('simSpeedSlider'), simSliderReadout: document.getElementById('simSliderReadout'),
-        driveHudCard: document.querySelector('#tab-drive > .hud-card'),
-        hideHudDockBtn: document.getElementById('hideHudDockBtn'),
-        restoreHudDockBtn: document.getElementById('restoreHudDockBtn'),
-        toggleHudDockRailBtn: document.getElementById('toggleHudDockRailBtn'),
-        prefShowHudDock: document.getElementById('prefShowHudDock'),
         tripDistanceVal: document.getElementById('tripDistanceVal'), tripDistUnit: document.getElementById('tripDistUnit'),
         tripTimeVal: document.getElementById('tripTimeVal'), cycleTrafficBtn: document.getElementById('cycleTrafficBtn'),
         trafficStatusText: document.getElementById('trafficStatusText'), searchHeading: document.getElementById('searchHeading'),
@@ -1428,6 +1375,7 @@
         } catch (e) {}
       }
 
+      // FIXED: Debounced, deadbanded & smoothed compass listener (prevents indoor spinning)
       function handleDeviceOrientation(e) {
         if (simRouteTimer || state.simMode) return;
         if (currentSpeedKmh >= getHeadingLockSpeedKmh()) return;
@@ -1474,6 +1422,7 @@
         if (pane) pane.style.transform = '';
       }
 
+      // FIXED: Clean 0-360 shortest-angle smoothing so cursor NEVER flips upside down or points backwards
       function applyVehicleHeading(targetHeadingDeg, instant = false) {
         if (typeof targetHeadingDeg !== 'number' || Number.isNaN(targetHeadingDeg)) return;
         const normalized = normalizeDeg360(targetHeadingDeg);
@@ -1519,6 +1468,7 @@
         return { bestDist, bestIdx, bestLat, bestLon, bestAlongM };
       }
 
+      // FIXED: Forward-window route snapping prevents jumping to the end of loops or parallel chords
       function projectOntoRoute(lat, lon) {
         if (!activeRoute || !Array.isArray(activeRoute.coords) || activeRoute.coords.length < 2) return null;
         const coords = activeRoute.coords;
@@ -1584,42 +1534,15 @@
       function showToast(msg) { el.toastMessage.textContent = msg; el.toastBox.classList.remove('hidden'); clearTimeout(showToast._t); showToast._t = setTimeout(() => el.toastBox.classList.add('hidden'), 3400); }
       el.toastCloseBtn.addEventListener('click', () => el.toastBox.classList.add('hidden'));
 
-      function applyHudDockVisibility() {
-        const hidden = Boolean(state.hudDockHidden);
-        if (el.driveHudCard) el.driveHudCard.classList.toggle('hud-dock-hidden', hidden);
-        if (el.restoreHudDockBtn) el.restoreHudDockBtn.classList.toggle('hidden', !hidden);
-        if (el.toggleHudDockRailBtn) {
-          el.toggleHudDockRailBtn.className = hidden
-            ? 'bg-sky-500 text-white border border-sky-200/60 cursor-pointer'
-            : 'bg-slate-950/92 border border-sky-400/50 text-sky-200 cursor-pointer';
-        }
-        if (el.prefShowHudDock) el.prefShowHudDock.checked = !hidden;
-        setTimeout(() => {
-          map.invalidateSize();
-          syncHudOffsets();
-          updateRouteTrafficBar();
-        }, 80);
-      }
-      function setHudDockHidden(hidden) {
-        state.hudDockHidden = Boolean(hidden);
-        saveState();
-        applyHudDockVisibility();
-        showToast(state.hudDockHidden ? 'HUD dock hidden — tap "Show HUD" anytime.' : 'HUD dock restored.');
-      }
-      if (el.hideHudDockBtn) el.hideHudDockBtn.addEventListener('click', () => setHudDockHidden(true));
-      if (el.restoreHudDockBtn) el.restoreHudDockBtn.addEventListener('click', () => setHudDockHidden(false));
-      if (el.toggleHudDockRailBtn) el.toggleHudDockRailBtn.addEventListener('click', () => setHudDockHidden(!state.hudDockHidden));
-      if (el.prefShowHudDock) el.prefShowHudDock.addEventListener('change', () => setHudDockHidden(!el.prefShowHudDock.checked));
-
       function switchTab(tabName) {
         document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('hidden', p.id !== `tab-${tabName}`));
         document.querySelectorAll('.nav-tab-btn').forEach(b => {
           const act = b.getAttribute('data-tab') === tabName;
           b.className = act ? 'nav-tab-btn py-2 rounded-2xl text-[10px] font-extrabold text-sky-400 bg-sky-500/15 border border-sky-400/30 cursor-pointer' : 'nav-tab-btn py-2 rounded-2xl text-[10px] font-extrabold text-sky-200/65 hover:text-white cursor-pointer';
         });
-        if (tabName === 'drive') setTimeout(() => { map.invalidateSize(); syncHudOffsets(); updateRouteTrafficBar(); applyMapCourseUpRotation(); applyHudDockVisibility(); }, 150);
+        if (tabName === 'drive') setTimeout(() => { map.invalidateSize(); syncHudOffsets(); updateRouteTrafficBar(); applyMapCourseUpRotation(); }, 150);
         if (tabName === 'stats') { refreshMapAndSignList(); updateOfflineStats(); renderBaroAndUvUi(); }
-        if (tabName === 'profile') { renderBusinesses(); renderTimeline(); renderHistory(); if (el.prefShowHudDock) el.prefShowHudDock.checked = !state.hudDockHidden; }
+        if (tabName === 'profile') { renderBusinesses(); renderTimeline(); renderHistory(); }
       }
       document.querySelectorAll('.nav-tab-btn').forEach(btn => btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab'))));
 
@@ -2110,6 +2033,7 @@
         syncHudOffsets();
       }
 
+      // FIXED: Debounced arrival gate + ignores simulated/early jumps
       function updateNavigationGuidance(lat, lon, isSimulated = false) {
         updateRouteTrafficBar(); if (!navigating || !activeRoute) return;
         const proj = projectOntoRoute(lat, lon);
@@ -2423,101 +2347,296 @@
       el.speedSignBtn.addEventListener('pointerup', () => clearTimeout(holdSignTimer));
       el.speedSignBtn.addEventListener('pointerleave', () => clearTimeout(holdSignTimer));
       el.speedSignBtn.addEventListener('click', () => {
-        if (!isMotorizedMode()) return showToast('Switch to Drive or Moto for speed limits.');
-        const next = SPEED_PRESETS[(SPEED_PRESETS.indexOf(activeLimitKmh) + 1) % SPEED_PRESETS.length];
-        state.roadSpeedLimitKmh = next; activeLimitKmh = next; el.signSourceTag.textContent = 'MAN';
-        saveState(); renderPresetButtons(); renderSpeedHUD();
-        showToast(`Limit set to ${convertSpeed(next)} ${state.unit} (hold sign to save for road)`);
+        const idx = SPEED_PRESETS.indexOf(activeLimitKmh);
+        const nextLimit = SPEED_PRESETS[(idx + 1) % SPEED_PRESETS.length];
+        applyResolvedSpeedLimit(nextLimit, 'MAN', true);
       });
+      el.cycleTrafficBtn.addEventListener('click', () => { trafficIndex = (trafficIndex + 1) % trafficStates.length; renderTrafficWidget(); if (activeRoute && activeRoute.coords) drawColoredRoute(activeRoute.coords, trafficIndex === 0 ? 'clear' : trafficIndex === 2 ? 'heavy' : 'light'); updateRouteTrafficBar(); });
+      el.scanRadarNowBtn.addEventListener('click', () => { showToast('Scanning radar, speed limits & POIs...'); pullRealtimeOverpassData(currentLat, currentLon, true); pullRealtimeWeather(currentLat, currentLon, true); if (isMotorizedMode()) pullTomtomFlowData(currentLat, currentLon); });
 
-      function startGps() {
-        if (!navigator.geolocation) return showToast('Geolocation unsupported.'); if (gpsWatchId !== null) return;
-        el.gpsStatusLabel.textContent = 'LOCKING...'; el.gpsStatusDot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-ping';
+      function stopLiveGps() {
+        if (gpsWatchId !== null) { navigator.geolocation.clearWatch(gpsWatchId); gpsWatchId = null; }
+        prevLat = null; prevLon = null; prevGpsTimestamp = null;
+        el.gpsBtnLabel.textContent = t('gps');
+        el.gpsStatusLabel.textContent = 'SIM';
+        el.gpsStatusDot.className = 'w-2 h-2 rounded-full bg-amber-400';
+      }
+
+      // FIXED: Strict accuracy filter, real timestamp delta speed calculation, smooth heading lock
+      function startLiveGps() {
+        if (!('geolocation' in navigator)) return showToast('GPS not supported.');
+        if (gpsWatchId !== null) return stopLiveGps();
+        state.simMode = false; el.simBtnLabel.textContent = t('sim'); el.gpsBtnLabel.textContent = t('stopGps');
         gpsWatchId = navigator.geolocation.watchPosition(pos => {
-          const lat = pos.coords.latitude, lon = pos.coords.longitude, acc = pos.coords.accuracy || 999;
-          if (acc > MAX_VALID_GPS_ACCURACY_M && currentSpeedKmh < 1) {
-            el.accuracyLabel.textContent = `±${Math.round(acc)}m`;
+          const { latitude, longitude, speed, accuracy, heading } = pos.coords;
+          const acc = typeof accuracy === 'number' ? accuracy : 999;
+          el.accuracyLabel.textContent = `±${Math.round(acc)}m`;
+          if (acc > MAX_VALID_GPS_ACCURACY_M && prevLat !== null) {
+            el.gpsStatusLabel.textContent = 'WEAK';
+            el.gpsStatusDot.className = 'w-2 h-2 rounded-full bg-amber-400';
             return;
           }
-          const ts = pos.timestamp || Date.now();
-          let movedM = 0, computedSpeedKmh = 0;
-          if (prevLat !== null && prevLon !== null) {
-            movedM = distanceMeters(prevLat, prevLon, lat, lon);
-            const dtS = prevGpsTimestamp ? Math.max(0.25, (ts - prevGpsTimestamp) / 1000) : 1;
-            if (movedM >= 2.5 && movedM <= 450) {
-              tripDistanceKm += movedM / 1000;
-              computedSpeedKmh = (movedM / dtS) * 3.6;
+
+          const nowTs = typeof pos.timestamp === 'number' ? pos.timestamp : Date.now();
+          let rawSpeedKmh = typeof speed === 'number' && !Number.isNaN(speed) ? speed * 3.6 : 0;
+          let movedM = 0;
+
+          if (prevLat !== null && prevLon !== null && prevGpsTimestamp !== null) {
+            const dtSec = Math.max(0.5, (nowTs - prevGpsTimestamp) / 1000);
+            movedM = distanceMeters(prevLat, prevLon, latitude, longitude);
+            if (movedM >= 2 && dtSec <= 15) {
+              const calcSpeed = (movedM / dtSec) * 3.6;
+              if (rawSpeedKmh === 0 && calcSpeed < 180) rawSpeedKmh = calcSpeed;
+              if (movedM > 4 && movedM < 500) tripDistanceKm += movedM / 1000;
             }
           }
-          const rawSpeed = (typeof pos.coords.speed === 'number' && !Number.isNaN(pos.coords.speed) && pos.coords.speed >= 0) ? pos.coords.speed * 3.6 : computedSpeedKmh;
-          const nextSpeed = rawSpeed < 1.8 ? 0 : rawSpeed;
-          currentSpeedKmh = nextSpeed;
-          el.simSpeedSlider.value = String(Math.min(getGaugeMaxKmh(), Math.round(currentSpeedKmh)));
 
-          const proj = (navigating && activeRoute) ? projectOntoRoute(lat, lon) : null;
-          const moveBearing = movedM >= 3 ? bearingDeg(prevLat, prevLon, lat, lon) : null;
-          const gpsHeading = (typeof pos.coords.heading === 'number' && !Number.isNaN(pos.coords.heading) && pos.coords.heading >= 0) ? pos.coords.heading : moveBearing;
+          const oldPrevLat = prevLat;
+          const oldPrevLon = prevLon;
+          currentSpeedKmh = rawSpeedKmh < 2 ? 0 : (currentSpeedKmh * 0.3 + rawSpeedKmh * 0.7);
+          prevLat = latitude; prevLon = longitude; prevGpsTimestamp = nowTs;
+          currentLat = latitude; currentLon = longitude;
 
-          prevLat = lat; prevLon = lon; prevGpsTimestamp = ts;
-          currentLat = (proj && proj.snapped && currentSpeedKmh >= 4) ? proj.lat : lat;
-          currentLon = (proj && proj.snapped && currentSpeedKmh >= 4) ? proj.lon : lon;
-
-          if (currentSpeedKmh >= getHeadingLockSpeedKmh()) {
-            const targetHeading = (proj && proj.snapped && proj.tangentBearing !== null) ? proj.tangentBearing : gpsHeading;
-            if (targetHeading !== null) applyVehicleHeading(targetHeading);
+          const lockSpeed = getHeadingLockSpeedKmh();
+          const proj = (navigating && activeRoute) ? projectOntoRoute(latitude, longitude) : null;
+          let displayLat = latitude, displayLon = longitude;
+          let gpsHeading = null;
+          if (currentSpeedKmh >= lockSpeed) {
+            if (typeof heading === 'number' && !Number.isNaN(heading) && heading >= 0 && heading <= 360) gpsHeading = heading;
+            else if (oldPrevLat !== null && oldPrevLon !== null && movedM > 4) gpsHeading = bearingDeg(oldPrevLat, oldPrevLon, latitude, longitude);
           }
+          if (proj && proj.snapped) {
+            displayLat = proj.lat;
+            displayLon = proj.lon;
+            if (proj.tangentBearing !== null && (navigating || currentSpeedKmh >= lockSpeed)) {
+              gpsHeading = proj.tangentBearing;
+            }
+          }
+          if (gpsHeading !== null) applyVehicleHeading(gpsHeading, !prevLat);
 
-          state.simMode = false; el.simBtnLabel.textContent = t('sim'); el.gpsBtnLabel.textContent = t('stopGps');
-          el.gpsStatusDot.className = 'w-2 h-2 rounded-full bg-emerald-400'; el.gpsStatusLabel.textContent = 'LIVE GPS'; el.accuracyLabel.textContent = `±${Math.round(acc)}m`;
-          carMarker.setLatLng([currentLat, currentLon]);
-          if (followGps) { map.panTo([currentLat, currentLon], { animate: true }); maybeAutoZoomForSpeed(currentSpeedKmh); }
-          drawOfflineRadarFallback(); renderPoiMarkers(); updateRegionApiBadge(); renderSpeedHUD();
-          updateNavigationGuidance(currentLat, currentLon, false); checkProximitySigns(currentLat, currentLon, currentHeading, movedM >= 2.5);
-          pullRealtimeOverpassData(currentLat, currentLon); pullRealtimeWeather(currentLat, currentLon); if (isMotorizedMode()) pullTomtomFlowData(currentLat, currentLon);
-        }, err => { el.gpsStatusDot.className = 'w-2 h-2 rounded-full bg-red-400'; el.gpsStatusLabel.textContent = 'GPS ERR'; showToast(`GPS error: ${err.message}`); }, { enableHighAccuracy: true, maximumAge: 1000, timeout: 12000 });
+          el.gpsStatusLabel.textContent = 'LIVE';
+          el.gpsStatusDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+          carMarker.setLatLng([displayLat, displayLon]);
+          drawOfflineRadarFallback();
+          if (followGps) { map.panTo([displayLat, displayLon], { animate: false }); maybeAutoZoomForSpeed(currentSpeedKmh); }
+          renderSpeedHUD(); updateRegionApiBadge(); checkProximitySigns(displayLat, displayLon, currentHeading, true); updateNavigationGuidance(displayLat, displayLon, false); pullRealtimeOverpassData(latitude, longitude); if (isMotorizedMode()) pullTomtomFlowData(latitude, longitude); pullRealtimeWeather(latitude, longitude);
+        }, () => { stopLiveGps(); showToast('GPS signal unavailable.'); }, { enableHighAccuracy: true, maximumAge: 1000, timeout: 10000 });
       }
-      function stopGps() { if (gpsWatchId !== null) { navigator.geolocation.clearWatch(gpsWatchId); gpsWatchId = null; } el.gpsBtnLabel.textContent = t('gps'); el.gpsStatusDot.className = 'w-2 h-2 rounded-full bg-amber-400'; el.gpsStatusLabel.textContent = state.simMode ? 'SIM' : 'IDLE'; }
-      el.toggleGpsBtn.addEventListener('click', () => gpsWatchId !== null ? stopGps() : startGps());
-      el.toggleSimBtn.addEventListener('click', () => { state.simMode = !state.simMode; if (state.simMode) stopGps(); saveState(); el.simBtnLabel.textContent = state.simMode ? t('simOn') : t('sim'); el.gpsStatusLabel.textContent = state.simMode ? 'SIM' : 'IDLE'; updateRouteTrafficBar(); });
-      el.simSpeedSlider.addEventListener('input', () => { state.simMode = true; stopGps(); currentSpeedKmh = Number(el.simSpeedSlider.value); el.simBtnLabel.textContent = t('simOn'); el.gpsStatusLabel.textContent = 'SIM'; renderSpeedHUD(); });
-      el.cycleTrafficBtn.addEventListener('click', () => { trafficIndex = (trafficIndex + 1) % trafficStates.length; renderTrafficWidget(); if (activeRoute && activeRoute.coords) drawColoredRoute(activeRoute.coords, trafficIndex === 0 ? 'clear' : trafficIndex === 2 ? 'heavy' : 'light'); updateRouteTrafficBar(); });
-      el.scanRadarNowBtn.addEventListener('click', () => { showToast('Scanning roads, cameras & POIs...'); pullRealtimeOverpassData(currentLat, currentLon, true); pullRealtimeWeather(currentLat, currentLon, true); if (isMotorizedMode()) pullTomtomFlowData(currentLat, currentLon); });
-      el.quickReportBtn.addEventListener('click', () => el.pinModal.classList.remove('hidden'));
+      el.toggleGpsBtn.addEventListener('click', startLiveGps);
+      el.toggleSimBtn.addEventListener('click', () => { state.simMode = !state.simMode; el.simBtnLabel.textContent = state.simMode ? t('simOn') : t('sim'); if (state.simMode) stopLiveGps(); updateRouteTrafficBar(); });
+      el.simSpeedSlider.addEventListener('input', e => { currentSpeedKmh = Number(e.target.value); renderSpeedHUD(); });
+
+      el.quickReportBtn.addEventListener('click', () => { el.pinLimitSelect.value = String(activeLimitKmh); el.pinModal.classList.remove('hidden'); });
       el.closePinModalBtn.addEventListener('click', () => el.pinModal.classList.add('hidden'));
-      el.confirmPinBtn.addEventListener('click', () => { const type = el.pinTypeSelect.value, limitKmh = Number(el.pinLimitSelect.value), anchor = el.pinAnchorSelect.value === 'center' ? map.getCenter() : { lat: currentLat, lon: currentLon }, label = el.pinNoteInput.value.trim() || (type === 'camera' ? `Camera (${limitKmh})` : `Limit ${limitKmh}`); customSigns.push({ id: `custom-${Date.now()}`, type, label, limitKmh, lat: anchor.lat, lon: anchor.lon, alertRadiusM: type === 'camera' ? 750 : 500 }); safeStorageSet(CUSTOM_SIGNS_KEY, customSigns); if (type === 'speed_sign' || type === 'urban_start' || type === 'urban_end') { saveRoadOverride(currentRoadName, limitKmh); applyResolvedSpeedLimit(limitKmh, 'PIN', true); } el.pinNoteInput.value = ''; el.pinModal.classList.add('hidden'); refreshMapAndSignList(); checkProximitySigns(currentLat, currentLon, currentHeading, false); showToast(`Saved ${label}`); });
+      el.confirmPinBtn.addEventListener('click', () => {
+        const type = el.pinTypeSelect.value, limit = Number(el.pinLimitSelect.value), c = map.getCenter();
+        const lat = el.pinAnchorSelect.value === 'center' ? c.lat : currentLat, lon = el.pinAnchorSelect.value === 'center' ? c.lng : currentLon;
+        const typeLabels = { camera: `User Camera (${limit})`, urban_start: 'Urban Area Start', urban_end: 'Urban Area End', speed_sign: `User Sign (${limit})` };
+        const pinLimit = type === 'urban_start' ? 50 : type === 'urban_end' ? 80 : limit;
+        customSigns.push({ id: `user-${Date.now()}`, type, label: el.pinNoteInput.value.trim() || typeLabels[type] || `Pin (${pinLimit})`, limitKmh: pinLimit, lat, lon, source: 'User' });
+        safeStorageSet(CUSTOM_SIGNS_KEY, customSigns); el.pinModal.classList.add('hidden'); refreshMapAndSignList();
+        if (type === 'speed_sign' || type === 'urban_start' || type === 'urban_end') applyResolvedSpeedLimit(pinLimit, 'PIN', true);
+        showToast('Pin saved.');
+      });
       el.filterAllBtn.addEventListener('click', () => { listFilter = 'all'; refreshMapAndSignList(); });
       el.filterCamBtn.addEventListener('click', () => { listFilter = 'camera'; refreshMapAndSignList(); });
-      el.testCamAlertBtn.addEventListener('click', () => { switchTab('drive'); renderProximityBanner({ id: 'test-cam', type: 'camera', label: 'Test Speed Camera', limitKmh: activeLimitKmh, dist: 280 }); });
-      el.exportSignsBtn.addEventListener('click', () => requirePro(() => { const blob = new Blob([JSON.stringify(getAllSigns(), null, 2)], { type: 'application/json' }), url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = 'apex-radar-signs.json'; a.click(); URL.revokeObjectURL(url); showToast('Exported radar JSON.'); }));
-      el.saveTomtomKeyBtn.addEventListener('click', () => requirePro(() => { state.tomtomKey = el.tomtomKeyInput.value.trim(); saveState(); updateRegionApiBadge(); applyTomtomTileLayer(); showToast(state.tomtomKey ? 'Custom TomTom override saved.' : 'Using APEX Proxy for TomTom.'); }));
-      el.saveVietmapKeyBtn.addEventListener('click', () => requirePro(() => { state.vietmapKey = el.vietmapKeyInput.value.trim(); saveState(); updateRegionApiBadge(); mountBaseTileLayer(); showToast(state.vietmapKey ? 'Custom VIETMAP override saved.' : 'Using APEX Proxy for VIETMAP.'); }));
-      function renderSoundToggle() { el.soundToggleBtn.className = state.soundAlerts ? 'w-14 h-8 rounded-full bg-sky-500 p-1 transition relative cursor-pointer' : 'w-14 h-8 rounded-full bg-slate-700 p-1 transition relative cursor-pointer'; el.soundToggleKnob.className = state.soundAlerts ? 'block w-6 h-6 rounded-full bg-white shadow transform translate-x-6 transition' : 'block w-6 h-6 rounded-full bg-white shadow transform translate-x-0 transition'; }
-      el.soundToggleBtn.addEventListener('click', () => { state.soundAlerts = !state.soundAlerts; saveState(); renderSoundToggle(); });
-      el.unitKmhBtn.addEventListener('click', () => { state.unit = 'km/h'; saveState(); el.unitKmhBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-sky-500 text-white cursor-pointer'; el.unitMphBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold text-sky-200/75 cursor-pointer'; renderPresetButtons(); renderSpeedHUD(); pullRealtimeWeather(currentLat, currentLon, true); });
-      el.unitMphBtn.addEventListener('click', () => { state.unit = 'mph'; saveState(); el.unitMphBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-sky-500 text-white cursor-pointer'; el.unitKmhBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold text-sky-200/75 cursor-pointer'; renderPresetButtons(); renderSpeedHUD(); pullRealtimeWeather(currentLat, currentLon, true); });
-      el.clearRoadOverridesBtn.addEventListener('click', () => { clearAllRoadOverrides(); pendingLimitCandidate = null; pendingLimitCount = 0; showToast('Cleared saved road speed overrides.'); pullRealtimeOverpassData(currentLat, currentLon, true); });
-      el.clearCustomPinsBtn.addEventListener('click', () => { customSigns = []; safeStorageSet(CUSTOM_SIGNS_KEY, '[]'); refreshMapAndSignList(); showToast('Cleared custom pins.'); });
-      el.licenceBadgeBtn.addEventListener('click', () => { enforceLicenceGate(false); el.licenceModal.classList.remove('hidden'); });
-      el.closeLicenceModalBtn.addEventListener('click', () => el.licenceModal.classList.add('hidden'));
-      el.buyProLifetimeBtn.addEventListener('click', () => { if (window.ApexBilling && typeof window.ApexBilling.purchaseProLifetime === 'function') window.ApexBilling.purchaseProLifetime(); else { window.__APEX_PLAY_PRO__ = true; state.licenceMode = 'pro'; saveState(); enforceLicenceGate(false); el.licenceModal.classList.add('hidden'); showToast('PRO Lifetime verified.'); } });
-      el.simulateExpiredBtn.addEventListener('click', () => { window.__APEX_PLAY_PRO__ = false; state.licenceMode = 'basic'; state.trialStartedAt = Date.now() - TRIAL_MS - 1000; saveState(); enforceLicenceGate(false); });
-      el.resetTrialBtn.addEventListener('click', () => { window.__APEX_PLAY_PRO__ = false; state.licenceMode = 'trial'; state.trialStartedAt = Date.now(); saveState(); enforceLicenceGate(false); });
-      let deferredPrompt = null; window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredPrompt = e; });
-      el.installPwaBtn.addEventListener('click', async () => { if (!deferredPrompt) return showToast('Use browser menu → Add to Home Screen.'); deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt = null; });
-      setInterval(() => { if (currentSpeedKmh > 1 || simRouteTimer) { tripSeconds += 1; const m = Math.floor(tripSeconds / 60), s = tripSeconds % 60; el.tripTimeVal.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`; } }, 1000);
-      setInterval(updateRealtimeClockAndCalendar, 1000);
-      window.addEventListener('resize', () => { syncHudOffsets(); map.invalidateSize(); });
+      el.testCamAlertBtn.addEventListener('click', () => { renderProximityBanner({ id: `test-${Date.now()}`, type: 'camera', label: 'Speed Camera (Test)', limitKmh: activeLimitKmh, dist: 280 }); });
+      el.exportSignsBtn.addEventListener('click', () => requirePro(() => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(getAllSigns(), null, 2)], { type: 'application/json' })); a.download = 'apex-radar-signs.json'; a.click(); }));
 
-      el.tomtomKeyInput.value = state.tomtomKey || ''; el.vietmapKeyInput.value = state.vietmapKey || '';
-      if (state.unit === 'mph') { el.unitMphBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-sky-500 text-white cursor-pointer'; el.unitKmhBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold text-sky-200/75 cursor-pointer'; }
-      updateRegionApiBadge(); renderSoundToggle(); renderPresetButtons(); renderTrafficWidget(); renderVehiclePickerUi(); renderTravelModeUi();
-      renderSavedPlaces(); renderBusinesses(); renderTimeline(); renderHistory(); updateOfflineStats(); enforceLicenceGate(false);
-      applyLanguageUi(); updateRealtimeClockAndCalendar(); updateCompassReadout(0); renderBaroAndUvUi(); initHardwareBarometer();
-      applyHudDockVisibility();
-      mountBaseTileLayer(); refreshMapAndSignList(); renderSpeedHUD(); syncHudOffsets();
-      pullRealtimeOverpassData(currentLat, currentLon, true); pullRealtimeWeather(currentLat, currentLon, true); if (isMotorizedMode()) pullTomtomFlowData(currentLat, currentLon);
-      startGps();
+      el.vietmapKeyInput.value = state.vietmapKey || '';
+      el.saveVietmapKeyBtn.addEventListener('click', () => requirePro(() => { state.vietmapKey = el.vietmapKeyInput.value.trim(); saveState(); updateRegionApiBadge(); mountBaseTileLayer(); showToast(state.vietmapKey ? 'Custom VIETMAP override saved.' : 'Using APEX Proxy (default).'); }));
+      el.tomtomKeyInput.value = state.tomtomKey || '';
+      el.saveTomtomKeyBtn.addEventListener('click', () => requirePro(() => { state.tomtomKey = el.tomtomKeyInput.value.trim(); saveState(); updateRegionApiBadge(); applyTomtomTileLayer(); showToast(state.tomtomKey ? 'Custom TomTom override saved.' : 'Using APEX Proxy (default).'); }));
+      el.soundToggleBtn.addEventListener('click', () => { state.soundAlerts = !state.soundAlerts; el.soundToggleKnob.style.transform = state.soundAlerts ? 'translateX(24px)' : 'translateX(0)'; saveState(); });
+      el.unitKmhBtn.addEventListener('click', () => { state.unit = 'km/h'; saveState(); renderPresetButtons(); renderSpeedHUD(); });
+      el.unitMphBtn.addEventListener('click', () => { state.unit = 'mph'; saveState(); renderPresetButtons(); renderSpeedHUD(); });
+      if (el.clearRoadOverridesBtn) el.clearRoadOverridesBtn.addEventListener('click', () => { clearAllRoadOverrides(); showToast('Saved road overrides cleared.'); });
+      el.clearCustomPinsBtn.addEventListener('click', () => { customSigns = []; safeStorageSet(CUSTOM_SIGNS_KEY, '[]'); refreshMapAndSignList(); showToast('User pins cleared.'); });
+      el.licenceBadgeBtn.addEventListener('click', () => el.licenceModal.classList.remove('hidden'));
+      el.closeLicenceModalBtn.addEventListener('click', () => el.licenceModal.classList.add('hidden'));
+      el.buyProLifetimeBtn.addEventListener('click', () => { if (window.ApexBilling && typeof window.ApexBilling.purchaseLifetimePro === 'function') window.ApexBilling.purchaseLifetimePro(); else { window.__APEX_PLAY_PRO__ = true; state.licenceMode = 'pro'; saveState(); enforceLicenceGate(false); el.licenceModal.classList.add('hidden'); showToast('PRO Lifetime activated.'); } });
+      el.simulateExpiredBtn.addEventListener('click', () => { window.__APEX_PLAY_PRO__ = false; state.licenceMode = 'basic'; state.trialStartedAt = Date.now() - (31 * 86400000); saveState(); enforceLicenceGate(false); });
+      el.resetTrialBtn.addEventListener('click', () => { state.licenceMode = 'pro'; state.trialStartedAt = Date.now(); saveState(); enforceLicenceGate(false); });
+
+      let deferredPrompt = null; window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredPrompt = e; });
+      el.installPwaBtn.addEventListener('click', async () => { if (deferredPrompt) { deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt = null; } else showToast('Tap browser menu → Install App / Add to Home Screen.'); });
+      setInterval(() => { if (currentSpeedKmh > 0) { tripSeconds += 1; const m = String(Math.floor(tripSeconds / 60)).padStart(2, '0'), s = String(tripSeconds % 60).padStart(2, '0'); el.tripTimeVal.textContent = `${m}:${s}`; } }, 1000);
+      setInterval(updateRealtimeClockAndCalendar, 1000);
+
+      applyLanguageUi(); updateRealtimeClockAndCalendar(); updateCompassReadout(0); renderBaroAndUvUi(); initHardwareBarometer(); renderTravelModeUi(); renderVehiclePickerUi(); mountBaseTileLayer(); updateRegionApiBadge(); enforceLicenceGate(true); renderTrafficWidget(); renderPresetButtons(); renderSpeedHUD(); renderSavedPlaces(); renderBusinesses(); renderTimeline(); renderHistory(); refreshMapAndSignList(); updateOfflineStats(); syncHudOffsets();
+      pullRealtimeOverpassData(currentLat, currentLon, true); pullRealtimeWeather(currentLat, currentLon, true);
     })();
+  </script>
+<script>
+  (() => {
+    'use strict';
+
+    const OFF_ROUTE_M = 75;
+    const OFF_ROUTE_HITS = 2;
+    const REROUTE_COOLDOWN_MS = 10000;
+
+    let tilt3d = true;
+    let offRouteHits = 0;
+    let lastRerouteAt = 0;
+    let rerouting = false;
+    let lastHeadingDeg = null;
+    let cumulativeTurnDeg = 0;
+
+    function norm360(deg) {
+      return ((Number(deg) || 0) % 360 + 360) % 360;
+    }
+
+    function delta180(fromDeg, toDeg) {
+      return ((norm360(toDeg) - norm360(fromDeg) + 540) % 360) - 180;
+    }
+
+    function haversineM(lat1, lon1, lat2, lon2) {
+      const R = 6371000;
+      const toRad = (x) => (x * Math.PI) / 180;
+      const a =
+        Math.sin(toRad(lat2 - lat1) / 2) ** 2 +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(toRad(lon2 - lon1) / 2) ** 2;
+      return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function applyTiltState() {
+      const mapEl = document.getElementById('liveMap');
+      const btn = document.getElementById('apexTiltBtn');
+      if (!mapEl) return;
+      mapEl.style.transformOrigin = '50% 62%';
+      mapEl.style.transition = 'transform 0.25s ease-out';
+      mapEl.style.transform = tilt3d ? 'perspective(950px) rotateX(22deg) scale(1.12)' : '';
+      if (btn) {
+        btn.classList.toggle('bg-sky-500', tilt3d);
+        btn.classList.toggle('text-white', tilt3d);
+      }
+    }
+
+    function ensureTiltButton() {
+      const rail = document.querySelector('.hud-right-rail');
+      if (!rail || document.getElementById('apexTiltBtn')) return;
+      const btn = document.createElement('button');
+      btn.id = 'apexTiltBtn';
+      btn.type = 'button';
+      btn.textContent = 'Tilt';
+      btn.title = 'Toggle 3D map tilt';
+      btn.className = 'bg-slate-950/92 border border-sky-400/50 text-sky-200 cursor-pointer';
+      btn.addEventListener('click', () => {
+        tilt3d = !tilt3d;
+        applyTiltState();
+      });
+      rail.prepend(btn);
+      applyTiltState();
+    }
+
+    function triggerReroute(lat, lon) {
+      const route = window.activeRoute;
+      if (!route || typeof route.lat !== 'number' || typeof route.lon !== 'number') return;
+      if (rerouting) return;
+      const now = Date.now();
+      if (now - lastRerouteAt < REROUTE_COOLDOWN_MS) return;
+
+      lastRerouteAt = now;
+      rerouting = true;
+      offRouteHits = 0;
+
+      const instr = document.getElementById('navInstructionText');
+      if (instr) instr.textContent = 'Off-route detected — recalculating...';
+
+      const profile = (window.state && (window.state.travelMode === 'walk' || window.state.travelMode === 'hike'))
+        ? 'foot'
+        : 'driving';
+      const url = `https://router.project-osrm.org/route/v1/${profile}/${lon},${lat};${route.lon},${route.lat}?overview=full&geometries=geojson&steps=true`;
+
+      fetch(url)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          const r0 = data && data.routes && data.routes[0];
+          if (r0 && r0.geometry && Array.isArray(r0.geometry.coordinates) && typeof window.buildRouteTo === 'function') {
+            window.buildRouteTo(
+              { lat: route.lat, lon: route.lon, display_name: route.address || route.name || 'Destination' },
+              { fit: false, silent: true }
+            );
+          }
+        })
+        .catch(() => {})
+        .finally(() => {
+          rerouting = false;
+        });
+    }
+
+    function hookHeadingCalibration() {
+      const orig = window.applyVehicleHeading;
+      if (typeof orig !== 'function' || orig.__apexCalibrated) return;
+      const wrapped = function (headingDeg, instant) {
+        const h = norm360(headingDeg);
+        let snap = Boolean(instant);
+        if (lastHeadingDeg !== null) {
+          const d = delta180(lastHeadingDeg, h);
+          cumulativeTurnDeg += d;
+          if (Math.abs(d) >= 140 || Math.abs(cumulativeTurnDeg) >= 330) {
+            cumulativeTurnDeg = 0;
+            snap = true;
+            offRouteHits = OFF_ROUTE_HITS;
+          }
+        }
+        lastHeadingDeg = h;
+        const res = orig.call(this, h, snap);
+        if (offRouteHits >= OFF_ROUTE_HITS && navigator.geolocation) {
+          navigator.geolocation.getCurrentPosition(
+            (pos) => triggerReroute(pos.coords.latitude, pos.coords.longitude),
+            () => {},
+            { enableHighAccuracy: true, maximumAge: 2000, timeout: 6000 }
+          );
+        }
+        return res;
+      };
+      wrapped.__apexCalibrated = true;
+      window.applyVehicleHeading = wrapped;
+    }
+
+    function watchOffRoute() {
+      if (!navigator.geolocation) return;
+      navigator.geolocation.watchPosition(
+        (pos) => {
+          const banner = document.getElementById('navGuidanceBanner');
+          const activeNav = banner && !banner.classList.contains('hidden');
+          if (!activeNav) {
+            offRouteHits = 0;
+            return;
+          }
+          const route = window.activeRoute;
+          if (!route || !Array.isArray(route.coords) || route.coords.length < 2) return;
+
+          const { latitude: lat, longitude: lon } = pos.coords;
+          let minD = Infinity;
+          const step = Math.max(1, Math.floor(route.coords.length / 120));
+          for (let i = 0; i < route.coords.length; i += step) {
+            const [rLat, rLon] = route.coords[i];
+            const d = haversineM(lat, lon, rLat, rLon);
+            if (d < minD) minD = d;
+          }
+
+          if (minD > OFF_ROUTE_M) {
+            offRouteHits += 1;
+            if (offRouteHits >= OFF_ROUTE_HITS) {
+              triggerReroute(lat, lon);
+            }
+          } else {
+            offRouteHits = 0;
+          }
+        },
+        () => {},
+        { enableHighAccuracy: true, maximumAge: 1500, timeout: 10000 }
+      );
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      ensureTiltButton();
+      hookHeadingCalibration();
+      watchOffRoute();
+    });
+  })();
   </script>
 </body>
 </html>
