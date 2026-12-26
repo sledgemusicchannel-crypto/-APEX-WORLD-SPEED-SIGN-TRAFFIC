@@ -65,6 +65,29 @@
     body.hud-hidden #poiDetailCard {
       display: none !important;
     }
+    body.hud-hidden main {
+      padding: 0 !important;
+    }
+    body.hud-hidden #tab-drive {
+      display: block !important;
+      height: 100dvh !important;
+      width: 100vw !important;
+    }
+    body.hud-hidden #tab-drive .hud-card {
+      border-radius: 0 !important;
+      border: none !important;
+      padding: 0 !important;
+      background: transparent !important;
+      box-shadow: none !important;
+    }
+    body.hud-hidden #liveMap {
+      border-radius: 0 !important;
+      width: 100vw !important;
+      height: 100dvh !important;
+      display: block !important;
+      visibility: visible !important;
+      opacity: 1 !important;
+    }
     #showHudFloatingBtn {
       display: none;
     }
@@ -811,6 +834,74 @@
               <button id="settingsCalBtn" type="button" class="py-2 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-[11px] font-extrabold text-emerald-200 cursor-pointer">Calibrate</button>
               <button id="settingsResetViewBtn" type="button" class="py-2 rounded-xl bg-sky-500/20 border border-sky-400/40 text-[11px] font-extrabold text-sky-100 cursor-pointer">Reset 0°</button>
             </div>
+
+            <!-- Navitel Map Settings: Autoreturn, North always up, Autozoom -->
+            <div class="pt-3 mt-2 border-t border-white/10 space-y-3">
+              <!-- Autoreturn -->
+              <div class="rounded-2xl bg-slate-900/75 border border-white/10 p-3 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-sm font-bold text-white">Autoreturn</span>
+                  <button id="navitelAutoreturnToggle" type="button" class="w-12 h-7 rounded-full bg-emerald-500 p-0.5 transition relative cursor-pointer" aria-pressed="true">
+                    <span id="navitelAutoreturnKnob" class="block w-6 h-6 rounded-full bg-white shadow transform translate-x-5 transition"></span>
+                  </button>
+                </div>
+                <div class="space-y-1">
+                  <div class="text-sm font-black text-white"><span id="navitelAutoreturnVal">15 sec</span></div>
+                  <input id="navitelAutoreturnSlider" type="range" min="5" max="30" step="1" value="15" class="w-full hud-slider accent-emerald-400" />
+                  <div class="flex justify-between text-[10px] font-semibold text-sky-200/70">
+                    <span>5 sec</span><span>10 sec</span><span>25 sec</span><span>30 sec</span>
+                  </div>
+                </div>
+                <p class="text-[11px] text-sky-200/70 leading-snug">Activation of the parameter allows you to return to follow mode after a specified time</p>
+              </div>
+
+              <!-- North always up -->
+              <div class="rounded-2xl bg-slate-900/75 border border-white/10 p-3 space-y-1.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-sm font-bold text-white">North always up</span>
+                  <button id="navitelNorthUpToggle" type="button" class="w-12 h-7 rounded-full bg-slate-600 p-0.5 transition relative cursor-pointer" aria-pressed="false">
+                    <span id="navitelNorthUpKnob" class="block w-6 h-6 rounded-full bg-white shadow transform translate-x-0 transition"></span>
+                  </button>
+                </div>
+                <p class="text-[11px] text-sky-200/70 leading-snug">The map will always be oriented north</p>
+              </div>
+
+              <!-- Autozoom -->
+              <div class="rounded-2xl bg-slate-900/75 border border-white/10 p-3 space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-sm font-bold text-white">Autozoom</span>
+                  <button id="navitelAutozoomToggle" type="button" class="w-12 h-7 rounded-full bg-emerald-500 p-0.5 transition relative cursor-pointer" aria-pressed="true">
+                    <span id="navitelAutozoomKnob" class="block w-6 h-6 rounded-full bg-white shadow transform translate-x-5 transition"></span>
+                  </button>
+                </div>
+                <div class="space-y-1">
+                  <p class="text-[11px] text-sky-200/75">Used scales</p>
+                  <p id="navitelUsedScalesLabel" class="text-sm font-black text-white">50 m - 800 m</p>
+                  <p class="text-[11px] text-sky-200/75">Preferred</p>
+                  <p id="navitelPreferredScaleLabel" class="text-sm font-black text-white">120 m</p>
+                </div>
+                <div class="space-y-2">
+                  <div class="grid grid-cols-2 gap-2">
+                    <div>
+                      <div class="flex justify-between text-[10px] font-bold text-sky-200/80 mb-0.5"><span>Min scale</span><span id="navitelMinScaleReadout">50 m</span></div>
+                      <input id="navitelMinScaleSlider" type="range" min="0" max="10" step="1" value="2" class="w-full hud-slider" />
+                    </div>
+                    <div>
+                      <div class="flex justify-between text-[10px] font-bold text-sky-200/80 mb-0.5"><span>Max scale</span><span id="navitelMaxScaleReadout">800 m</span></div>
+                      <input id="navitelMaxScaleSlider" type="range" min="0" max="10" step="1" value="6" class="w-full hud-slider" />
+                    </div>
+                  </div>
+                  <div>
+                    <div class="flex justify-between text-[10px] font-bold text-sky-200/80 mb-0.5"><span>Preferred scale</span><span id="navitelPrefScaleReadout">120 m</span></div>
+                    <input id="navitelPrefScaleSlider" type="range" min="0" max="10" step="1" value="3" class="w-full hud-slider" />
+                  </div>
+                  <div class="flex justify-between text-[10px] font-semibold text-sky-200/70">
+                    <span>5 m</span><span>50 m</span><span>500 m</span><span>3 km</span><span>20 km</span>
+                  </div>
+                </div>
+                <p class="text-[11px] text-sky-200/70 leading-snug">Activation of the parameter allows you to automatically change the map zoom in the specified range while driving</p>
+              </div>
+            </div>
           </div>
 
           <div class="hud-card rounded-3xl p-4 space-y-3">
@@ -1132,7 +1223,10 @@
         vehicleType: 'arrow', vehicleColor: '#00b4ff', profileName: 'APEX Driver',
         prefAutoFollow: true, prefTrafficDefault: true, prefRecordTimeline: true,
         courseUpNav: true, hudHidden: false, tiltEnabled: true, tiltDeg: 22,
-        mapRotationDeg: 0, headingOffsetDeg: 0, autoReroute: true
+        mapRotationDeg: 0, headingOffsetDeg: 0, autoReroute: true,
+        navitelAutoreturn: true, navitelAutoreturnSec: 15,
+        navitelNorthUp: false,
+        navitelAutozoom: true, navitelMinScaleIdx: 2, navitelMaxScaleIdx: 6, navitelPrefScaleIdx: 3
       }, safeJsonParse(localStorage.getItem(STORAGE_KEY) || localStorage.getItem('apex_world_nav_v9') || '{}', {}));
 
       window.__APEX_PLAY_PRO__ = state.licenceMode === 'pro';
@@ -1335,17 +1429,23 @@
 
       function setHudHidden(hidden) {
         state.hudHidden = Boolean(hidden);
+        if (state.hudHidden) {
+          switchTab('drive');
+        }
         document.body.classList.toggle('hud-hidden', state.hudHidden);
         saveState();
-        if (typeof map !== 'undefined') setTimeout(() => map.invalidateSize(), 120);
-        showToast(state.hudHidden ? 'HUD hidden (Press H to show)' : 'HUD visible');
+        if (typeof map !== 'undefined') {
+          setTimeout(() => map.invalidateSize(true), 80);
+          setTimeout(() => map.invalidateSize(true), 250);
+        }
+        showToast(state.hudHidden ? 'HUD hidden — Map visible (Press H or tap Show HUD)' : 'HUD visible');
       }
 
       function applyMapTransform(spin360 = false) {
         const mapEl = document.getElementById('liveMap');
         if (!mapEl) return;
         const tilt = state.tiltEnabled ? Number(state.tiltDeg || 0) : 0;
-        const rot = Number(state.mapRotationDeg || 0);
+        const rot = state.navitelNorthUp ? 0 : Number(state.mapRotationDeg || 0);
         mapEl.classList.toggle('spin-360', spin360);
         mapEl.style.transformOrigin = '50% 62%';
         if (tilt > 0 || rot !== 0) {
@@ -1675,17 +1775,49 @@
         }
       }
 
+      const NAVITEL_SCALES = [
+        { label: '5 m', meters: 5, zoom: 19 },
+        { label: '20 m', meters: 20, zoom: 18 },
+        { label: '50 m', meters: 50, zoom: 17 },
+        { label: '120 m', meters: 120, zoom: 16 },
+        { label: '300 m', meters: 300, zoom: 15 },
+        { label: '500 m', meters: 500, zoom: 14 },
+        { label: '800 m', meters: 800, zoom: 13 },
+        { label: '1.5 km', meters: 1500, zoom: 12 },
+        { label: '3 km', meters: 3000, zoom: 11 },
+        { label: '10 km', meters: 10000, zoom: 10 },
+        { label: '20 km', meters: 20000, zoom: 9 }
+      ];
+      let navitelAutoreturnTimer = null;
+
+      function scheduleNavitelAutoreturn() {
+        clearTimeout(navitelAutoreturnTimer);
+        if (!state.navitelAutoreturn || followGps) return;
+        const delayMs = Math.max(5, Math.min(30, Number(state.navitelAutoreturnSec || 15))) * 1000;
+        navitelAutoreturnTimer = setTimeout(() => {
+          if (!followGps && state.navitelAutoreturn) {
+            followGps = true;
+            if (el.centerMapBtn) el.centerMapBtn.textContent = t('lock');
+            map.setView([currentLat, currentLon], getTargetZoomForSpeed(currentSpeedKmh), { animate: true });
+            showToast(`Autoreturn: Following GPS (${state.navitelAutoreturnSec}s)`);
+          }
+        }, delayMs);
+      }
+
       function getTargetZoomForSpeed(speedKmh) {
-        if (!isMotorizedMode()) return speedKmh >= 8 ? 17 : 18;
-        if (speedKmh < 15) return 17;
-        if (speedKmh < 45) return 16;
-        if (speedKmh < 80) return 15;
-        return 14;
+        const minIdx = Math.max(0, Math.min(NAVITEL_SCALES.length - 1, Number(state.navitelMinScaleIdx ?? 2)));
+        const maxIdx = Math.max(minIdx, Math.min(NAVITEL_SCALES.length - 1, Number(state.navitelMaxScaleIdx ?? 6)));
+        const prefIdx = Math.max(minIdx, Math.min(maxIdx, Number(state.navitelPrefScaleIdx ?? 3)));
+        if (!state.navitelAutozoom) return NAVITEL_SCALES[prefIdx].zoom;
+        const ratio = Math.min(1, Math.max(0, (Number(speedKmh) || 0) / Math.max(10, getGaugeMaxKmh())));
+        if (speedKmh < 5) return NAVITEL_SCALES[prefIdx].zoom;
+        const idx = Math.round(minIdx + ratio * (maxIdx - minIdx));
+        return NAVITEL_SCALES[idx].zoom;
       }
       function maybeAutoZoomForSpeed(speedKmh) {
-        if (!followGps) return;
+        if (!followGps || !state.navitelAutozoom) return;
         const now = Date.now();
-        if (now - lastAutoZoomAt < 12000) return;
+        if (now - lastAutoZoomAt < 8000) return;
         const targetZoom = getTargetZoomForSpeed(speedKmh);
         if (Math.abs(map.getZoom() - targetZoom) >= 1) {
           lastAutoZoomAt = now;
@@ -1908,7 +2040,7 @@
       el.testVoiceBtn.addEventListener('click', () => { ensureAudioCtxForBeep(); refreshVoices(); resetHungSpeechSynthesis(); speakLocalizedAlert(t('voiceTest', { limit: convertSpeed(activeLimitKmh), unit: state.unit }), 0, true); showToast(`${getLangMeta(state.lang).flag} ${t('voice')}`); });
 
       const map = L.map('liveMap', { zoomControl: false, preferCanvas: true }).setView([currentLat, currentLon], 16);
-      map.on('dragstart', () => { followGps = false; el.centerMapBtn.textContent = t('free'); });
+      map.on('dragstart', () => { followGps = false; el.centerMapBtn.textContent = t('free'); scheduleNavitelAutoreturn(); });
       el.centerMapBtn.addEventListener('click', () => { followGps = true; lastAutoZoomAt = 0; el.centerMapBtn.textContent = t('lock'); map.setView([currentLat, currentLon], getTargetZoomForSpeed(currentSpeedKmh), { animate: true }); });
       const trafficPane = map.createPane('trafficPane'); trafficPane.style.zIndex = '350'; trafficPane.style.pointerEvents = 'none'; trafficPane.style.filter = 'none';
 
@@ -2577,6 +2709,98 @@
       pullRealtimeOverpassData(currentLat, currentLon, true);
       pullRealtimeWeather(currentLat, currentLon, true);
       if (isMotorizedMode()) pullTomtomFlowData(currentLat, currentLon);
+      function renderNavitelToggle(btn, knob, on) {
+        if (!btn || !knob) return;
+        btn.setAttribute('aria-pressed', String(Boolean(on)));
+        btn.className = on
+          ? 'w-12 h-7 rounded-full bg-emerald-500 p-0.5 transition relative cursor-pointer'
+          : 'w-12 h-7 rounded-full bg-slate-600 p-0.5 transition relative cursor-pointer';
+        knob.className = on
+          ? 'block w-6 h-6 rounded-full bg-white shadow transform translate-x-5 transition'
+          : 'block w-6 h-6 rounded-full bg-white shadow transform translate-x-0 transition';
+      }
+
+      function renderNavitelSettingsUi() {
+        const arBtn = document.getElementById('navitelAutoreturnToggle');
+        const arKnob = document.getElementById('navitelAutoreturnKnob');
+        const arSlider = document.getElementById('navitelAutoreturnSlider');
+        const arVal = document.getElementById('navitelAutoreturnVal');
+        renderNavitelToggle(arBtn, arKnob, state.navitelAutoreturn);
+        if (arSlider) arSlider.value = String(state.navitelAutoreturnSec || 15);
+        if (arVal) arVal.textContent = `${state.navitelAutoreturnSec || 15} sec`;
+
+        const nuBtn = document.getElementById('navitelNorthUpToggle');
+        const nuKnob = document.getElementById('navitelNorthUpKnob');
+        renderNavitelToggle(nuBtn, nuKnob, state.navitelNorthUp);
+
+        const azBtn = document.getElementById('navitelAutozoomToggle');
+        const azKnob = document.getElementById('navitelAutozoomKnob');
+        renderNavitelToggle(azBtn, azKnob, state.navitelAutozoom);
+
+        let minIdx = Math.max(0, Math.min(NAVITEL_SCALES.length - 1, Number(state.navitelMinScaleIdx ?? 2)));
+        let maxIdx = Math.max(minIdx, Math.min(NAVITEL_SCALES.length - 1, Number(state.navitelMaxScaleIdx ?? 6)));
+        let prefIdx = Math.max(minIdx, Math.min(maxIdx, Number(state.navitelPrefScaleIdx ?? 3)));
+        state.navitelMinScaleIdx = minIdx; state.navitelMaxScaleIdx = maxIdx; state.navitelPrefScaleIdx = prefIdx;
+
+        const usedLbl = document.getElementById('navitelUsedScalesLabel');
+        const prefLbl = document.getElementById('navitelPreferredScaleLabel');
+        const minOut = document.getElementById('navitelMinScaleReadout');
+        const maxOut = document.getElementById('navitelMaxScaleReadout');
+        const prefOut = document.getElementById('navitelPrefScaleReadout');
+        const minSl = document.getElementById('navitelMinScaleSlider');
+        const maxSl = document.getElementById('navitelMaxScaleSlider');
+        const prefSl = document.getElementById('navitelPrefScaleSlider');
+
+        if (usedLbl) usedLbl.textContent = `${NAVITEL_SCALES[minIdx].label} - ${NAVITEL_SCALES[maxIdx].label}`;
+        if (prefLbl) prefLbl.textContent = NAVITEL_SCALES[prefIdx].label;
+        if (minOut) minOut.textContent = NAVITEL_SCALES[minIdx].label;
+        if (maxOut) maxOut.textContent = NAVITEL_SCALES[maxIdx].label;
+        if (prefOut) prefOut.textContent = NAVITEL_SCALES[prefIdx].label;
+        if (minSl) minSl.value = String(minIdx);
+        if (maxSl) maxSl.value = String(maxIdx);
+        if (prefSl) prefSl.value = String(prefIdx);
+      }
+
+      const arBtnEl = document.getElementById('navitelAutoreturnToggle');
+      if (arBtnEl) arBtnEl.addEventListener('click', () => {
+        state.navitelAutoreturn = !state.navitelAutoreturn;
+        saveState(); renderNavitelSettingsUi();
+        if (state.navitelAutoreturn && !followGps) scheduleNavitelAutoreturn();
+        else clearTimeout(navitelAutoreturnTimer);
+      });
+      const arSliderEl = document.getElementById('navitelAutoreturnSlider');
+      if (arSliderEl) arSliderEl.addEventListener('input', () => {
+        state.navitelAutoreturnSec = Number(arSliderEl.value || 15);
+        saveState(); renderNavitelSettingsUi();
+        if (state.navitelAutoreturn && !followGps) scheduleNavitelAutoreturn();
+      });
+      const nuBtnEl = document.getElementById('navitelNorthUpToggle');
+      if (nuBtnEl) nuBtnEl.addEventListener('click', () => {
+        state.navitelNorthUp = !state.navitelNorthUp;
+        if (state.navitelNorthUp) state.mapRotationDeg = 0;
+        saveState(); renderNavitelSettingsUi(); applyMapTransform(false);
+        showToast(state.navitelNorthUp ? 'North always up: ON' : 'North always up: OFF');
+      });
+      const azBtnEl = document.getElementById('navitelAutozoomToggle');
+      if (azBtnEl) azBtnEl.addEventListener('click', () => {
+        state.navitelAutozoom = !state.navitelAutozoom;
+        saveState(); renderNavitelSettingsUi();
+        showToast(state.navitelAutozoom ? 'Autozoom: ON' : 'Autozoom: OFF');
+      });
+      ['navitelMinScaleSlider', 'navitelMaxScaleSlider', 'navitelPrefScaleSlider'].forEach(id => {
+        const sl = document.getElementById(id);
+        if (!sl) return;
+        sl.addEventListener('input', () => {
+          const val = Number(sl.value);
+          if (id === 'navitelMinScaleSlider') state.navitelMinScaleIdx = val;
+          if (id === 'navitelMaxScaleSlider') state.navitelMaxScaleIdx = val;
+          if (id === 'navitelPrefScaleSlider') state.navitelPrefScaleIdx = val;
+          saveState(); renderNavitelSettingsUi();
+          if (followGps && state.navitelAutozoom) map.setZoom(getTargetZoomForSpeed(currentSpeedKmh), { animate: true });
+        });
+      });
+      renderNavitelSettingsUi();
+
       startLiveGps();
       setTimeout(() => { map.invalidateSize(); syncHudOffsets(); applyMapTransform(false); }, 350);
     })();
