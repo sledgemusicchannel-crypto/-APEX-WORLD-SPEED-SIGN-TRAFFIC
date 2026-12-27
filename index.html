@@ -1,68 +1,9 @@
-
-Gemini
-New chat
-Library
-Images
-Scheduled
-Customise
-
-More
-New notebook
-Google Maps Integration
-Map App Fixes
-**Fixing PK Battle Module UI Clutter & Enhancing Opponent Audio, Invite, Simulator, End Controls** ### Analysis of Requirements 1. **
-VibePulse Play Store Assets
-Building Android APK From HTML
-App Icon Transparency Conversion
-Script to Video and Social Media
-Video Generation and Social Media Recommendations
-Social Media Content & Image Prompts
-Identify Free Beat Source
-Social Media Dance Post Optimization
-Swimming with Power Ionics Band
-Fixing Grammar and Movie Plot Hole
-Fixing Grammar: Motives and Cleaners
-Soundtrack Licensing for Project Use
-New Spirit FX Gold Signal Received
-AI Sci-Fi Film Social Media Optimization
-Fixing Compound Adjective Grammar
-TikTok Live Viewer Visibility Explained
-YouTube Banner Dimensions and Display
-Bangkok Bar Fire News Script
-Shortening a Philosophical Statement
-Conversation with Gemini
-check this map code when you open in browser it has \n on the top right which is not good fix it update full working code,am trying to integrate google maps,streetview,scaling,zooming,tilting,auto rotation,to avoid the map routing to different rotaion while the map cusor is heading another direction,i want it to stricly behave like google maps-
-
-I have updated your file and fixed the literal \n characters, wired in Google Maps JS API + Street View support, and locked map rotation to the cursor heading so the map and marker stay aligned.
-
-Key Fixes Applied
-Removed stray \n literals: Cleaned the literal \n right after </title> in <head> and normalized the newline escape in the Bluetooth telemetry payload.
-
-Course-Up heading lock (Google Maps-like behavior): Added syncHeadingLock() and a Course-Up Heading Lock toggle in Settings so that in Course-Up mode (when North always up is off), the map rotates inversely to the vehicle's heading while the cursor stays oriented forward—preventing the route/map from swinging against the cursor.
-
-Google Maps JS API & Street View integration: Added a Google Maps JS API & Street View card in Settings (gmapsKeyInput, saveGmapsKeyBtn, courseUpLockToggle, and openStreetViewBtn) plus a StreetViewPanorama modal (with a direct Google Maps Street View URL fallback when no API key is saved).
-
-Native camera sync when enabled: When a Google Maps JS API key is configured, moveCamera() applies center, heading, and tilt together with TrafficLayer support; otherwise it falls back cleanly to Leaflet.
-
-HTML icon
-APEX_WORLD_SPEED_SIGN_TRAFFIC_FIXED
- HTML 
-
-
-
-
-
-
-Gemini is AI and can make mistakes.
-
-Processed and analysed in code
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>APEX WORLD SPEED SIGN &amp; TRAFFIC</title>
-  <meta name="apex-build" content="2026.12.27-maintenance-1" />
   <meta name="description" content="Real-time GPS speedometer, speed camera detector, address search, and live traffic HUD by APEX Mobility System." />
   <meta name="theme-color" content="#030f26" />
   <link rel="manifest" href="manifest.json" />
@@ -115,6 +56,8 @@ Processed and analysed in code
       -webkit-tap-highlight-color: transparent;
     }
     body.hud-hidden .apex-hud-chrome,
+    body.hud-hidden .hud-alerts-left,
+    body.hud-hidden .hud-speed-anchor,
     body.hud-hidden .hud-poi-menu-wrap,
     body.hud-hidden .hud-right-rail,
     body.hud-hidden .hud-speed-dock,
@@ -152,21 +95,6 @@ Processed and analysed in code
       display: inline-flex;
       align-items: center;
       gap: 6px;
-    }
-    /* Safety-critical driving information must remain visible in map-only mode. */
-    body.hud-hidden .hud-alerts-left,
-    body.hud-hidden .hud-speed-anchor {
-      display: flex !important;
-      visibility: visible !important;
-      opacity: 1 !important;
-      pointer-events: auto !important;
-      z-index: 1200 !important;
-    }
-    body.hud-hidden .hud-speed-anchor {
-      display: block !important;
-    }
-    body.hud-hidden .hud-alerts-left {
-      max-width: min(88vw, 390px);
     }
     .hud-card {
       background: rgba(8, 27, 62, 0.88);
@@ -1013,26 +941,7 @@ Processed and analysed in code
             </div>
           </div>
 
-          
           <div class="hud-card rounded-3xl p-4 space-y-3">
-            <div class="flex items-center justify-between">
-              <h3 class="text-sm font-black text-apex-gold">Google Maps JS API &amp; Street View</h3>
-              <span id="gmapsStatusPill" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-sky-300">Leaflet Fallback</span>
-            </div>
-            <div class="flex gap-2">
-              <input id="gmapsKeyInput" type="password" placeholder="Paste Google Maps JS API Key..." class="flex-1 px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs text-white focus:outline-none focus:border-sky-400" />
-              <button id="saveGmapsKeyBtn" type="button" class="px-3.5 py-2 rounded-xl btn-electric text-xs font-extrabold text-white cursor-pointer">Enable</button>
-            </div>
-            <div class="flex items-center justify-between pt-1">
-              <label class="flex items-center gap-2 text-xs font-bold text-sky-100 cursor-pointer">
-                <input id="courseUpLockToggle" type="checkbox" checked class="w-4 h-4 accent-sky-400" />
-                <span>Course-Up Heading Lock (match Google Maps)</span>
-              </label>
-              <button id="openStreetViewBtn" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-400/45 text-emerald-200 text-[11px] font-extrabold cursor-pointer">Street View</button>
-            </div>
-          </div>
-
-<div class="hud-card rounded-3xl p-4 space-y-3">
             <div class="flex items-center justify-between">
               <h3 class="text-sm font-black text-apex-gold">VIETMAP (Vietnam) + TomTom (Global)</h3>
               <span id="regionApiPill" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300">Proxy Live</span>
@@ -2142,27 +2051,6 @@ Processed and analysed in code
       el.testVoiceBtn.addEventListener('click', () => { ensureAudioCtxForBeep(); refreshVoices(); resetHungSpeechSynthesis(); speakLocalizedAlert(t('voiceTest', { limit: convertSpeed(activeLimitKmh), unit: state.unit }), 0, true); showToast(`${getLangMeta(state.lang).flag} ${t('voice')}`); });
 
       const map = L.map('liveMap', { zoomControl: false, preferCanvas: true }).setView([currentLat, currentLon], 16);
-      // Keep Leaflet's canvas in sync with the PWA viewport and tab/container size.
-      let mapResizeTimer = 0;
-      const refreshMapViewport = () => {
-        clearTimeout(mapResizeTimer);
-        mapResizeTimer = setTimeout(() => {
-          try { map.invalidateSize({ pan: false, debounceMoveend: true }); } catch (e) {}
-        }, 120);
-      };
-      if (typeof ResizeObserver !== 'undefined') {
-        const mapResizeObserver = new ResizeObserver(refreshMapViewport);
-        const mapContainer = document.getElementById('liveMap');
-        if (mapContainer) {
-          mapResizeObserver.observe(mapContainer);
-          if (mapContainer.parentElement) mapResizeObserver.observe(mapContainer.parentElement);
-        }
-      }
-      window.addEventListener('resize', refreshMapViewport, { passive: true });
-      window.addEventListener('orientationchange', () => setTimeout(refreshMapViewport, 250), { passive: true });
-      document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') refreshMapViewport();
-      });
       map.on('dragstart', () => { followGps = false; el.centerMapBtn.textContent = t('free'); scheduleNavitelAutoreturn(); });
       el.centerMapBtn.addEventListener('click', () => { followGps = true; lastAutoZoomAt = 0; el.centerMapBtn.textContent = t('lock'); map.setView([currentLat, currentLon], getTargetZoomForSpeed(currentSpeedKmh), { animate: true }); });
       const trafficPane = map.createPane('trafficPane'); trafficPane.style.zIndex = '350'; trafficPane.style.pointerEvents = 'none'; trafficPane.style.filter = 'none';
@@ -3049,152 +2937,9 @@ Processed and analysed in code
       renderNavitelSettingsUi();
       renderParkingMarker();
 
-
-      state.gmapsKey = state.gmapsKey || '';
-      state.courseUpLock = state.courseUpLock !== false;
-      let gmapsInstance = null, gmapsTrafficLayer = null, gmapsStreetView = null, gmapsLoaderPromise = null;
-
-      function loadGoogleMapsApi(apiKey) {
-        if (window.google && window.google.maps) return Promise.resolve(window.google.maps);
-        if (gmapsLoaderPromise) return gmapsLoaderPromise;
-        gmapsLoaderPromise = new Promise((resolve, reject) => {
-          const cbName = '__apexGmapsInit_' + Date.now();
-          window[cbName] = () => {
-            delete window[cbName];
-            resolve(window.google.maps);
-          };
-          const s = document.createElement('script');
-          s.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&v=weekly&callback=${cbName}`;
-          s.async = true;
-          s.defer = true;
-          s.onerror = () => { gmapsLoaderPromise = null; reject(new Error('Google Maps failed to load')); };
-          document.head.appendChild(s);
-        });
-        return gmapsLoaderPromise;
-      }
-
-      async function initGoogleMapsIfConfigured() {
-        const key = (state.gmapsKey || '').trim();
-        const pill = document.getElementById('gmapsStatusPill');
-        if (!key) {
-          if (pill) pill.textContent = 'Leaflet Fallback';
-          return;
-        }
-        try {
-          const mapsApi = await loadGoogleMapsApi(key);
-          const container = document.getElementById('liveMap');
-          if (!container) return;
-          gmapsInstance = new mapsApi.Map(container, {
-            center: { lat: currentLat, lng: currentLon },
-            zoom: map.getZoom(),
-            heading: normalizeDeg360(currentHeading),
-            tilt: state.tiltEnabled ? Number(state.tiltDeg || 22) : 0,
-            mapTypeControl: false,
-            streetViewControl: false,
-            fullscreenControl: false,
-            zoomControl: false,
-            gestureHandling: 'greedy'
-          });
-          gmapsTrafficLayer = new mapsApi.TrafficLayer();
-          if (trafficEnabled) gmapsTrafficLayer.setMap(gmapsInstance);
-          if (pill) {
-            pill.textContent = 'Google Maps Live';
-            pill.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300';
-          }
-          showToast('Google Maps JS API enabled');
-        } catch (err) {
-          if (pill) pill.textContent = 'Fallback (Key Error)';
-          showToast('Google Maps load failed — using Leaflet fallback');
-        }
-      }
-
-      function syncHeadingLock(headingDeg) {
-        const h = normalizeDeg360(headingDeg);
-        if (gmapsInstance && window.google && window.google.maps) {
-          const useCourseUp = state.courseUpLock && !state.navitelNorthUp;
-          gmapsInstance.moveCamera({
-            center: { lat: currentLat, lng: currentLon },
-            heading: useCourseUp ? h : 0,
-            tilt: state.tiltEnabled ? Number(state.tiltDeg || 22) : 0
-          });
-          return;
-        }
-        if (state.courseUpLock && !state.navitelNorthUp) {
-          const delta = ((h + 180) % 360) - 180;
-          state.mapRotationDeg = Math.round(-delta);
-          const node = document.getElementById('apexVehicleRotator');
-          if (node) node.style.transform = 'rotate(0deg)';
-          applyMapTransform(false);
-        }
-      }
-
-      const origApplyVehicleHeading = applyVehicleHeading;
-      applyVehicleHeading = function(targetHeadingDeg, instant = false) {
-        origApplyVehicleHeading(targetHeadingDeg, instant);
-        syncHeadingLock(currentHeading);
-      };
-
-      const gmapsKeyInp = document.getElementById('gmapsKeyInput');
-      const saveGmapsKeyBtn = document.getElementById('saveGmapsKeyBtn');
-      const courseUpLockToggle = document.getElementById('courseUpLockToggle');
-      const openStreetViewBtn = document.getElementById('openStreetViewBtn');
-      const closeStreetViewBtn = document.getElementById('closeStreetViewBtn');
-      const streetViewModal = document.getElementById('streetViewModal');
-      if (gmapsKeyInp) gmapsKeyInp.value = state.gmapsKey || '';
-      if (courseUpLockToggle) {
-        courseUpLockToggle.checked = state.courseUpLock !== false;
-        courseUpLockToggle.addEventListener('change', () => {
-          state.courseUpLock = courseUpLockToggle.checked;
-          if (state.courseUpLock) state.navitelNorthUp = false;
-          saveState();
-          syncHeadingLock(currentHeading);
-        });
-      }
-      if (saveGmapsKeyBtn) {
-        saveGmapsKeyBtn.addEventListener('click', () => {
-          state.gmapsKey = (gmapsKeyInp && gmapsKeyInp.value || '').trim();
-          saveState();
-          initGoogleMapsIfConfigured();
-        });
-      }
-      if (openStreetViewBtn) {
-        openStreetViewBtn.addEventListener('click', async () => {
-          const key = (state.gmapsKey || '').trim();
-          if (!key) {
-            window.open(`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${currentLat.toFixed(6)},${currentLon.toFixed(6)}&heading=${Math.round(currentHeading)}`, '_blank', 'noopener');
-            return;
-          }
-          streetViewModal.classList.remove('hidden');
-          const mapsApi = await loadGoogleMapsApi(key);
-          const svCanvas = document.getElementById('streetViewCanvas');
-          gmapsStreetView = new mapsApi.StreetViewPanorama(svCanvas, {
-            position: { lat: currentLat, lng: currentLon },
-            pov: { heading: normalizeDeg360(currentHeading), pitch: 0 },
-            zoom: 1
-          });
-        });
-      }
-      if (closeStreetViewBtn) {
-        closeStreetViewBtn.addEventListener('click', () => streetViewModal.classList.add('hidden'));
-      }
-      if (state.gmapsKey) initGoogleMapsIfConfigured();
-
       startLiveGps();
       setTimeout(() => { map.invalidateSize(); syncHudOffsets(); applyMapTransform(false); }, 350);
     })();
   </script>
-
-  <div id="streetViewModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-3">
-    <div class="hud-card rounded-3xl w-full max-w-3xl h-[78dvh] p-3 border border-sky-400/50 flex flex-col gap-2">
-      <div class="flex items-center justify-between px-1">
-        <span class="text-sm font-black text-white">Google Street View</span>
-        <button id="closeStreetViewBtn" type="button" class="w-8 h-8 rounded-full bg-white/10 text-white font-bold cursor-pointer">✕</button>
-      </div>
-      <div id="streetViewCanvas" class="flex-1 w-full rounded-2xl bg-slate-950 overflow-hidden relative"></div>
-    </div>
-  </div>
-
 </body>
 </html>
-APEX_WORLD_SPEED_SIGN_TRAFFIC_FIXED.html
-Displaying APEX_WORLD_SPEED_SIGN_TRAFFIC_FIXED.html.
