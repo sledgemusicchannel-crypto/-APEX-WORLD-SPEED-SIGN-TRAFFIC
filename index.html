@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>APEX WORLD SPEED SIGN &amp; TRAFFIC</title>
+  <title>APEX WORLD SPEED SIGN &amp; TRAFFIC</title>\n  <meta name="apex-build" content="2026.12.27-maintenance-1" />
   <meta name="description" content="Real-time GPS speedometer, speed camera detector, address search, and live traffic HUD by APEX Mobility System." />
   <meta name="theme-color" content="#030f26" />
   <link rel="manifest" href="manifest.json" />
@@ -56,8 +56,6 @@
       -webkit-tap-highlight-color: transparent;
     }
     body.hud-hidden .apex-hud-chrome,
-    body.hud-hidden .hud-alerts-left,
-    body.hud-hidden .hud-speed-anchor,
     body.hud-hidden .hud-poi-menu-wrap,
     body.hud-hidden .hud-right-rail,
     body.hud-hidden .hud-speed-dock,
@@ -95,6 +93,21 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
+    }
+    /* Safety-critical driving information must remain visible in map-only mode. */
+    body.hud-hidden .hud-alerts-left,
+    body.hud-hidden .hud-speed-anchor {
+      display: flex !important;
+      visibility: visible !important;
+      opacity: 1 !important;
+      pointer-events: auto !important;
+      z-index: 1200 !important;
+    }
+    body.hud-hidden .hud-speed-anchor {
+      display: block !important;
+    }
+    body.hud-hidden .hud-alerts-left {
+      max-width: min(88vw, 390px);
     }
     .hud-card {
       background: rgba(8, 27, 62, 0.88);
@@ -2051,6 +2064,27 @@
       el.testVoiceBtn.addEventListener('click', () => { ensureAudioCtxForBeep(); refreshVoices(); resetHungSpeechSynthesis(); speakLocalizedAlert(t('voiceTest', { limit: convertSpeed(activeLimitKmh), unit: state.unit }), 0, true); showToast(`${getLangMeta(state.lang).flag} ${t('voice')}`); });
 
       const map = L.map('liveMap', { zoomControl: false, preferCanvas: true }).setView([currentLat, currentLon], 16);
+      // Keep Leaflet's canvas in sync with the PWA viewport and tab/container size.
+      let mapResizeTimer = 0;
+      const refreshMapViewport = () => {
+        clearTimeout(mapResizeTimer);
+        mapResizeTimer = setTimeout(() => {
+          try { map.invalidateSize({ pan: false, debounceMoveend: true }); } catch (e) {}
+        }, 120);
+      };
+      if (typeof ResizeObserver !== 'undefined') {
+        const mapResizeObserver = new ResizeObserver(refreshMapViewport);
+        const mapContainer = document.getElementById('liveMap');
+        if (mapContainer) {
+          mapResizeObserver.observe(mapContainer);
+          if (mapContainer.parentElement) mapResizeObserver.observe(mapContainer.parentElement);
+        }
+      }
+      window.addEventListener('resize', refreshMapViewport, { passive: true });
+      window.addEventListener('orientationchange', () => setTimeout(refreshMapViewport, 250), { passive: true });
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') refreshMapViewport();
+      });
       map.on('dragstart', () => { followGps = false; el.centerMapBtn.textContent = t('free'); scheduleNavitelAutoreturn(); });
       el.centerMapBtn.addEventListener('click', () => { followGps = true; lastAutoZoomAt = 0; el.centerMapBtn.textContent = t('lock'); map.setView([currentLat, currentLon], getTargetZoomForSpeed(currentSpeedKmh), { animate: true }); });
       const trafficPane = map.createPane('trafficPane'); trafficPane.style.zIndex = '350'; trafficPane.style.pointerEvents = 'none'; trafficPane.style.filter = 'none';
