@@ -5,7 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>APEX WORLD SPEED SIGN &amp; TRAFFIC</title>
-  <meta name="apex-build" content="2026.12.27-maintenance-1" />
+  <meta name="apex-build" content="2026.12.29-mapbox-integration-1" />
   <meta name="description" content="Real-time GPS speedometer, speed camera detector, address search, and live traffic HUD by APEX Mobility System." />
   <meta name="theme-color" content="#030f26" />
   <link rel="manifest" href="manifest.json" />
@@ -959,6 +959,19 @@
          
           <div class="hud-card rounded-3xl p-4 space-y-3">
             <div class="flex items-center justify-between">
+              <h3 class="text-sm font-black text-apex-gold">Mapbox International Maps</h3>
+              <span id="mapboxStatusPill" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300">Token Ready</span>
+            </div>
+            <p class="text-[11px] text-sky-200/80 leading-relaxed">Optional Mapbox map styles and international place search. Leaflet remains the main map engine; VIETMAP and TomTom remain available.</p>
+            <div class="flex gap-2">
+              <input id="mapboxTokenInput" type="password" autocomplete="off" placeholder="Mapbox public token (pk.…)" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-xs text-white focus:outline-none focus:border-sky-400" />
+              <button id="saveMapboxTokenBtn" type="button" class="px-3.5 py-2 rounded-xl btn-electric text-xs font-extrabold text-white cursor-pointer">Save</button>
+            </div>
+            <p class="text-[10px] text-sky-300/80">Mapbox Streets and Satellite will be added to the existing Map cycle when a token is saved. Use a restricted public token only; never enter an sk. secret token here.</p>
+          </div>
+
+          <div class="hud-card rounded-3xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
               <h3 class="text-sm font-black text-apex-gold">Google Maps JS API &amp; Street View</h3>
               <span id="gmapsStatusPill" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-sky-300">Leaflet Fallback</span>
             </div>
@@ -1264,7 +1277,7 @@
       const state = Object.assign({
         licenceMode: 'pro', trialDaysLeft: 30, trialStartedAt: Date.now(),
         roadSpeedLimitKmh: 60, unit: 'km/h', lang: 'en', travelMode: 'drive',
-        soundAlerts: true, simMode: false, tomtomKey: '', vietmapKey: '',
+        soundAlerts: true, simMode: false, tomtomKey: '', vietmapKey: '', mapboxToken: 'pk.eyJ1IjoiYXBleG1vYmlsaXR5c3lzdGVtIiwiYSI6ImNteThqdzN6dTA2Z3UyeXR0ZW5nOHJ2ajQifQ.veHAJTC5cbMR4qzHxkzNHg',
         vehicleType: 'arrow', vehicleColor: '#00b4ff', profileName: 'APEX Driver',
         prefAutoFollow: true, prefTrafficDefault: true, prefRecordTimeline: true,
         courseUpNav: true, hudHidden: false, tiltEnabled: true, tiltDeg: 22,
@@ -2118,6 +2131,11 @@
         ];
         const customVm = (state.vietmapKey || '').trim();
         if (customVm) list.push({ name: 'VIETMAP Satellite', url: `https://maps.vietmap.vn/maps/tiles/st/{z}/{x}/{y}.png?apikey=${encodeURIComponent(customVm)}`, opts: { maxZoom: 19, attribution: '&copy; VIETMAP' }, darkFilter: false });
+        const mapboxToken = (state.mapboxToken || '').trim();
+        if (mapboxToken.startsWith('pk.')) {
+          list.push({ name: 'Mapbox Streets', url: `https://api.mapbox.com/styles/v1/mapbox/streets-v12/tiles/256/{z}/{x}/{y}?access_token=${encodeURIComponent(mapboxToken)}`, opts: { maxZoom: 22, tileSize: 256, attribution: '&copy; <a href=\"https://www.mapbox.com/about/maps/\" target=\"_blank\" rel=\"noopener\">Mapbox</a> &copy; <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\" rel=\"noopener\">OpenStreetMap</a>' }, darkFilter: false });
+          list.push({ name: 'Mapbox Satellite', url: `https://api.mapbox.com/styles/v1/mapbox/satellite-streets-v12/tiles/256/{z}/{x}/{y}?access_token=${encodeURIComponent(mapboxToken)}`, opts: { maxZoom: 22, tileSize: 256, attribution: '&copy; <a href=\"https://www.mapbox.com/about/maps/\" target=\"_blank\" rel=\"noopener\">Mapbox</a> &copy; <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\" rel=\"noopener\">OpenStreetMap</a>' }, darkFilter: false });
+        }
         list.push({ name: 'Radar Grid (Offline)', url: null, opts: {}, darkFilter: false });
         return list;
       }
@@ -2381,11 +2399,22 @@
           return (((await res.json()).results) || []).map(r => ({ lat: r.position.lat, lon: r.position.lon, display_name: (r.address && r.address.freeformAddress) || q, source: customKey ? 'TomTom' : 'TomTom Proxy' }));
         } catch (e) { return []; }
       }
+      async function searchMapbox(q) {
+        const token = (state.mapboxToken || '').trim();
+        if (!token.startsWith('pk.')) return [];
+        try {
+          const proximity = `${currentLon},${currentLat}`;
+          const url = `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(q)}.json?access_token=${encodeURIComponent(token)}&limit=6&language=${encodeURIComponent(state.lang || 'en')}&proximity=${proximity}`;
+          const res = await fetchWithTimeout(url); if (!res.ok) return [];
+          const data = await res.json();
+          return (data.features || []).map(f => ({ lat: Number(f.center[1]), lon: Number(f.center[0]), display_name: f.place_name || q, source: 'Mapbox' }));
+        } catch (e) { return []; }
+      }
       async function searchNominatim(q) { const urls = isInVietnam(currentLat, currentLon) ? [`https://nominatim.openstreetmap.org/search?format=json&limit=6&addressdetails=1&countrycodes=vn&q=${encodeURIComponent(q)}`, `https://nominatim.openstreetmap.org/search?format=json&limit=6&addressdetails=1&q=${encodeURIComponent(q)}`] : [`https://nominatim.openstreetmap.org/search?format=json&limit=6&addressdetails=1&q=${encodeURIComponent(q)}`]; for (const u of urls) { try { const res = await fetchWithTimeout(u, { headers: { Accept: 'application/json' } }); if (!res.ok) continue; const data = await res.json(); if (Array.isArray(data) && data.length) return data.map(it => ({ lat: Number(it.lat), lon: Number(it.lon), display_name: it.display_name, source: 'OSM' })); } catch (e) {} } return []; }
       async function searchPhoton(q) { try { const res = await fetchWithTimeout(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6&lat=${currentLat}&lon=${currentLon}`); if (!res.ok) return []; return (((await res.json()).features) || []).map(f => { const [lon, lat] = (f.geometry && f.geometry.coordinates) || [], p = f.properties || {}; return (typeof lat === 'number' && typeof lon === 'number') ? { lat, lon, display_name: [p.name, p.street, p.city || p.state, p.country].filter(Boolean).join(', ') || q, source: 'Photon' } : null; }).filter(Boolean); } catch (e) { return []; } }
       async function searchAddresses(query) {
         const q = query.trim(); if (!q) return showToast('Enter an address to search.'); el.routeStatusBadge.textContent = 'Searching...';
-        const pipeline = isInVietnam(currentLat, currentLon) ? [searchVietmap, searchTomtom, searchNominatim, searchPhoton] : [searchTomtom, searchNominatim, searchPhoton, searchVietmap];
+        const pipeline = isInVietnam(currentLat, currentLon) ? [searchVietmap, searchTomtom, searchMapbox, searchNominatim, searchPhoton] : [searchTomtom, searchMapbox, searchNominatim, searchPhoton, searchVietmap];
         let items = []; for (const fn of pipeline) { items = await fn(q); if (items.length) break; }
         if (!items.length) { const qLow = q.toLowerCase(); const localMatches = [ ...livePois.map(p => ({ lat: p.lat, lon: p.lon, display_name: `${p.name}${p.address ? ', ' + p.address : ''}`, source: 'Local POI' })), ...savedPlaces.map(p => ({ lat: p.lat, lon: p.lon, display_name: `${p.tag} ${p.name}`, source: 'Saved Place' })), ...businesses.map(b => ({ lat: b.lat, lon: b.lon, display_name: `${b.name}${b.address ? ', ' + b.address : ''}`, source: 'Business' })) ].filter(x => x.display_name.toLowerCase().includes(qLow)).slice(0, 8); items = localMatches; } if (!items.length) { el.routeStatusBadge.textContent = 'No match'; el.searchResultsList.innerHTML = '<p class="text-xs text-amber-300">No results found.</p>'; return; }
         el.routeStatusBadge.textContent = `${items[0].source || 'Found'}: ${items.length}`;
@@ -2746,6 +2775,18 @@
       el.tomtomKeyInput.value = state.tomtomKey || ''; el.vietmapKeyInput.value = state.vietmapKey || '';
       el.saveTomtomKeyBtn.addEventListener('click', () => requirePro(() => { state.tomtomKey = el.tomtomKeyInput.value.trim(); saveState(); applyTomtomTileLayer(); updateRegionApiBadge(); showToast(state.tomtomKey ? 'Custom TomTom override saved.' : 'Using APEX TomTom Proxy.'); }));
       el.saveVietmapKeyBtn.addEventListener('click', () => requirePro(() => { state.vietmapKey = el.vietmapKeyInput.value.trim(); saveState(); mountBaseTileLayer(); updateRegionApiBadge(); showToast(state.vietmapKey ? 'Custom VIETMAP override saved.' : 'Using APEX VIETMAP Proxy.'); }));
+      const mapboxTokenInput = document.getElementById('mapboxTokenInput');
+      const mapboxStatusPill = document.getElementById('mapboxStatusPill');
+      const saveMapboxTokenBtn = document.getElementById('saveMapboxTokenBtn');
+      if (mapboxTokenInput) mapboxTokenInput.value = state.mapboxToken || '';
+      if (mapboxStatusPill) mapboxStatusPill.textContent = (state.mapboxToken || '').startsWith('pk.') ? 'Token Ready' : 'Not Configured';
+      if (saveMapboxTokenBtn) saveMapboxTokenBtn.addEventListener('click', () => {
+        const token = (mapboxTokenInput && mapboxTokenInput.value || '').trim();
+        if (token && !token.startsWith('pk.')) { showToast('Use a Mapbox public token beginning with pk.'); return; }
+        state.mapboxToken = token; saveState(); tileSourceIdx = 0; mountBaseTileLayer();
+        if (mapboxStatusPill) mapboxStatusPill.textContent = token ? 'Token Saved' : 'Disabled';
+        showToast(token ? 'Mapbox token saved. Streets and Satellite added to Map cycle.' : 'Mapbox disabled; other map providers remain available.');
+      });
       function renderSoundToggle() { el.soundToggleBtn.className = state.soundAlerts ? 'w-14 h-8 rounded-full bg-sky-500 p-1 transition relative cursor-pointer' : 'w-14 h-8 rounded-full bg-slate-700 p-1 transition relative cursor-pointer'; el.soundToggleKnob.className = state.soundAlerts ? 'block w-6 h-6 rounded-full bg-white shadow transform translate-x-6 transition' : 'block w-6 h-6 rounded-full bg-white shadow transform translate-x-0 transition'; }
       el.soundToggleBtn.addEventListener('click', () => { state.soundAlerts = !state.soundAlerts; saveState(); renderSoundToggle(); });
       el.unitKmhBtn.addEventListener('click', () => { state.unit = 'km/h'; el.unitKmhBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-sky-500 text-white cursor-pointer'; el.unitMphBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold text-sky-200/75 cursor-pointer'; saveState(); renderPresetButtons(); renderSpeedHUD(); pullRealtimeWeather(currentLat, currentLon, true); });
