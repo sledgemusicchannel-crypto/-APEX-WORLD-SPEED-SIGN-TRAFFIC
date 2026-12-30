@@ -1328,6 +1328,8 @@
 
       let currentLat = 10.9035, currentLon = 106.8950, prevLat = null, prevLon = null, prevGpsTimestamp = null;
       let currentHeading = 0, continuousHeading = 0, lastCompassHeading = null, lastCompassAt = 0;
+      // Continuous course-up bearing prevents 359° -> 0° heading changes from making the map spin the long way.
+      let courseMapRotationDeg = Number(state.mapRotationDeg || 0);
       let followGps = Boolean(state.prefAutoFollow), lastAutoZoomAt = 0;
       let currentSpeedKmh = 0, activeLimitKmh = state.roadSpeedLimitKmh || 60, upcomingSign = null;
       let currentRoadName = 'road', lastRoadUrbanZone = false, pendingLimitCandidate = null, pendingLimitCount = 0;
@@ -1503,12 +1505,15 @@
         const mapEl = document.getElementById('liveMap');
         if (!mapEl) return;
         const tilt = state.tiltEnabled ? Number(state.tiltDeg || 0) : 0;
-        const rot = state.navitelNorthUp ? 0 : Number(state.mapRotationDeg || 0);
+        const courseUpActive = state.courseUpLock !== false && !state.navitelNorthUp;
+        const rot = state.navitelNorthUp ? 0 : (courseUpActive ? courseMapRotationDeg : Number(state.mapRotationDeg || 0));
         mapEl.classList.toggle('spin-360', spin360);
-        mapEl.style.transformOrigin = '50% 62%';
-        if (tilt > 0 || rot !== 0) {
-          const scale = tilt > 0 ? (1 + Math.sin((tilt * Math.PI) / 180) * 0.24).toFixed(3) : '1.04';
-          mapEl.style.transform = `perspective(950px) rotateX(${tilt}deg) rotateZ(${rot}deg) scale(${scale})`;
+        // Keep the visual rotation centered on the map viewport. The CSS transition smooths
+        // small course changes; courseMapRotationDeg is unwrapped to avoid 360° jumps.
+        mapEl.style.transformOrigin = '50% 50%';
+        if (tilt > 0 || Math.abs(rot) > 0.05) {
+          const scale = (1.08 + (tilt > 0 ? Math.sin((tilt * Math.PI) / 180) * 0.24 : 0)).toFixed(3);
+          mapEl.style.transform = `perspective(1100px) rotateX(${tilt}deg) rotateZ(${rot}deg) scale(${scale})`;
         } else {
           mapEl.style.transform = '';
         }
@@ -1988,7 +1993,7 @@
       if (el.calRotSlider) el.calRotSlider.addEventListener('input', () => { state.mapRotationDeg = Number(el.calRotSlider.value); applyMapTransform(false); });
       if (el.calRot180Btn) el.calRot180Btn.addEventListener('click', rotateMap180);
       if (el.calSpin360Btn) el.calSpin360Btn.addEventListener('click', spinMap360);
-      if (el.calResetBtn) el.calResetBtn.addEventListener('click', () => { state.headingOffsetDeg = 0; state.mapRotationDeg = 0; state.tiltDeg = 0; state.tiltEnabled = false; if (el.calOffsetSlider) { el.calOffsetSlider.value = '0'; el.calOffsetVal.textContent = '0°'; } applyMapTransform(false); });
+      if (el.calResetBtn) el.calResetBtn.addEventListener('click', () => { state.headingOffsetDeg = 0; state.mapRotationDeg = 0; courseMapRotationDeg = 0; state.tiltDeg = 0; state.tiltEnabled = false; if (el.calOffsetSlider) { el.calOffsetSlider.value = '0'; el.calOffsetVal.textContent = '0°'; } applyMapTransform(false); });
       if (el.saveCalibrateBtn) el.saveCalibrateBtn.addEventListener('click', () => { state.headingOffsetDeg = Number(el.calOffsetSlider.value || 0); saveState(); updateCompassReadout(currentHeading); el.calibrateModal.classList.add('hidden'); showToast(`Calibration saved (${state.headingOffsetDeg}° offset)`); });
       if (el.settingsTiltSlider) el.settingsTiltSlider.addEventListener('input', () => { state.tiltEnabled = true; state.tiltDeg = Number(el.settingsTiltSlider.value); saveState(); applyMapTransform(false); });
       if (el.settingsRotSlider) el.settingsRotSlider.addEventListener('input', () => { state.mapRotationDeg = Number(el.settingsRotSlider.value); saveState(); applyMapTransform(false); });
@@ -2709,6 +2714,7 @@
         if (derivedSpeed > maxRealisticKmh) derivedSpeed = currentSpeedKmh;
         let resolvedHeading = (typeof headingDeg === 'number' && !Number.isNaN(headingDeg) && derivedSpeed >= getHeadingLockSpeedKmh()) ? headingDeg : null;
         if (resolvedHeading === null && prevLat !== null && prevLon !== null && movedM >= (isMotorizedMode() ? 7 : 4)) resolvedHeading = bearingDeg(prevLat, prevLon, lat, lon);
+        // Ignore tiny positional jitters as heading sources; retain the last reliable course while stopped.
         let renderLat = lat, renderLon = lon;
         if (navigating && activeRoute && !isSimulated) {
           const proj = projectOntoRoute(lat, lon);
@@ -3187,11 +3193,20 @@
           });
           return;
         }
-        if (state.courseUpLock && !state.navitelNorthUp) {
-          const delta = ((h + 180) % 360) - 180;
-          state.mapRotationDeg = Math.round(-delta);
+        if (state.courseUpLock !== false && !state.navitelNorthUp) {
+          // Course-up: rotate the map opposite the vehicle's smoothed travel bearing.
+          // Use shortest-angle interpolation so bends and north-crossings do not trigger spins.
+          const delta = shortestAngleDelta(courseMapRotationDeg, -h);
+          const targetRotation = courseMapRotationDeg + delta; // unwrapped equivalent nearest to current camera bearing
+          if (Math.abs(delta) >= 0.35) {
+            courseMapRotationDeg += delta * 0.22;
+            if (Math.abs(delta) < 0.8) courseMapRotationDeg = targetRotation;
+            applyMapTransform(false);
+          }
           const node = document.getElementById('apexVehicleRotator');
-          if (node) node.style.transform = 'rotate(0deg)';
+          if (node) node.style.transform = `rotate(${currentHeading.toFixed(1)}deg)`;
+        } else {
+          courseMapRotationDeg = Number(state.mapRotationDeg || 0);
           applyMapTransform(false);
         }
       }
@@ -3213,7 +3228,12 @@
         courseUpLockToggle.checked = state.courseUpLock !== false;
         courseUpLockToggle.addEventListener('change', () => {
           state.courseUpLock = courseUpLockToggle.checked;
-          if (state.courseUpLock) state.navitelNorthUp = false;
+          if (state.courseUpLock) {
+            state.navitelNorthUp = false;
+            courseMapRotationDeg = -normalizeDeg360(currentHeading);
+          } else {
+            courseMapRotationDeg = Number(state.mapRotationDeg || 0);
+          }
           saveState();
           syncHeadingLock(currentHeading);
         });
