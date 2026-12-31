@@ -570,6 +570,8 @@
             </div>
 
             <div class="hud-right-rail no-scrollbar">
+              <button id="zoomInBtn" type="button" class="bg-slate-950/92 border border-sky-400/60 text-white text-sm font-black cursor-pointer" title="Zoom In">+</button>
+              <button id="zoomOutBtn" type="button" class="bg-slate-950/92 border border-sky-400/60 text-white text-sm font-black cursor-pointer" title="Zoom Out">−</button>
               <button id="hideHudBtn" type="button" class="bg-slate-950/92 border border-sky-400/50 text-sky-100 cursor-pointer" title="Hide HUD (H)">Hide HUD</button>
               <button id="apexTiltBtn" type="button" class="bg-sky-500 border border-sky-300/60 text-white cursor-pointer" title="Toggle 3D map tilt">Tilt</button>
               <button id="rotate180Btn" type="button" class="bg-slate-950/92 border border-sky-400/50 text-sky-200 cursor-pointer" title="Rotate map 180°">180°</button>
@@ -1280,7 +1282,7 @@
         soundAlerts: true, simMode: false, tomtomKey: '', vietmapKey: '', mapboxToken: 'pk.eyJ1IjoiYXBleG1vYmlsaXR5c3lzdGVtIiwiYSI6ImNteThqdzN6dTA2Z3UyeXR0ZW5nOHJ2ajQifQ.veHAJTC5cbMR4qzHxkzNHg',
         vehicleType: 'arrow', vehicleColor: '#00b4ff', profileName: 'APEX Driver',
         prefAutoFollow: true, prefTrafficDefault: true, prefRecordTimeline: true,
-        courseUpNav: true, hudHidden: false, tiltEnabled: true, tiltDeg: 22,
+        courseUpNav: true, rotationLocked: false, hudHidden: false, tiltEnabled: true, tiltDeg: 22,
         mapRotationDeg: 0, headingOffsetDeg: 0, autoReroute: true,
         navitelAutoreturn: true, navitelAutoreturnSec: 15,
         navitelNorthUp: false,
@@ -1895,8 +1897,28 @@
         const idx = Math.round(minIdx + ratio * (maxIdx - minIdx));
         return NAVITEL_SCALES[idx].zoom;
       }
+      let manualZoomUntil = 0;
+      function pauseAutoZoomForManual() {
+        manualZoomUntil = Date.now() + 20000;
+      }
+      map.on('zoomstart', () => {
+        if (Date.now() - lastAutoZoomAt > 1200) pauseAutoZoomForManual();
+      });
+      const zoomInBtn = document.getElementById('zoomInBtn');
+      const zoomOutBtn = document.getElementById('zoomOutBtn');
+      if (zoomInBtn) zoomInBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        pauseAutoZoomForManual();
+        map.setZoom(Math.min(map.getMaxZoom() || 19, map.getZoom() + 1), { animate: true });
+      });
+      if (zoomOutBtn) zoomOutBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        pauseAutoZoomForManual();
+        map.setZoom(Math.max(map.getMinZoom() || 3, map.getZoom() - 1), { animate: true });
+      });
       function maybeAutoZoomForSpeed(speedKmh) {
         if (!followGps || !state.navitelAutozoom) return;
+        if (Date.now() < manualZoomUntil) return;
         const now = Date.now();
         if (now - lastAutoZoomAt < 8000) return;
         const targetZoom = getTargetZoomForSpeed(speedKmh);
@@ -2020,11 +2042,24 @@
         state.mapRotationDeg = Number(el.calRotSlider ? el.calRotSlider.value : state.mapRotationDeg || 0);
         state.tiltDeg = Number(el.calTiltSlider ? el.calTiltSlider.value : state.tiltDeg || 0);
         state.tiltEnabled = state.tiltDeg > 0;
+        // Lock user's saved rotation so GPS / Course-Up does not overwrite 0° or custom rotation
+        state.courseUpLock = false;
+        state.rotationLocked = true;
+        if (state.mapRotationDeg === 0) state.navitelNorthUp = true;
+        else state.navitelNorthUp = false;
+        const cul = document.getElementById('courseUpLockToggle');
+        if (cul) cul.checked = false;
         saveState();
+        if (typeof renderNavitelSettingsUi === 'function') renderNavitelSettingsUi();
         applyMapTransform(false);
         updateCompassReadout(currentHeading);
+        const node = document.getElementById('apexVehicleRotator');
+        if (node) {
+          const mapRot = state.navitelNorthUp ? 0 : Number(state.mapRotationDeg || 0);
+          node.style.transform = `rotate(${normalizeDeg360(currentHeading + mapRot).toFixed(1)}deg)`;
+        }
         el.calibrateModal.classList.add('hidden');
-        showToast(`Calibration saved (${state.headingOffsetDeg}° heading offset)`);
+        showToast(`Locked: Rot ${state.mapRotationDeg}° • Tilt ${state.tiltDeg}° • Offset ${state.headingOffsetDeg}°`);
       });
       if (el.settingsTiltSlider) el.settingsTiltSlider.addEventListener('input', () => { state.tiltEnabled = true; state.tiltDeg = Number(el.settingsTiltSlider.value); saveState(); applyMapTransform(false); });
       if (el.settingsRotSlider) {
@@ -2675,7 +2710,7 @@
       }
       async function pullRealtimeOverpassData(lat, lon, force = false) {
         const now = Date.now(); if (!force && now - lastOverpassFetch < 25000) return; lastOverpassFetch = now;
-        const query = `[out:json][timeout:14];(way(around:130,${lat},${lon})["highway"];way(around:650,${lat},${lon})["landuse"="residential"];node(around:1100,${lat},${lon})["highway"="speed_camera"];node(around:1100,${lat},${lon})["man_made"="speed_camera"];node(around:1100,${lat},${lon})["traffic_sign"~"maxspeed|camera",i];node(around:1400,${lat},${lon})["amenity"~"charging_station|fuel|parking|restaurant|fast_food|cafe|hospital|clinic|pharmacy|bank|atm|bus_station|school|university|car_wash"];node(around:1400,${lat},${lon})["shop"~"supermarket|mall|convenience"];node(around:1400,${lat},${lon})["tourism"~"hotel|motel|guest_house"];node(around:1400,${lat},${lon})["railway"="station"];node(around:1400,${lat},${lon})["leisure"="park"];);out center geom 160;`;
+        const query = `[out:json][timeout:14];(way(around:60,${lat},${lon})["highway"];way(around:650,${lat},${lon})["landuse"="residential"];node(around:1100,${lat},${lon})["highway"="speed_camera"];node(around:1100,${lat},${lon})["man_made"="speed_camera"];node(around:1100,${lat},${lon})["traffic_sign"~"maxspeed|camera",i];node(around:1400,${lat},${lon})["amenity"~"charging_station|fuel|parking|restaurant|fast_food|cafe|hospital|clinic|pharmacy|bank|atm|bus_station|school|university|car_wash"];node(around:1400,${lat},${lon})["shop"~"supermarket|mall|convenience"];node(around:1400,${lat},${lon})["tourism"~"hotel|motel|guest_house"];node(around:1400,${lat},${lon})["railway"="station"];node(around:1400,${lat},${lon})["leisure"="park"];);out center geom 160;`;
         for (let attempt = 0; attempt < OVERPASS_MIRRORS.length; attempt += 1) {
           const mirror = OVERPASS_MIRRORS[(overpassMirrorIdx + attempt) % OVERPASS_MIRRORS.length];
           try {
@@ -2751,7 +2786,7 @@
         let renderLat = lat, renderLon = lon;
         if (navigating && activeRoute && !isSimulated) {
           const proj = projectOntoRoute(lat, lon);
-          if (proj && proj.snapped) { renderLat = proj.lat; renderLon = proj.lon; if (proj.tangentBearing !== null && derivedSpeed >= 3) resolvedHeading = proj.tangentBearing; }
+          if (proj && proj.snapped) { renderLat = proj.lat; renderLon = proj.lon; if (proj.tangentBearing !== null) resolvedHeading = proj.tangentBearing; }
         }
         prevLat = lat; prevLon = lon; prevGpsTimestamp = now; currentLat = renderLat; currentLon = renderLon;
         if (movedM > 0) tripDistanceKm += movedM / 1000;
@@ -3217,23 +3252,28 @@
 
       function syncHeadingLock(headingDeg) {
         const h = normalizeDeg360(headingDeg);
+        const rotNode = document.getElementById('apexVehicleRotator');
         if (gmapsInstance && window.google && window.google.maps) {
-          const useCourseUp = state.courseUpLock && !state.navitelNorthUp;
+          const useCourseUp = state.courseUpLock && !state.navitelNorthUp && !state.rotationLocked;
           gmapsInstance.moveCamera({
             center: { lat: currentLat, lng: currentLon },
-            heading: useCourseUp ? h : 0,
+            heading: useCourseUp ? h : Number(state.mapRotationDeg || 0),
             tilt: state.tiltEnabled ? Number(state.tiltDeg || 22) : 0
           });
           return;
         }
-        if (state.courseUpLock && !state.navitelNorthUp) {
-          // Let the user finish a manual adjustment before applying live course-up rotation.
+        const shouldAutoRotateMap = state.courseUpLock && !state.navitelNorthUp && !state.rotationLocked;
+        if (shouldAutoRotateMap) {
           if (rotationSliderEditing) return;
           const delta = ((h + 180) % 360) - 180;
           state.mapRotationDeg = Math.round(-delta);
-          const node = document.getElementById('apexVehicleRotator');
-          if (node) node.style.transform = 'rotate(0deg)';
+          if (rotNode) rotNode.style.transform = 'rotate(0deg)';
           applyMapTransform(false);
+        } else {
+          // Map stays locked at saved rotation -> arrow rotates to point straight down the route line
+          const mapRot = state.navitelNorthUp ? 0 : Number(state.mapRotationDeg || 0);
+          const visualArrowDeg = normalizeDeg360(h + mapRot);
+          if (rotNode) rotNode.style.transform = `rotate(${visualArrowDeg.toFixed(1)}deg)`;
         }
       }
 
@@ -3254,7 +3294,10 @@
         courseUpLockToggle.checked = state.courseUpLock !== false;
         courseUpLockToggle.addEventListener('change', () => {
           state.courseUpLock = courseUpLockToggle.checked;
-          if (state.courseUpLock) state.navitelNorthUp = false;
+          if (state.courseUpLock) {
+            state.navitelNorthUp = false;
+            state.rotationLocked = false;
+          }
           saveState();
           syncHeadingLock(currentHeading);
         });
